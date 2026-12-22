@@ -1,0 +1,25 @@
+# Implementation Plan
+
+## Dependency order and acceptance criteria
+
+1. **Phase 0 — foundation:** architecture documents, ignored secrets/runtime data, target folder structure and standards. Complete when reviewed and approved.
+2. **Phase 1 — backend/data:** FastAPI configuration, ORM models, Alembic, repositories and idempotent official-data importer. Complete when SQLite tests validate supplied dataset schema/counts/foreign keys without modifying source files.
+3. **Phase 2 — identity/privacy:** auth, RBAC, department scoping and category policy enforcement. Complete when unauthorized/cross-scope and sensitive-view tests fail safely.
+4. **Phase 3 — intake:** draft, confirmation, classification-provider abstraction and human review. Complete when confirmation is required and provider policy paths are tested.
+5. **Phase 4 — retrieval:** approved historical-data Chroma pipeline. Complete when evidence links are traceable and historical/real data remain segregated.
+6. **Phase 5 — duplicates:** candidate generation plus officer decision. Complete when no merge/delete is possible automatically.
+7. **Phase 6 — SLA:** policy calculation, alerts and escalation proposals. Complete when due-time calculations and audit trails are tested.
+8. **Phase 7 — orchestration:** LangGraph handoffs, tool guards and observability. Complete when conditional safety branches and denied actions are covered.
+9. **Phase 8 — citizen UI:** accessible responsive intake/tracking/feedback flows against real APIs.
+10. **Phase 9 — officer/admin UI:** authorized queues, audit, review and configuration against real APIs.
+11. **Phase 10 — voice/languages/notifications:** supported language and voice flows, explicit mock or real integration status.
+12. **Phase 11 — assurance:** end-to-end, security, observability and performance checks.
+13. **Phase 12 — delivery:** Docker, Compose, CI, runbooks and an evidence-based demo.
+
+## Test and deployment strategy
+
+Backend uses pytest and HTTPX: unit tests for policy/state transitions, repository integration tests against SQLite, and contract/API tests. Frontend uses Vitest and React Testing Library, then an end-to-end smoke suite once both applications exist. CI runs formatting/type checks, tests, dependency/security scanning and secret scanning. Docker Compose will run API, PostgreSQL, optional Chroma/Redis and UIs; SQLite remains test/local-only. No test result is claimed until executed.
+
+## Inputs needed before Phase 1
+
+The three official CSV files and their dataset guide must be made available at the documented local paths or an approved mount. Confirm authentication approach (local development identity versus external provider), retention requirements, the official category-policy field names, and whether provider calls are permitted in the demo environment.
