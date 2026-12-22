@@ -101,10 +101,18 @@ def _rows(path: Path, name: str) -> tuple[list[dict[str, str]], str]:
 
 
 class OfficialDatasetImporter:
+    """Own one atomic transaction; callers must provide a transaction-free session."""
+
     def __init__(self, session: Session, paths: dict[str, Path]) -> None:
         self.session, self.paths = session, paths
 
     def import_all(self) -> list[ImportResult]:
+        if self.session.in_transaction():
+            raise DomainError(
+                "dataset_transaction_active",
+                "Importer requires a transaction-free session; finish caller work first",
+                409,
+            )
         data = {name: _rows(self.paths[name], name) for name in DATASET_CONTRACT}
         departments = {row["department_id"] for row in data["department_directory"][0]}
         categories = {row["category_id"] for row in data["grievance_category_master"][0]}
@@ -132,6 +140,16 @@ class OfficialDatasetImporter:
                     raise DomainError(
                         "dataset_changed", "existing imports differ; manual review required", 409
                     )
+                if any(
+                    run.status != "completed" or run.record_count != len(data[run.dataset_name][0])
+                    for run in existing
+                ):
+                    raise DomainError(
+                        "dataset_integrity_mismatch",
+                        "import metadata mismatch; manual review required",
+                        409,
+                    )
+                self._verify_existing(data)
                 return [ImportResult(name, False, len(rows)) for name, (rows, _) in data.items()]
             for name, model in (
                 ("department_directory", Department),
@@ -185,3 +203,61 @@ class OfficialDatasetImporter:
                 )
             self.session.flush()
         return [ImportResult(name, True, len(rows)) for name, (rows, _) in data.items()]
+
+    def _verify_existing(self, data: dict) -> None:
+        """Compare imported identifiers, payloads and mapped fields without changing records."""
+        models = {
+            "department_directory": Department,
+            "grievance_category_master": Category,
+            "mock_grievance_history": HistoricalGrievance,
+        }
+        stored = {}
+        for name, model in models.items():
+            rows = data[name][0]
+            ids = [row[ID_FIELDS[name]] for row in rows]
+            records = self.session.scalars(select(model).where(model.external_id.in_(ids))).all()
+            stored[name] = {record.external_id: record for record in records}
+            if len(records) != len(rows) or any(
+                stored[name][row[ID_FIELDS[name]]].source_payload != row
+                for row in rows
+                if row[ID_FIELDS[name]] in stored[name]
+            ):
+                raise DomainError(
+                    "dataset_integrity_mismatch",
+                    "imported records differ; manual review required",
+                    409,
+                )
+        departments = stored["department_directory"]
+        categories = stored["grievance_category_master"]
+        for row in data["department_directory"][0]:
+            if departments[row["department_id"]].name != row["department_name"]:
+                raise DomainError(
+                    "dataset_integrity_mismatch",
+                    "imported department differs; manual review required",
+                    409,
+                )
+        for row in data["grievance_category_master"][0]:
+            record = categories[row["category_id"]]
+            if (
+                record.name != row["category"]
+                or record.responsible_department_id
+                != departments[row["responsible_department_id"]].id
+                or record.is_sensitive != _bool(row["sensitive"], "sensitive")
+                or record.is_identity_hiding != _bool(row["identity_hiding"], "identity_hiding")
+            ):
+                raise DomainError(
+                    "dataset_integrity_mismatch",
+                    "imported category differs; manual review required",
+                    409,
+                )
+        for row in data["mock_grievance_history"][0]:
+            record = stored["mock_grievance_history"][row["grievance_id"]]
+            if (
+                record.category_id != categories[row["category_id"]].id
+                or record.department_id != departments[row["department_id"]].id
+            ):
+                raise DomainError(
+                    "dataset_integrity_mismatch",
+                    "imported history differs; manual review required",
+                    409,
+                )

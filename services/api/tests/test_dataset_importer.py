@@ -194,3 +194,54 @@ def test_database_failure_rolls_back_everything(fictional):
     finally:
         event.remove(HistoricalGrievance, "before_insert", fail_insert)
     assert counts(session) == (0, 0, 0, 0, 0)
+
+
+def test_query_transaction_is_rejected_without_ending_it(fictional):
+    session, paths, _, _ = fictional
+    session.scalar(select(func.count()).select_from(Grievance))
+    with pytest.raises(DomainError) as error:
+        importer.OfficialDatasetImporter(session, paths).import_all()
+    assert error.value.code == "dataset_transaction_active"
+    assert session.in_transaction()
+    assert counts(session) == (0, 0, 0, 0, 0)
+
+
+def test_explicit_transaction_preserves_caller_work(fictional):
+    session, paths, _, _ = fictional
+    with session.begin():
+        session.add(Grievance(reference="CALLER-WORK", status="registered"))
+        with pytest.raises(DomainError) as error:
+            importer.OfficialDatasetImporter(session, paths).import_all()
+        assert error.value.code == "dataset_transaction_active"
+        assert session.in_transaction()
+    assert counts(session) == (0, 0, 0, 0, 1)
+
+
+@pytest.mark.parametrize(
+    "mutation", ["missing", "payload", "metadata_count", "metadata_status", "relationship"]
+)
+def test_rerun_detects_missing_or_inconsistent_import(fictional, mutation):
+    session, paths, _, _ = fictional
+    importer.OfficialDatasetImporter(session, paths).import_all()
+    record = session.scalar(
+        select(HistoricalGrievance).where(HistoricalGrievance.external_id == "H1")
+    )
+    if mutation == "missing":
+        session.delete(record)
+    elif mutation == "payload":
+        record.source_payload = {"fictional": "changed"}
+    elif mutation == "relationship":
+        record.department = session.scalar(select(Department).where(Department.external_id == "D1"))
+    else:
+        run = session.scalar(
+            select(ImportRun).where(ImportRun.dataset_name == "department_directory")
+        )
+        if mutation == "metadata_count":
+            run.record_count = 999
+        else:
+            run.status = "failed"
+    session.commit()
+    with pytest.raises(DomainError) as error:
+        importer.OfficialDatasetImporter(session, paths).import_all()
+    assert error.value.code == "dataset_integrity_mismatch"
+    assert session.scalar(select(func.count()).select_from(ImportRun)) == 3
