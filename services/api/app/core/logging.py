@@ -45,7 +45,17 @@ class JsonFormatter(logging.Formatter):
             {
                 "level": record.levelname,
                 "logger": record.name,
-                "event": "log_event",
+                "event": getattr(record, "event_code", "log_event")
+                if getattr(record, "event_code", "")
+                in {
+                    "registration_success",
+                    "registration_failure",
+                    "login_success",
+                    "login_failure",
+                    "invalid_token",
+                    "disabled_account",
+                }
+                else "log_event",
                 "correlation_id": getattr(record, "correlation_id", None),
             },
             default=str,

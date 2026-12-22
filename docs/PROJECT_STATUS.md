@@ -22,4 +22,8 @@ Readiness checks database connectivity, not migration state. API error bodies ar
 
 ## Phase 2A schema foundation
 
-Revision `60bab2a3c2bb` adds identity and scope tables and nullable audit metadata. Four role definitions and seven permission definitions are seeded, with no assignments or grants. Authentication, authorization, password hashing and JWT services are not implemented. Schema tests do not establish access-control enforcement. Phase 1's authentic dataset and PostgreSQL validation remain pending independently.
+Revision `60bab2a3c2bb` adds identity and scope tables and nullable audit metadata. Four role definitions and seven permission definitions are seeded, with no user assignments or permission grants at migration time. Schema tests do not establish access-control enforcement. Phase 1's authentic dataset and PostgreSQL validation remain pending independently.
+
+## Phase 2B authentication
+
+Opt-in registration, Argon2id password verification, short-lived JWT login and current-user identity resolution are implemented. New accounts receive only a citizen assignment. This does not implement authorization or any grievance, department or administrative access. Rate limiting, email verification, password recovery, token revocation and production security review remain pending. No new migration is required.

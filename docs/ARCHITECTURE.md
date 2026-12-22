@@ -19,6 +19,8 @@ The privacy function is independent and not yet wired to an intake or provider b
 
 Phase 2A adds identity, role, permission and department-scoped assignment tables through migration `60bab2a3c2bb`. Definitions are seeded but no grants or user accounts are seeded. These tables do not implement authentication or authorization.
 
+Phase 2B adds opt-in registration, login and current-user routes. The registration service hashes passwords and commits the user and global citizen assignment atomically. Login verifies current database state and issues short-lived JWTs; current-user requests validate the token and reload the account. No authorization service or department access control is implemented.
+
 ## Target architecture — planned
 
 ```mermaid

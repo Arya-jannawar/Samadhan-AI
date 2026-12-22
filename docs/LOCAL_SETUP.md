@@ -36,6 +36,30 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/health/ready
 
 Liveness reports `ok`; readiness checks the configured database with `SELECT 1`. It does not establish that migrations are current.
 
+## Optional authentication for local development
+
+Authentication is disabled by default. In the same PowerShell session used to start the API, generate an ephemeral **local development** key and enable it:
+
+```powershell
+$env:SAMADHAN_JWT_SECRET = python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
+$env:SAMADHAN_AUTH_ENABLED = 'true'
+python -m uvicorn app.main:app --reload
+```
+
+Each newly generated key invalidates earlier tokens. For a persistent deployment, generate a strong unique random key once and provide it via a secret manager; never commit it. The default issuer is `samadhan-ai`, audience is `samadhan-ai-api`, and access tokens expire after 15 minutes. HS256 is the only allowed algorithm. The application refuses to enable authentication with a missing, malformed, short or obviously weak secret.
+
+After migrations and starting the configured API, use fictional example details:
+
+```powershell
+$registration = @{ email = 'citizen@example.com'; password = 'fictional passphrase for demo'; display_name = 'Example Citizen' } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/auth/register -ContentType 'application/json' -Body $registration
+$login = @{ email = 'citizen@example.com'; password = 'fictional passphrase for demo' } | ConvertTo-Json
+$token = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/auth/login -ContentType 'application/json' -Body $login
+Invoke-RestMethod -Uri http://127.0.0.1:8000/api/v1/auth/me -Headers @{ Authorization = "Bearer $($token.access_token)" }
+```
+
+Do not use the fictional passphrase for a real account. Clear the session variables when finished; avoid printing tokens or storing credentials in command history. Email addresses are trimmed, validated and lowercased; internationalized domains are converted to ASCII, while internationalized local parts are rejected. Identity does not imply authorization. Rate limiting, email verification, password recovery and token revocation are not implemented.
+
 ## Tests, lint and datasets
 
 ```powershell

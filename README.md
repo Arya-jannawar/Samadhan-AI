@@ -8,9 +8,9 @@ Civic complaints can be difficult to submit, route and track across departments.
 
 ## Current status
 
-Phase 1 is in progress. The repository contains a FastAPI backend foundation, SQLite/PostgreSQL-oriented SQLAlchemy models, an Alembic migration, deterministic privacy decision function, health endpoints, and an atomic importer tested with fictional fixtures. Authentic dataset validation and independent review are pending. The application is not production-ready.
+Phase 2B adds opt-in database-backed registration, login and short-lived access tokens to the FastAPI foundation. Authentication is disabled by default until configured. The repository also contains SQLAlchemy models, Alembic migrations, a deterministic privacy decision function, health endpoints and an importer tested with fictional fixtures. Authentic dataset validation and PostgreSQL execution remain pending. The application is not production-ready.
 
-Conversational intake, citizen confirmation, authentication/RBAC, LangGraph agents, historical RAG, duplicate detection, SLA intelligence, voice, dashboards, notifications and government integrations are **planned**, not implemented. No provider calls or real integrations are configured.
+Conversational intake, citizen confirmation, authorization/RBAC enforcement, LangGraph agents, historical RAG, duplicate detection, SLA intelligence, voice, dashboards, notifications and government integrations are **planned**, not implemented. Authentication establishes identity only. No provider calls or real integrations are configured.
 
 ## Stack and architecture
 

@@ -4,20 +4,40 @@ from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.api.v1.auth import router as auth_router
 from app.core.config import settings
 from app.core.errors import DomainError, domain_error_handler
 from app.core.logging import configure_logging
 from app.db.session import get_db
+from app.services.auth import event
 
 
 def create_app() -> FastAPI:
     configure_logging(settings.log_level)
     app = FastAPI(title=settings.app_name, version="0.1.0")
     app.add_exception_handler(DomainError, domain_error_handler)
+    app.include_router(auth_router, prefix=settings.api_v1_prefix)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        if request.url.path == f"{settings.api_v1_prefix}/auth/register":
+            event("registration_failure")
+        elif request.url.path == f"{settings.api_v1_prefix}/auth/login":
+            event("login_failure")
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": [
+                    {"loc": list(error["loc"]), "msg": "Invalid value", "type": error["type"]}
+                    for error in exc.errors()
+                ]
+            },
+        )
 
     @app.middleware("http")
     async def correlation_id(request: Request, call_next: Callable):

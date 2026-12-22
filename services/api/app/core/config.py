@@ -1,6 +1,8 @@
+import base64
+import binascii
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,9 +16,37 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     log_level: str = "INFO"
     database_url: str = "sqlite:///./samadhan.db"
+    auth_enabled: bool = False
+    jwt_secret: SecretStr | None = None
+    jwt_algorithm: str = "HS256"
+    access_token_minutes: int = Field(default=15, ge=1, le=60)
+    jwt_issuer: str = "samadhan-ai"
+    jwt_audience: str = "samadhan-ai-api"
     category_master_path: Path = Field(default=Path("data/official/grievance_category_master.csv"))
     department_directory_path: Path = Field(default=Path("data/official/department_directory.csv"))
     mock_history_path: Path = Field(default=Path("data/official/mock_grievance_history.csv"))
+
+    @model_validator(mode="after")
+    def validate_auth_settings(self):
+        if self.jwt_algorithm != "HS256":
+            raise ValueError("Only HS256 is supported")
+        if self.auth_enabled:
+            raw = self.jwt_secret.get_secret_value() if self.jwt_secret else ""
+            try:
+                decoded = base64.b64decode(raw, altchars=b"-_", validate=True)
+            except (ValueError, binascii.Error):
+                raise ValueError("Authentication requires a valid base64 signing secret") from None
+            if (
+                len(decoded) < 32
+                or len(set(decoded)) < 8
+                or any(marker in decoded.lower() for marker in (b"replace", b"changeme", b"placeholder", b"password", b"your-secret", b"example-secret"))
+                or not self.jwt_issuer.strip()
+                or not self.jwt_audience.strip()
+            ):
+                raise ValueError(
+                    "Authentication requires a strong signing secret, issuer and audience"
+                )
+        return self
 
 
 settings = Settings()
