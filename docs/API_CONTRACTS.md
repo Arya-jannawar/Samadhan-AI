@@ -28,3 +28,5 @@ Draft capture/analysis/confirmation, tracking, feedback, disputes, officer queue
 Future protected endpoints must derive ownership and department scope through a server-side resource loader and apply the appropriate guard. Missing or invalid authentication is 401; an authenticated user denied by a guard receives 403. Resource loaders should use a consistent 404 policy for nonexistent or protected resources where revealing existence would be sensitive. No debug authorization routes are exposed.
 
 Phase 2D introduces no new HTTP routes. Its privacy boundary and audit append API are internal Python services; audit access endpoints remain planned and must require `audit.read` with appropriate redaction.
+
+Phase 3A adds no HTTP routes. Tracking references identify records and are not bearer credentials. Future routes must authenticate, load authoritative records by server-side lookup, check ownership or department permission, and fail closed for incomplete records; browser owner, category, department and authorization assertions are untrusted.

@@ -6,6 +6,7 @@ from app.models.core import (
     HistoricalGrievance,
     ImportRun,
 )
+from app.models.grievance import GrievanceDraft, GrievanceStatusEvent
 from app.models.identity import Permission, Role, RolePermission, User, UserRole
 
 __all__ = [
@@ -13,6 +14,8 @@ __all__ = [
     "Category",
     "Department",
     "Grievance",
+    "GrievanceDraft",
+    "GrievanceStatusEvent",
     "HistoricalGrievance",
     "ImportRun",
     "Permission",

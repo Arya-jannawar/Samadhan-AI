@@ -62,3 +62,7 @@ This is not production-ready. Before deployment, implement and verify rate limit
 | Stale/deceptive SLA information | authoritative timestamp/policy computation and event trail | 6 |
 
 Incident response begins by preserving audit logs, disabling affected provider/integration credentials, placing impacted flows into human review and notifying the authorized project owner. No public claims or metrics are generated from unverified data.
+
+## Phase 3A resource security
+
+Draft and grievance complaint text and summaries are confidential and must not be logged or projected to public/provider outputs. No endpoint currently exposes them. The resource loader rejects legacy rows missing authoritative relationships, draft confirmation or matching ownership; it is not an authorization decision. Unrouted and unclassified records require a separate reviewed human-review access design, not a broader grant. Current category policy and the stored snapshot must both permit processing, with unknown or conflicting values requiring review. This policy primitive does not enable real provider processing. Tracking references are identifiers, not secrets. Raw SQL can bypass ORM UUID validation; trusted write services must validate event correlation IDs and actor/reason codes.

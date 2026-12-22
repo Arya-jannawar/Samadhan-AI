@@ -56,3 +56,5 @@ The three official synthetic CSVs and original guide are unavailable. Expected c
 ## Roadmap and documents
 
 See the [implementation plan](docs/IMPLEMENTATION_PLAN.md), [API contracts](docs/API_CONTRACTS.md), [agent workflow design](docs/AGENT_WORKFLOWS.md), [phase checklist](docs/PHASE_1_CHECKLIST.md) and [project status](docs/PROJECT_STATUS.md). Phase 1 remains open pending authentic dataset validation, PostgreSQL execution and independent review.
+
+Phase 3A adds draft, live-grievance and status-event database foundations in revision `5c23fa81208a`. No intake endpoints, agents or real provider processing are implemented. See [database design](docs/DATABASE_DESIGN.md) for legacy handling and downgrade risks.

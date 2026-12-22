@@ -32,7 +32,7 @@ erDiagram
 | `departments` | `id` PK; `external_id` unique, `name`, `source_payload` JSON, all non-null | Source departments; referenced by categories and history. |
 | `categories` | `id` PK; `external_id` unique; `name`, `responsible_department_id` FK to `departments.id`, `source_payload` non-null; nullable booleans `is_sensitive`, `is_identity_hiding` | Category policy; null means unknown. |
 | `historical_grievances` | `id` PK; unique `external_id`; `category_id` FK to `categories.id`; `department_id` FK to `departments.id`; `source_payload` JSON; all non-null | Synthetic imported history, separate from live grievances. Assigned department need not equal the category default. |
-| `grievances` | `id` PK; unique non-null `reference`; non-null `status` | Minimal live-record placeholder; no citizen, category, confirmation or workflow constraints yet. |
+| `grievances` | `id` PK; unique non-null `reference`; non-null `status` | Legacy placeholder fields; Phase 3A adds nullable owner, draft, category, department, privacy and workflow fields as described below. |
 | `dataset_import_runs` | `id` PK; non-null `dataset_name`, `checksum`, `record_count`, `status`, `imported_at`; nullable `detail`; unique (`dataset_name`, `checksum`) | Successful batch records; timestamp uses database current time. |
 | `audit_events` | `id` PK; nullable `actor_id`; non-null `action`, `target_type`, `target_id`, `reason` | Audit-ready fields only; no automatic capture or immutability. |
 
@@ -61,7 +61,7 @@ The identity migration seeds global `citizen` and `system_admin` and department-
 | department_admin | `grievance.read_department`, `grievance.update_department`, `department.manage_assignments` |
 | system_admin | `system.manage_configuration`, `audit.read` |
 
-System administrators do not automatically receive grievance access. Department permissions require an existing matching department assignment; ownership checks require a server-loaded owner ID. The current `grievances` table has neither owner nor department fields, so no actual grievance ownership enforcement exists yet.
+System administrators do not automatically receive grievance access. Department permissions require an existing matching department assignment; ownership checks require a server-loaded owner ID. The grievance table now has owner and department fields; no grievance business endpoints or end-to-end ownership enforcement exist yet.
 
 The existing `audit_events` table gains nullable `created_at`, `correlation_id`, `outcome`, and `reason_code`; the existing `actor_id` remains an identifier rather than an enforced user FK, preserving legacy events. Existing rows remain valid. Audit immutability, event capture and sensitive-data protections are not implemented by these columns. SQLite does not preserve timezone offsets; applications must supply UTC and normalize on reading. Database `lower()` is not complete Unicode email normalization, especially on SQLite; registration and login apply their documented normalization policy. The authentication service hashes and verifies passwords with Argon2id; the database column itself cannot enforce that stored values are hashes.
 
@@ -71,4 +71,66 @@ Audit insertion requires an active caller-owned transaction and flushes without 
 
 For upgrades use `python -m alembic upgrade head`; schema downgrades are destructive and must be confined to disposable databases. PostgreSQL migration execution is not yet validated.
 
-Planned tables include drafts, review tasks, status events, recommendations, duplicate candidates, feedback, disputes, SLA policies, agent traces and notifications. Grievance state transitions and integration of authorization into business endpoints are not implemented yet.
+Planned tables include review tasks, recommendations, duplicate candidates, feedback, disputes, SLA policies, agent traces and notifications. Grievance state transitions and integration of authorization into business endpoints are not implemented yet.
+
+
+## Phase 3A: drafts, live grievances and status events
+
+```mermaid
+erDiagram
+    users ||--o{ grievance_drafts : owns
+    categories o|--o{ grievance_drafts : proposed
+    grievance_drafts o|--o| grievances : source
+    users o|--o{ grievances : owns
+    categories o|--o{ grievances : classified_as
+    departments o|--o{ grievances : assigned_to
+    grievances ||--o{ grievance_status_events : history
+    users o|--o{ grievance_status_events : actor
+```
+
+| Model | Fields and constraints |
+| --- | --- |
+| `grievance_drafts` | UUID `id`; non-null user `owner_id`, confidential `complaint_text`, `language` (`en`, `hi`, `mr`); optional confidential `summary`, broad `locality`/`taluka`, proposed category FK; classification `unclassified`, `proposed` or `classified`; review flag; draft state; nullable confirmation time and confirmer; positive `version`; UTC created/updated timestamps. Confirmation requires the owner as confirmer and a timestamp. Unclassified/proposed cases require review. |
+| `grievances` | Existing UUID, unique `reference`, status; optional unique `source_draft_id`, owner/category/department FKs, confidential text, language, broad location, sensitivity and identity-hiding snapshots, review flag, positive version and timestamps. Managed rows with a source draft require owner, text and language; unresolved category or department requires review. Source draft uniqueness prevents duplicate registration from one draft. |
+| `grievance_status_events` | UUID, non-null grievance FK, optional previous and required new status, HUMAN user FK or SYSTEM actor, UTC timestamp, canonical UUID correlation ID validated by ORM, and allowlisted reason code. No free-form metadata or complaint text. Database constraints enforce status, actor, reason and correlation length; trusted writers must enforce canonical UUID even when bypassing ORM. |
+
+No FK is configured to cascade deletion of grievance history. Status events are separate from security audits. Status mutation, event insertion and mandatory audit must occur in one transaction in a future service; no transition service is implemented. The FK and unique constraint cannot prove the source draft is confirmed or has the same owner; the authoritative loader checks these, and future registration must enforce them transactionally before insertion. No fabricated status history is generated. Non-null complaint fields do not establish consent or authentication.
+
+```mermaid
+stateDiagram-v2
+    [*] --> captured
+    captured --> awaiting_clarification
+    captured --> awaiting_citizen_confirmation
+    captured --> needs_human_review
+    awaiting_clarification --> awaiting_citizen_confirmation
+    needs_human_review --> awaiting_citizen_confirmation
+    awaiting_citizen_confirmation --> confirmed
+    captured --> abandoned
+    awaiting_clarification --> abandoned
+    awaiting_citizen_confirmation --> abandoned
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> registered
+    registered --> awaiting_human_review
+    registered --> routed
+    awaiting_human_review --> routed
+    routed --> in_progress
+    in_progress --> resolved
+    resolved --> closed
+    resolved --> reopened: citizen dispute
+    closed --> reopened: citizen dispute
+    reopened --> awaiting_human_review
+    reopened --> in_progress
+```
+
+These are proposed transitions, not executable state-machine enforcement. No autonomous closure or rejection is authorized. Unsupported managed grievance status values are database-rejected; legacy status values remain untouched. Draft classification is provisional until authoritative review; `classified` alone does not establish category privacy.
+
+Privacy snapshots preserve prior policy, but never replace the current category policy: both snapshot flags and current flags must explicitly be false, and the review flag cleared, before the primitive says processing could be eligible. Missing, restricted or conflicting values require review. The actual external grievance-data boundary remains disabled. Current category changes may require review even if a stored review flag is false; consumers must evaluate current policy, not the flag alone.
+
+Legacy live rows retain their original ID, reference and status and receive no fabricated owner, category, department, complaint, source draft or timestamp. They are excluded by the authoritative loader. Missing category or department similarly denies standard resource access, including for the owner, until a future restricted human-review workflow is designed. Existing raw SQL can insert legacy-shaped rows, so future write services must prohibit using the compatibility path for new registrations.
+
+Versions start at 1. Future writes must include `WHERE id = :id AND version = :expected` and atomically increment the version, rejecting a zero-row update; the application must derive expected version from its workflow, not trust it as authorization. PostgreSQL execution requires a reviewed isolation/row-lock strategy including current role, category and policy changes; SQLite serialized writes differ. Neither the schema nor an ORM field alone provides full concurrency safety.
+
+Upgrade with `python -m alembic upgrade head` after reviewing the target DB. Revision `5c23fa81208a` follows `c3f9a42e10d7`. Downgrading destroys all drafts, status events and added grievance columns, including real data if any; use only disposable databases. SQLite batch table recreation preserves existing rows during upgrade. PostgreSQL compatibility is intended but remains untested.

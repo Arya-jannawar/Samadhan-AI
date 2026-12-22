@@ -1,10 +1,11 @@
 import uuid
-from datetime import datetime
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Integer,
@@ -12,10 +13,15 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.grievance import GrievanceDraft, GrievanceStatusEvent
+    from app.models.identity import User
 
 
 def uuid_pk() -> Mapped[str]:
@@ -29,7 +35,9 @@ class Department(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     source_payload: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     categories: Mapped[list["Category"]] = relationship(back_populates="department")
-    historical_grievances: Mapped[list["HistoricalGrievance"]] = relationship(back_populates="department")
+    historical_grievances: Mapped[list["HistoricalGrievance"]] = relationship(
+        back_populates="department"
+    )
 
 
 class Category(Base):
@@ -37,12 +45,16 @@ class Category(Base):
     id: Mapped[str] = uuid_pk()
     external_id: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    responsible_department_id: Mapped[str] = mapped_column(ForeignKey("departments.id"), nullable=False)
+    responsible_department_id: Mapped[str] = mapped_column(
+        ForeignKey("departments.id"), nullable=False
+    )
     is_sensitive: Mapped[bool | None] = mapped_column(Boolean)
     is_identity_hiding: Mapped[bool | None] = mapped_column(Boolean)
     source_payload: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     department: Mapped[Department] = relationship(back_populates="categories")
-    historical_grievances: Mapped[list["HistoricalGrievance"]] = relationship(back_populates="category")
+    historical_grievances: Mapped[list["HistoricalGrievance"]] = relationship(
+        back_populates="category"
+    )
 
 
 class HistoricalGrievance(Base):
@@ -59,10 +71,62 @@ class HistoricalGrievance(Base):
 
 class Grievance(Base):
     """Live confirmed submissions. Dataset importer never writes this table."""
+
     __tablename__ = "grievances"
+    __table_args__ = (
+        CheckConstraint("version >= 1", name="ck_grievances_version"),
+        CheckConstraint(
+            "source_draft_id IS NULL OR status IN ('registered', 'awaiting_human_review', 'routed', 'in_progress', 'resolved', 'closed', 'reopened')",
+            name="ck_grievances_managed_status",
+        ),
+        CheckConstraint(
+            "human_review_required = true OR (sensitive_snapshot IS NOT NULL AND identity_hiding_snapshot IS NOT NULL AND sensitive_snapshot = false AND identity_hiding_snapshot = false)",
+            name="ck_grievances_privacy_review",
+        ),
+        CheckConstraint(
+            "language IS NULL OR language IN ('en', 'hi', 'mr')", name="ck_grievances_language"
+        ),
+        CheckConstraint(
+            "source_draft_id IS NULL OR (owner_id IS NOT NULL AND complaint_text IS NOT NULL AND language IS NOT NULL)",
+            name="ck_grievances_managed_required",
+        ),
+        CheckConstraint(
+            "source_draft_id IS NULL OR human_review_required = true OR (category_id IS NOT NULL AND department_id IS NOT NULL)",
+            name="ck_grievances_unresolved_review",
+        ),
+    )
     id: Mapped[str] = uuid_pk()
     reference: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     status: Mapped[str] = mapped_column(String(64), nullable=False, default="registered")
+    source_draft_id: Mapped[str | None] = mapped_column(
+        ForeignKey("grievance_drafts.id"), unique=True
+    )
+    owner_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), index=True)
+    category_id: Mapped[str | None] = mapped_column(ForeignKey("categories.id"), index=True)
+    department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id"), index=True)
+    complaint_text: Mapped[str | None] = mapped_column(Text)
+    language: Mapped[str | None] = mapped_column(String(2))
+    locality: Mapped[str | None] = mapped_column(String(255))
+    taluka: Mapped[str | None] = mapped_column(String(255))
+    sensitive_snapshot: Mapped[bool | None] = mapped_column(Boolean)
+    identity_hiding_snapshot: Mapped[bool | None] = mapped_column(Boolean)
+    human_review_required: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), onupdate=func.now()
+    )
+    source_draft: Mapped["GrievanceDraft | None"] = relationship()
+    owner: Mapped["User | None"] = relationship()
+    category: Mapped[Category | None] = relationship()
+    department: Mapped[Department | None] = relationship()
+    status_events: Mapped[list["GrievanceStatusEvent"]] = relationship(
+        back_populates="grievance", passive_deletes="all"
+    )
 
 
 class ImportRun(Base):
@@ -74,7 +138,9 @@ class ImportRun(Base):
     record_count: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False)
     detail: Mapped[str | None] = mapped_column(Text)
-    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    imported_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class AuditEvent(Base):

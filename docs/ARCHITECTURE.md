@@ -47,3 +47,7 @@ flowchart LR
 The intended system requires citizen confirmation before registration, human review for sensitive or uncertain cases, backend authorization, and no automatic rejection, silent duplicate merge or sensitive-case closure. Those end-to-end safeguards are requirements, not completed capabilities. Provider calls must be blocked until deterministic privacy checks permit them.
 
 The planned modular monolith keeps HTTP, services, policy, persistence and adapters separate. See [agent workflows](AGENT_WORKFLOWS.md), [API contracts](API_CONTRACTS.md), [database design](DATABASE_DESIGN.md) and [implementation plan](IMPLEMENTATION_PLAN.md).
+
+## Phase 3A database foundation
+
+A confidential citizen-owned draft is distinct from a live grievance. Registration and lifecycle services do not yet exist. New persisted owner, department, category, status, version and privacy fields support future server-side guards; `load_authorizable_grievance` rejects incomplete legacy or unrouted resources but does not itself authorize an actor. Protected operations must load state, enforce current RBAC and policy, and append audit and status events in the same transaction.
