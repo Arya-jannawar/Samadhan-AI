@@ -7,7 +7,7 @@
 | `GET /api/v1/health/live` | Process liveness | `200 {"status":"ok"}` |
 | `GET /api/v1/health/ready` | Execute `SELECT 1` against the configured database | `200 {"status":"ready"}` or `503 {"detail":"database unavailable"}` |
 
-Both health endpoints are unauthenticated. FastAPI provides OpenAPI at `/openapi.json` and interactive documentation at `/docs`. Authentication endpoints are available when explicitly enabled and configured; authorization enforcement is not implemented.
+Both health endpoints are unauthenticated. FastAPI provides OpenAPI at `/openapi.json` and interactive documentation at `/docs`. Authentication endpoints are available when explicitly enabled and configured; reusable authorization guards exist but no grievance business endpoint uses them yet.
 
 | Method and route | Purpose | Responses |
 | --- | --- | --- |
@@ -23,4 +23,6 @@ Handled domain errors use JSON fields `type`, `title`, `status`, `detail`, and `
 
 ## Planned contracts — not implemented
 
-Draft capture/analysis/confirmation, tracking, feedback, disputes, officer queues, review decisions, status changes, duplicate decisions, and admin department/category/SLA/audit routes remain proposed. Authorization, row-level scope, idempotency keys, pagination and policy enforcement must be implemented before those routes are exposed. See [architecture](ARCHITECTURE.md) and [agent workflows](AGENT_WORKFLOWS.md).
+Draft capture/analysis/confirmation, tracking, feedback, disputes, officer queues, review decisions, status changes, duplicate decisions, and admin department/category/SLA/audit routes remain proposed. Appropriate authorization guards, row-level scope, idempotency keys, pagination and policy enforcement must be integrated before those routes are exposed. See [architecture](ARCHITECTURE.md) and [agent workflows](AGENT_WORKFLOWS.md).
+
+Future protected endpoints must derive ownership and department scope through a server-side resource loader and apply the appropriate guard. Missing or invalid authentication is 401; an authenticated user denied by a guard receives 403. Resource loaders should use a consistent 404 policy for nonexistent or protected resources where revealing existence would be sensitive. No debug authorization routes are exposed.

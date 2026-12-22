@@ -22,6 +22,8 @@ Email addresses are trimmed, syntax-validated, lowercased and internationalized 
 
 Phase 2B.1 hardens diagnostics: authentication events carry the validated request correlation ID through request-local context, which is reset after each request; signing secrets and other configuration inputs are redacted from settings validation errors. Access-token timestamps must be integers with expiration after issuance, in addition to signature, issuer, audience and expiry checks. Successful login and current-user responses use `Cache-Control: no-store` and `Pragma: no-cache`. These changes do not implement authorization or make the service production-ready.
 
+Phase 2C provides deny-by-default permission guards, using active-user state, current role assignments and current database grants constrained by an explicit role-permission matrix. Scoped staff access requires a matching existing department; global permissions do not imply grievance access. Ownership checks require a server-loaded owner ID. Authorization events contain allowlisted event/reason codes and validated correlation IDs, not identity, token or complaint content; they are not immutable audit events. Future resource loaders and endpoints must enforce server-side ownership and department lookup; no grievance business routes exist yet.
+
 ## Planned controls
 
 - Backend RBAC and department row-level checks on every staff operation; roles and department IDs from browsers are untrusted.

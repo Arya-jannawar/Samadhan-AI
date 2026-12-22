@@ -10,7 +10,7 @@ Civic complaints can be difficult to submit, route and track across departments.
 
 Phase 2B adds opt-in database-backed registration, login and short-lived access tokens to the FastAPI foundation. Authentication is disabled by default until configured. The repository also contains SQLAlchemy models, Alembic migrations, a deterministic privacy decision function, health endpoints and an importer tested with fictional fixtures. Authentic dataset validation and PostgreSQL execution remain pending. The application is not production-ready.
 
-Conversational intake, citizen confirmation, authorization/RBAC enforcement, LangGraph agents, historical RAG, duplicate detection, SLA intelligence, voice, dashboards, notifications and government integrations are **planned**, not implemented. Authentication establishes identity only. No provider calls or real integrations are configured.
+Phase 2C adds reusable database-backed authorization guards with explicit role permissions, ownership primitives and department isolation. No grievance business endpoints use these guards yet; authentication alone does not authorize business access. Conversational intake, citizen confirmation, LangGraph agents, historical RAG, duplicate detection, SLA intelligence, voice, dashboards, notifications and government integrations remain planned.
 
 ## Stack and architecture
 

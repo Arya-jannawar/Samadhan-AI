@@ -22,7 +22,7 @@ from app.core.email import normalize_email
 from app.core.logging import JsonFormatter
 from app.db.session import create_db_engine, get_db
 from app.main import create_app
-from app.models import Role, RolePermission, User, UserRole
+from app.models import Permission, Role, RolePermission, User, UserRole
 
 
 def test_email_normalization_and_internationalized_local_part():
@@ -85,7 +85,14 @@ def test_registration_login_me_and_no_privilege_injection(auth_context):
             session.get(Role, assignment.role_id).code == "citizen"
             and assignment.department_id is None
         )
-        assert session.scalar(select(RolePermission)) is None
+        granted = set(
+            session.scalars(
+                select(Permission.code)
+                .join(RolePermission, RolePermission.permission_id == Permission.id)
+                .where(RolePermission.role_id == assignment.role_id)
+            )
+        )
+        assert granted == {"grievance.create_own", "grievance.read_own"}
     duplicate = client.post("/api/v1/auth/register", json=payload)
     assert duplicate.status_code == 409 and "Fictional" not in duplicate.text
     for field in ("role", "permissions", "department_id", "is_admin", "is_active"):
@@ -151,6 +158,8 @@ def test_generic_login_and_disabled_deleted_account(auth_context):
 def test_missing_citizen_role_rolls_back_and_secrets_not_logged(auth_context):
     client, engine = auth_context
     with Session(engine) as session:
+        citizen_id = session.scalar(select(Role.id).where(Role.code == "citizen"))
+        session.execute(delete(RolePermission).where(RolePermission.role_id == citizen_id))
         session.execute(delete(Role).where(Role.code == "citizen"))
         session.commit()
     records = []

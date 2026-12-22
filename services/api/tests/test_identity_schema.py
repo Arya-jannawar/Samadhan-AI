@@ -169,8 +169,7 @@ def test_unique_codes_and_role_permission_constraints(database):
         permission = session.scalar(
             select(Permission).where(Permission.code == "grievance.read_own")
         )
-        session.add(RolePermission(role_id=role.id, permission_id=permission.id))
-        session.commit()
+        assert session.get(RolePermission, (role.id, permission.id)) is not None
         for item in [
             Role(code="citizen", name="Duplicate", scope_type="global"),
             Role(code="invented", name="Invalid", scope_type="global"),

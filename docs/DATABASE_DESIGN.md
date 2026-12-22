@@ -52,10 +52,19 @@ Revision `60bab2a3c2bb` adds five tables without changing or removing the existi
 | `user_roles` | `id` PK, user FK, composite role/scope FK, optional department FK; check requires department for scoped roles and forbids it for global roles. Unique user/role/department and partial unique user/role for global assignments. |
 | `role_permissions` | Composite PK and FKs to roles and permissions. |
 
-The migration seeds global `citizen` and `system_admin` and department-scoped `officer` and `department_admin` role definitions. It also seeds permission codes for own grievance create/read, department grievance read/update, department assignment management, system configuration and audit reading. **No role-permission or user-role grants are seeded.** A later authorization service must validate assignment authority and enforce scopes, including on every record access. The fixed role code/scope check requires a migration to introduce new role types.
+The identity migration seeds global `citizen` and `system_admin` and department-scoped `officer` and `department_admin` role definitions, plus seven permission definitions. Revision `b7e4a19c5d20` adds nine role-permission mappings, but no user-role assignments or administrator accounts. It checks required stable IDs and refuses pre-existing target mappings; downgrade removes only those nine pairs. The fixed role code/scope check requires a migration to introduce new role types. The authorization service checks current database assignments and grants against the explicit policy matrix; a future assignment-management service must validate who may change them.
 
-The existing `audit_events` table gains nullable `created_at`, `correlation_id`, `outcome`, and `reason_code`; the existing `actor_id` remains an identifier rather than an enforced user FK, preserving legacy events. Existing rows remain valid. Audit immutability, event capture and sensitive-data protections are not implemented by these columns. SQLite does not preserve timezone offsets; applications must supply UTC and normalize on reading. Database `lower()` is not complete Unicode email normalization, especially on SQLite; input normalization and validation remain a service responsibility. `password_hash` stores hashes only by contract: secure password hashing and verification are not implemented.
+| Role | Permissions |
+| --- | --- |
+| citizen | `grievance.create_own`, `grievance.read_own` |
+| officer | `grievance.read_department`, `grievance.update_department` |
+| department_admin | `grievance.read_department`, `grievance.update_department`, `department.manage_assignments` |
+| system_admin | `system.manage_configuration`, `audit.read` |
+
+System administrators do not automatically receive grievance access. Department permissions require an existing matching department assignment; ownership checks require a server-loaded owner ID. The current `grievances` table has neither owner nor department fields, so no actual grievance ownership enforcement exists yet.
+
+The existing `audit_events` table gains nullable `created_at`, `correlation_id`, `outcome`, and `reason_code`; the existing `actor_id` remains an identifier rather than an enforced user FK, preserving legacy events. Existing rows remain valid. Audit immutability, event capture and sensitive-data protections are not implemented by these columns. SQLite does not preserve timezone offsets; applications must supply UTC and normalize on reading. Database `lower()` is not complete Unicode email normalization, especially on SQLite; registration and login apply their documented normalization policy. The authentication service hashes and verifies passwords with Argon2id; the database column itself cannot enforce that stored values are hashes.
 
 For upgrades use `python -m alembic upgrade head`; schema downgrades are destructive and must be confined to disposable databases. PostgreSQL migration execution is not yet validated.
 
-Planned tables include drafts, review tasks, status events, recommendations, duplicate candidates, feedback, disputes, SLA policies, agent traces and notifications. Intended state transitions and authorization are not implemented yet.
+Planned tables include drafts, review tasks, status events, recommendations, duplicate candidates, feedback, disputes, SLA policies, agent traces and notifications. Grievance state transitions and integration of authorization into business endpoints are not implemented yet.

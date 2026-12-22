@@ -57,9 +57,24 @@ class JsonFormatter(logging.Formatter):
                     "login_failure",
                     "invalid_token",
                     "disabled_account",
+                    "authorization_allowed",
+                    "authorization_denied",
                 }
                 else "log_event",
                 "correlation_id": getattr(record, "correlation_id", None),
+                "reason": getattr(record, "reason_code", None)
+                if getattr(record, "reason_code", None)
+                in {
+                    "unknown_permission",
+                    "inactive_or_missing_user",
+                    "ownership_required",
+                    "department_required",
+                    "department_invalid",
+                    "scope_incompatible",
+                    "permission_granted",
+                    "permission_denied",
+                }
+                else None,
             },
             default=str,
         )

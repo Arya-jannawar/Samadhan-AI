@@ -17,9 +17,11 @@ flowchart LR
 
 The privacy function is independent and not yet wired to an intake or provider boundary. Audit-event storage exists, but automatic event capture and immutability do not. There is no implemented repository service layer beyond the importer, and no intake endpoints.
 
-Phase 2A adds identity, role, permission and department-scoped assignment tables through migration `60bab2a3c2bb`. Definitions are seeded but no grants or user accounts are seeded. These tables do not implement authentication or authorization.
+Phase 2A added identity, role, permission and department-scoped assignment tables through migration `60bab2a3c2bb`. That migration seeded definitions but no grants or user accounts; Phase 2C adds the policy mappings separately.
 
-Phase 2B adds opt-in registration, login and current-user routes. The registration service hashes passwords and commits the user and global citizen assignment atomically. Login verifies current database state and issues short-lived JWTs; current-user requests validate the token and reload the account. No authorization service or department access control is implemented.
+Phase 2B adds opt-in registration, login and current-user routes. The registration service hashes passwords and commits the user and global citizen assignment atomically. Login verifies current database state and issues short-lived JWTs; current-user requests validate the token and reload the account.
+
+Phase 2C adds a deny-by-default authorization service and reusable guards for global permissions, department-scoped server-loaded resources and resource ownership. Every decision reads current assignments and grants from the database and constrains them to the documented policy matrix. There are no protected grievance business routes yet. Future resource loaders must obtain owner and department identifiers from authoritative persisted records, not from client assertions.
 
 ## Target architecture — planned
 

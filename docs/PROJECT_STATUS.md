@@ -12,7 +12,7 @@ Phase 1 remains in progress. At the start of Phase 1F, `samadhan-rebuild` was at
 
 ## Remaining work
 
-The official CSVs and original guide are unavailable, so exact source semantics and authentic 20/30/800 ingestion are unverified. PostgreSQL execution is untested. An earlier intermittent Alembic subprocess failure was not reproduced and remains unexplained. Starlette TestClient reports an HTTPX deprecation warning. Authentication is available only when explicitly enabled; RBAC enforcement, end-to-end privacy enforcement, immutable audit, agents, RAG, frontend and external integrations do not exist yet.
+The official CSVs and original guide are unavailable, so exact source semantics and authentic 20/30/800 ingestion are unverified. PostgreSQL execution is untested. An earlier intermittent Alembic subprocess failure was not reproduced and remains unexplained. Starlette TestClient reports an HTTPX deprecation warning. Authentication is available only when explicitly enabled; authorization guards are not yet integrated into grievance business routes. End-to-end privacy enforcement, immutable audit, agents, RAG, frontend and external integrations do not exist yet.
 
 Next: obtain the authentic datasets and guide for Phase 1G, followed by independent Phase 1H review. Do not treat Phase 1 as accepted until those checks are complete.
 
@@ -29,3 +29,5 @@ Revision `60bab2a3c2bb` adds identity and scope tables and nullable audit metada
 Opt-in registration, Argon2id password verification, short-lived JWT login and current-user identity resolution are implemented. New accounts receive only a citizen assignment. This does not implement authorization or any grievance, department or administrative access. Rate limiting, email verification, password recovery, token revocation and production security review remain pending. No new migration is required.
 
 Phase 2B.1 addresses request correlation in authentication events, malformed JWT claim handling, configuration error redaction and cache controls for token and identity responses. It requires no schema migration. Independent review and the remaining production safeguards are still needed.
+
+Phase 2C adds the `b7e4a19c5d20` permission mapping migration and reusable database-backed, deny-by-default guards for global, department and ownership permissions. No grievance endpoint or ownership/department schema is implemented. Durable auditing, authorization-management APIs, production security review, authentic datasets and PostgreSQL runtime validation remain pending.
