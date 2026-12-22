@@ -12,7 +12,7 @@ Phase 1 is approved for engineering progression with authentic dataset validatio
 
 ## Remaining work
 
-The official CSVs and original guide are unavailable, so exact source semantics and authentic 20/30/800 ingestion are unverified. PostgreSQL execution is untested. An earlier intermittent Alembic subprocess failure was not reproduced and remains unexplained. Starlette TestClient reports an HTTPX deprecation warning. Authentication is available only when explicitly enabled; authorization guards are not yet integrated into grievance business routes. End-to-end privacy enforcement, immutable audit, agents, RAG, frontend and external integrations do not exist yet.
+The official CSVs and original guide are unavailable, so exact source semantics and authentic 20/30/800 ingestion are unverified. PostgreSQL execution is untested. An earlier intermittent Alembic subprocess failure was not reproduced and remains unexplained. Starlette TestClient reports an HTTPX deprecation warning. Authentication is available only when explicitly enabled; citizen routes use current permissions and ownership checks, while staff workflows remain unimplemented. End-to-end privacy enforcement, immutable audit, agents, RAG, frontend and external integrations do not exist yet.
 
 Authentic dataset validation and PostgreSQL execution remain pending.
 
@@ -58,8 +58,14 @@ Revision `a48f2b63091c` adds typed optional clarification answers. Owner-authori
 
 ## Phase 3F registration
 
-Citizen preview tokens bind an actor, draft and version; explicit confirmation writes the draft state, one live grievance, an initial status event and audit in one transaction. Owner-only tracking includes unrouted grievances. Provisional candidates remain in human review. Registration/privacy regression reported 68 passed; final registration, clarification and authorization checks reported 20 passed. Full integration and PostgreSQL validation remain pending.
+Citizen preview tokens bind an actor, draft and version; explicit confirmation writes the draft state, one live grievance, an initial status event and audit in one transaction. Owner-only tracking includes unrouted grievances. Provisional candidates remain in human review. Registration/privacy regression reported 68 passed; registration, clarification and authorization checks reported 20 passed. Phase 3G subsequently added integration validation; PostgreSQL validation remains pending.
 
 ## Phase 3G integration
 
-Fictional multilingual end-to-end and registration tests reported 14 passed. An initial full run had 170 passing and 38 fixture-discovery setup errors; shared fixture registration was corrected. Three subsequent complete runs reported 208 passed each with the existing TestClient deprecation warning, including a final run after extraction and UTC response refinements. SQLite migration upgrade, schema checks, disposable downgrade and re-upgrade passed. PostgreSQL, authentic datasets, production security and independent review remain pending. This is an engineering-review milestone, not a production-readiness claim.
+Fictional multilingual end-to-end and registration tests reported 14 passed. An initial full run had 170 passing and 38 fixture-discovery setup errors; shared fixture registration was corrected. Subsequent full runs passed, and the Phase 3H baseline reported 209 passed with the existing TestClient deprecation warning. SQLite migration upgrade, schema checks, disposable downgrade and re-upgrade passed for the earlier revision. PostgreSQL, authentic datasets, production security and independent review remain pending. This is not a production-readiness claim.
+
+## Phase 3H clarification reconciliation
+
+The previous implementation retained changed locality and taluka answers as active, allowing stale preview information and suppression of questions after a field was cleared. Revision `d19b4c82e713` preserves superseded answer history while current queries use only active rows. Draft edits, supersession, version increments and mandatory audit share a transaction. The defect was reproduced with two failing tests before correction. Focused security/importer validation passed 159 tests; final reconciliation, migration and expired-preview checks passed 13; two consecutive complete runs each passed 221 tests with one existing TestClient deprecation warning. Isolated SQLite upgrade, schema checks, disposable downgrade and re-upgrade passed. Downgrade refuses to discard supersession semantics. PostgreSQL and authentic dataset validation remain pending.
+
+Before Phase 4 historical RAG, obtain owner approval and independent review, validate the authentic dataset guide and imports, verify PostgreSQL behavior, and design access controls, privacy filtering and the provider/external-processing boundary. Do not treat this foundation as production-ready or as semantic classification or LLM extraction.

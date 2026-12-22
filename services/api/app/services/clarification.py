@@ -40,7 +40,8 @@ def questions_for(session: Session, actor_id: str, draft: GrievanceDraft) -> lis
     answered = set(
         session.scalars(
             select(ClarificationAnswer.question_type).where(
-                ClarificationAnswer.draft_id == draft.id
+                ClarificationAnswer.draft_id == draft.id,
+                ClarificationAnswer.superseded_at.is_(None),
             )
         )
     )

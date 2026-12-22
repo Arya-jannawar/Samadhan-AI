@@ -7,7 +7,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import DomainError
-from app.models import GrievanceDraft
+from app.models import ClarificationAnswer, GrievanceDraft
 from app.schemas.grievance_draft import DraftCreate, DraftView
 from app.services.authorization import authorize
 from app.services.grievance_lifecycle import validate_transition
@@ -97,7 +97,23 @@ def change_draft(
 
     def mutate(db, resource):
         validate_transition(resource.state, "abandoned" if abandon else "captured")
-        values = {"version": GrievanceDraft.version + 1, "updated_at": datetime.now(UTC)}
+        now = datetime.now(UTC)
+        affected = {
+            field
+            for field in ("locality", "taluka")
+            if not abandon
+            and changes
+            and field in changes
+            and (changes[field] is None or changes[field] != getattr(resource, field))
+        }
+        if (
+            not abandon
+            and changes
+            and "complaint_text" in changes
+            and changes["complaint_text"] != resource.complaint_text
+        ):
+            affected.add("onset")
+        values = {"version": GrievanceDraft.version + 1, "updated_at": now}
         if abandon:
             values["state"] = "abandoned"
         else:
@@ -121,6 +137,16 @@ def change_draft(
         )
         if result.rowcount != 1:
             raise DomainError("draft_conflict", "Draft state or version conflict", 409)
+        if affected:
+            db.execute(
+                update(ClarificationAnswer)
+                .where(
+                    ClarificationAnswer.draft_id == draft_id,
+                    ClarificationAnswer.question_type.in_(affected),
+                    ClarificationAnswer.superseded_at.is_(None),
+                )
+                .values(superseded_at=now)
+            )
         db.flush()
         db.expire_all()
         return DraftView.model_validate(db.get(GrievanceDraft, draft_id))

@@ -40,7 +40,7 @@ All routes below require a bearer access token and current database authorizatio
 | `POST /api/v1/grievance-drafts` | Create an owned draft. |
 | `GET /api/v1/grievance-drafts` | List owned drafts, bounded pagination. |
 | `GET /api/v1/grievance-drafts/{id}` | Get an owned draft. |
-| `PATCH /api/v1/grievance-drafts/{id}` | Edit supplied fields with `expected_version`; stale classifications are cleared. |
+| `PATCH /api/v1/grievance-drafts/{id}` | Edit supplied fields with `expected_version`; stale classifications and affected clarification answers are superseded. |
 | `POST /api/v1/grievance-drafts/{id}/abandon` | Abandon an editable draft with `expected_version`. |
 | `POST /api/v1/grievance-drafts/{id}/analyze` | Local conservative extraction and advisory candidate matching; increments version. |
 | `GET /api/v1/grievance-drafts/{id}/clarifications` | List optional unanswered draft-bound questions. |
@@ -55,5 +55,7 @@ All routes below require a bearer access token and current database authorizatio
 Fictional example create request: `{"complaint_text":"Fictional water issue","language":"en","locality":"Fictional area"}`. Complaint text is Unicode, nonblank and at most 10,000 characters; location fields are optional and at most 255 characters. Unexpected ownership, classification or privilege fields are rejected. Example edit: `{"expected_version":1,"taluka":"Fictional taluka"}`. Example clarification: `{"expected_version":2,"unknown":true}`. For confirmation use the token returned by preview: `{"expected_version":3,"confirmed":true,"preview_token":"<preview token>"}`. A preview token demonstrates that a preview was issued, not that it was actually read.
 
 Confirmation is idempotent for the same authenticated owner and previewed version: an authorized retry returns the existing grievance, not another initial status event. A later changed version conflicts. A preview expires after 15 minutes for new registrations. An expired, correctly signed preview may identify only an already completed replay after current authentication, ownership and permissions are rechecked; it cannot create a grievance. Concurrent confirmation uses a version predicate and the unique source-draft constraint; the loser rechecks in a fresh transaction. Tracking references are random identifiers, not credentials.
+
+Editing a locality or taluka supersedes its active clarification answer if the value changes or the field is explicitly cleared. Changing complaint text supersedes the onset answer. Superseded answers remain stored as history, but are excluded from current questions and preview. Unrelated answers, including explicit unknowns, remain active. Clearing a field also clears a prior unknown for that field and permits its question to be asked again. Every successful edit increments the version, so a preview token issued before the edit cannot confirm the revised draft.
 
 A fictional abbreviated registration response is `{"id":"00000000-0000-4000-8000-000000000001","reference":"SAM-FICTIONAL","status":"awaiting_human_review","complaint_text":"Fictional water issue","language":"en","human_review_required":true,"version":1}`. Actual responses also include the documented optional location and timestamp fields; the placeholder reference is illustrative, not a generated value.

@@ -140,7 +140,9 @@ Upgrade with `python -m alembic upgrade head` after reviewing the target DB. Rev
 
 ## Phase 3 clarification and registration
 
-Revision `a48f2b63091c` adds `clarification_answers`: UUID, draft FK, allowlisted question type, language, optional 255-character answer or explicit unknown, UTC timestamp, and unique `(draft_id, question_type)`. Question IDs are deterministically bound to the draft and question type. No cascade deletion or unrestricted metadata is used. Downgrade destroys these answers; use a disposable database for downgrade testing.
+Revision `a48f2b63091c` adds `clarification_answers`: UUID, draft FK, allowlisted question type, language, optional 255-character answer or explicit unknown, and UTC timestamp. Revision `d19b4c82e713` adds nullable `superseded_at` and replaces the original uniqueness constraint with a SQLite/PostgreSQL partial unique index on `(draft_id, question_type)` for active rows. Existing answers remain active on upgrade. Question IDs are deterministically bound to the draft and question type; expected draft versions prevent stale submissions. No cascade deletion or unrestricted metadata is used.
+
+Draft edits supersede affected active answers without deleting them. Locality and taluka edits affect their respective answers when the value changes or is explicitly cleared; complaint text changes affect onset. Other answers remain active. Questions and previews use only active answers. Draft update, answer supersession and audit commit together. The prior schema cannot represent superseded answers or multiple answers per question: downgrade of `d19b4c82e713` refuses to proceed when either exists, rather than deleting history or making a stale answer active again. Use disposable databases for downgrade tests; downgrading the earlier clarification-table migration deletes all answers. PostgreSQL execution remains unverified.
 
 ```mermaid
 erDiagram

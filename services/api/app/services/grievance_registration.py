@@ -40,7 +40,10 @@ def preview(session: Session, actor_id: str, draft_id: str, config: Settings) ->
     answers = list(
         session.scalars(
             select(ClarificationAnswer)
-            .where(ClarificationAnswer.draft_id == draft.id)
+            .where(
+                ClarificationAnswer.draft_id == draft.id,
+                ClarificationAnswer.superseded_at.is_(None),
+            )
             .order_by(ClarificationAnswer.created_at, ClarificationAnswer.id)
         )
     )

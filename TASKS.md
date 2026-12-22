@@ -5,8 +5,11 @@
 - [x] 3D — Conservative candidate classification and fail-closed safety. Classification/privacy regressions: 92 passed; owner isolation/authorization: 16 passed (one TestClient warning each).
 - [x] 3E — Deterministic, resumable optional clarification. Related regression: 26 passed; final draft-bound question and migration checks: 11 passed (one TestClient warning).
 - [x] 3F — Explicit confirmation, atomic registration and citizen tracking. Registration/privacy regression: 68 passed; final registration/clarification/authorization checks: 20 passed (one TestClient warning).
-- [x] 3G — Integration and engineering review checks. Final full suite: 208 passed, one TestClient warning; PostgreSQL and authentic dataset validation remain pending.
+- [x] 3G — Integration and engineering review checks. The Phase 3H baseline suite passed 209 tests; PostgreSQL and authentic dataset validation remain pending.
+- [x] 3H — Clarification reconciliation and final validation: two consecutive full runs each passed 221 tests with one existing TestClient deprecation warning; PostgreSQL and authentic dataset validation remain pending.
 
 Baseline: `e38a11a269a42291d2cdd7232dc257452fb9fc4d`; 169 tests passed, one TestClient deprecation warning. Authentic dataset and PostgreSQL validation remain pending.
 
-3G: multilingual end-to-end and registration tests reported 14 passed. The first full run reported 170 passed and 38 fixture-discovery setup errors; the shared fixture registration was corrected and a combined authentication/registration/clarification run then reported 40 passed. Three subsequent complete runs each reported 208 passed; the last includes the final extraction and UTC-response refinements. Each reported one existing TestClient deprecation warning.
+3G: multilingual end-to-end and registration tests reported 14 passed. The first full run reported 170 passed and 38 fixture-discovery setup errors; the shared fixture registration was corrected and a combined authentication/registration/clarification run then reported 40 passed. Earlier full runs reported 208 passed, followed by 209 passed after the expired-preview retry test was added. The Phase 3H baseline also reported 209 passed. Each successful run reported one existing TestClient deprecation warning.
+
+3H: the new locality/taluka regression first reproduced the defect with two failures. After correction, the focused security/importer suite passed 159 tests, the final reconciliation/migration/expired-preview selection passed 13 tests, and both consecutive full runs passed 221 tests. SQLite migration upgrade, schema check, disposable downgrade and re-upgrade passed. A downgrade is blocked if it would discard supersession semantics. Independent review is still required.

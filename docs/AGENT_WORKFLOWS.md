@@ -38,3 +38,5 @@ Drafts and grievances now persist the fields required for future integration. A 
 ## Implemented local intake
 
 Local extraction structures the verbatim citizen complaint and explicitly supplied broad location fields and leaves semantic fields unknown. Exact category-name matching is a provisional candidate, never verified classification. Three optional language-specific questions can be answered or marked unknown; this is deterministic code, not an AI agent. Citizen confirmation and human review are separate. No external service receives grievance data.
+
+Relevant draft edits supersede affected clarification answers in the same audited, version-checked transaction. A locality or taluka change affects that question; a complaint text change affects onset. Unrelated active answers remain available. A cleared field can be asked again, and the changed draft requires a new version-bound preview before confirmation.
