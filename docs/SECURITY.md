@@ -10,7 +10,11 @@ An earlier Alembic fixture subprocess exited with code 120 and a truncated SQLit
 
 The installed Starlette TestClient reports deprecation of its HTTPX integration. Tests still pass; upgrading or replacing that integration requires separate compatibility review. Redaction is field based, and arbitrary free text must not be logged. SQLite foreign keys are enabled by the application engine; PostgreSQL behavior remains untested.
 
-## Controls
+## Implemented foundation
+
+The standalone deterministic privacy function permits minimized external processing only when both sensitivity and identity-hiding flags are explicitly false. Unknown or restricted flags require human review. No provider integration exists, so this function is not yet an enforced provider boundary. Health errors avoid exposing internal exceptions, correlation IDs are constrained, and application logging omits raw message text. The field-redaction helper removes known sensitive keys recursively; it cannot identify all PII or guarantee that other loggers are safe. SQLite connections enable foreign keys. Source CSVs, local databases and `.env` files are ignored by Git.
+
+## Planned controls
 
 - Backend RBAC and department row-level checks on every staff operation; roles and department IDs from browsers are untrusted.
 - Short-lived signed access tokens, secure password hashing/identity-provider integration, refresh-token rotation and revocation planning.

@@ -1,25 +1,17 @@
-# Project Status
+# Project status
 
-## Current milestone
+Phase 1 remains in progress. At the start of Phase 1F, `samadhan-rebuild` was at `d2afe3358d761d2e3b823c50e7be9aba64c899ea`, three commits ahead of the local `origin/samadhan-rebuild` tracking reference (`bc461e6`), with no local changes. This is a local tracking comparison, not a fresh remote query. The earlier commits `a24d6eb` and `bc461e6` are already included in that tracking reference. After a documentation commit, use `git status -sb` and `git log --oneline --decorate` for the current state.
 
-**Phase 1 — backend foundation and data layer** is in implementation following conditional architecture approval. Phase 0 was pushed and verified at b6892c863e283c92e6fa781357c39e543428075f on origin/samadhan-rebuild; no Phase 1 work will be pushed without separate authorization.
+## Evidence
 
-## Repository audit
+- Foundation and remediation: `a076013`, `a24d6eb`, `bc461e6`.
+- SQLite migration revision `439d4e1f51a7`: `1839398`.
+- Fictional dataset importer tests: `ada27c6`.
+- Health, policy and security QA: `d2afe33`; three consecutive full runs each reported 35 passed with one TestClient warning.
+- Phase 1F documentation prepared: isolated virtual-environment install, SQLite migration, health endpoints, 35 tests and Ruff passed; independent review remains pending. The default system temp drive was full during the first install attempt; an isolated D: temp directory was used successfully.
 
-- Local checkout: `D:\HackFusion 4\Samadhan-AI`
-- Starting branch/commit: `main` at `8d149bb` (`Add example environment configuration and update README with project documentation`)
-- Starting tracked files: `README.md`, `.env.example`, `.gitignore`
-- Remote is configured but its tracking reference is unavailable locally (`origin/main [gone]`); nothing has been pushed or fetched.
-- Phase 0 work is on `samadhan-rebuild` as required by the project instruction.
+## Remaining work
 
-## Created in this milestone
+The official CSVs and original guide are unavailable, so exact source semantics and authentic 20/30/800 ingestion are unverified. PostgreSQL execution is untested. An earlier intermittent Alembic subprocess failure was not reproduced and remains unexplained. Starlette TestClient reports an HTTPX deprecation warning. No authentication, RBAC, end-to-end privacy enforcement, immutable audit, agents, RAG, frontend or external integrations exist yet.
 
-The documentation set under `docs/` and empty, tracked structure placeholders for planned apps, API, shared packages, data mounts, Docker and CI paths. Existing README, ignore rules and environment example were preserved.
-
-## Known dependencies and assumptions
-
-Official CSVs and their guide are not in this checkout. Source CSVs under data/official/*.csv are ignored while .gitkeep remains trackable. The importer preserves every source column as JSON alongside stable external IDs and keeps historical records separate from live grievances. It fails closed before any future classification/provider call when category sensitivity or identity-hiding flags are unknown, true, or unavailable. The exact official header contract remains blocked on the authentic dataset guide; fixture headers are explicitly fictional and never treated as official data.
-
-## Next decision
-
-Review and approve Phase 0. On approval, Phase 1 will start with the backend skeleton, schema migrations and an importer driven only by the supplied official datasets.
+Next: obtain the authentic datasets and guide for Phase 1G, followed by independent Phase 1H review. Do not treat Phase 1 as accepted until those checks are complete.

@@ -1,29 +1,54 @@
 # Samadhan AI
 
-An autonomous, proactive, AI-assisted grievance redressal ecosystem for the HackFusion 4.0 synthetic-data challenge.
+**An Autonomous, Proactive AI-Powered Grievance Redressal Ecosystem**
 
-## Current state
+Team BedRock · HackFusion 4.0
 
-This repository is in **Phase 0: architecture and delivery planning**. No application code, credentials, production integrations, or copied datasets have been added yet.
+Civic complaints can be difficult to submit, route and track across departments. Samadhan AI aims to help citizens describe grievances and help officers assess, route and resolve them, with human oversight and privacy controls.
 
-## Design commitments
+## Current status
 
-- Citizens confirm an AI-extracted grievance before it is registered.
-- Category policy flags are the source of truth for sensitive and identity-hiding handling.
-- AI outputs are recommendations; deterministic policy and backend authorization control consequential actions.
-- Sensitive, restricted, and uncertain cases go to human review. The system never auto-rejects a grievance or silently merges records.
-- All routing and notification integrations are explicitly mock/demo integrations until separately authorized.
+Phase 1 is in progress. The repository contains a FastAPI backend foundation, SQLite/PostgreSQL-oriented SQLAlchemy models, an Alembic migration, deterministic privacy decision function, health endpoints, and an atomic importer tested with fictional fixtures. Authentic dataset validation and independent review are pending. The application is not production-ready.
 
-## Phase 0 documents
+Conversational intake, citizen confirmation, authentication/RBAC, LangGraph agents, historical RAG, duplicate detection, SLA intelligence, voice, dashboards, notifications and government integrations are **planned**, not implemented. No provider calls or real integrations are configured.
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
-- [Database design](docs/DATABASE_DESIGN.md)
-- [API contracts](docs/API_CONTRACTS.md)
-- [Security design](docs/SECURITY.md)
-- [Agent workflows](docs/AGENT_WORKFLOWS.md)
-- [Project status](docs/PROJECT_STATUS.md)
+## Stack and architecture
 
-## Planned local setup
+The implemented backend uses Python, FastAPI, Pydantic Settings, SQLAlchemy 2, Alembic, SQLite, pytest and Ruff. PostgreSQL deployment and React/Vite/TypeScript portals, LangGraph, ChromaDB and Langfuse are planned and unverified. See [architecture](docs/ARCHITECTURE.md) and [database design](docs/DATABASE_DESIGN.md).
 
-Phase 1 will add the application packages and reproducible local setup. Dataset locations and ingestion expectations are documented in the architecture; the source CSV files remain outside this repository until an explicit data-handling decision is made.
+```text
+services/api/app/       Backend foundation and importer
+services/api/alembic/   Migration environment and revisions
+services/api/tests/     Isolated backend tests
+docs/                   Design and setup guides
+data/official/          Ignored local source CSVs; currently unavailable
+apps/, packages/, infra/  Planned components (placeholders)
+```
+
+## Quick start (Windows PowerShell)
+
+From the repository root, with Python 3.11+ installed:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e '.[dev]'
+Copy-Item .env.example .env
+python -m alembic upgrade head
+python -m uvicorn app.main:app --reload
+```
+
+The development API is at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). The migration uses `SAMADHAN_DATABASE_URL` and creates the default local `samadhan.db`; do not use these instructions against an existing database without reviewing its migration state. See [local setup](docs/LOCAL_SETUP.md) for configuration, health checks and troubleshooting.
+
+```powershell
+python -m pytest -v
+python -m ruff check services/api
+```
+
+## Datasets and safety
+
+The three official synthetic CSVs and original guide are unavailable. Expected counts, provisional headers, safe ingestion and fixture tests are documented in [dataset setup](docs/DATASET_SETUP.md). Never commit official source CSVs or credentials. Privacy policy decisions fail closed when either policy flag is unknown; this foundation is not yet connected to providers or a citizen workflow. Details and limitations are in [security](docs/SECURITY.md).
+
+## Roadmap and documents
+
+See the [implementation plan](docs/IMPLEMENTATION_PLAN.md), [API contracts](docs/API_CONTRACTS.md), [agent workflow design](docs/AGENT_WORKFLOWS.md), [phase checklist](docs/PHASE_1_CHECKLIST.md) and [project status](docs/PROJECT_STATUS.md). Phase 1 remains open pending authentic dataset validation, PostgreSQL execution and independent review.
