@@ -14,6 +14,8 @@ The installed Starlette TestClient reports deprecation of its HTTPX integration.
 
 The standalone deterministic privacy function permits minimized external processing only when both sensitivity and identity-hiding flags are explicitly false. Unknown or restricted flags require human review. No provider integration exists, so this function is not yet an enforced provider boundary. Health errors avoid exposing internal exceptions, correlation IDs are constrained, and application logging omits raw message text. The field-redaction helper removes known sensitive keys recursively; it cannot identify all PII or guarantee that other loggers are safe. SQLite connections enable foreign keys. Source CSVs, local databases and `.env` files are ignored by Git.
 
+Phase 2A adds role, permission, user and scope tables, not enforcement. A composite foreign key and checks require department roles to reference an existing department and prevent global roles carrying a department. Assignments and role-permission mappings are empty initially. Never trust client roles or scope; a future service must validate and enforce them. `password_hash` is storage only: no hashing, login, password verification, token issuance, or credential lifecycle exists. Do not store plaintext or real credentials in fixtures or audit events. The legacy audit actor identifier is not a foreign key and the new nullable audit metadata is not immutable or automatically recorded.
+
 ## Planned controls
 
 - Backend RBAC and department row-level checks on every staff operation; roles and department IDs from browsers are untrusted.

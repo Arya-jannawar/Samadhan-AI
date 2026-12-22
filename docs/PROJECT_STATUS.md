@@ -19,3 +19,7 @@ Next: obtain the authentic datasets and guide for Phase 1G, followed by independ
 ## Deferred review findings
 
 Readiness checks database connectivity, not migration state. API error bodies are not fully unified. Structured logging intentionally omits raw messages and needs a safe, useful event vocabulary. Official CSV schema is provisional; PostgreSQL execution is unverified. No GitHub Actions CI pipeline is configured. These remain open engineering and operational concerns, not completed features.
+
+## Phase 2A schema foundation
+
+Revision `60bab2a3c2bb` adds identity and scope tables and nullable audit metadata. Four role definitions and seven permission definitions are seeded, with no assignments or grants. Authentication, authorization, password hashing and JWT services are not implemented. Schema tests do not establish access-control enforcement. Phase 1's authentic dataset and PostgreSQL validation remain pending independently.

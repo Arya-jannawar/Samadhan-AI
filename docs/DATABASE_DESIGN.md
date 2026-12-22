@@ -40,4 +40,22 @@ Primary keys and unique constraints create database-managed indexes where suppor
 
 Run `python -m alembic upgrade head` from the repository root after setting `SAMADHAN_DATABASE_URL`. Use `python -m alembic current` and `python -m alembic check` to inspect migration state and schema drift. Downgrades destroy tables and belong only on a disposable database. PostgreSQL migration execution remains unverified.
 
-Planned tables include users, roles, permissions, assignments, drafts, review tasks, status events, recommendations, duplicate candidates, feedback, disputes, SLA policies, agent traces and notifications. Intended state transitions and authorization are not implemented yet.
+## Phase 2A identity schema
+
+Revision `60bab2a3c2bb` adds five tables without changing or removing the existing six. UUIDs are application-generated strings, consistent with Phase 1.
+
+| Table | Fields and constraints |
+| --- | --- |
+| `users` | `id` PK; unique non-null `email` constrained to database `lower(trim(email))`; non-null `password_hash`, `display_name`, `is_active`, `created_at`, `updated_at`. Timestamps use database current time; ORM updates `updated_at` on ORM updates. |
+| `roles` | `id` PK; unique `code`, `name`, `scope_type`; constrained role/scope pairs. |
+| `permissions` | `id` PK; unique `code` and non-null `description`. |
+| `user_roles` | `id` PK, user FK, composite role/scope FK, optional department FK; check requires department for scoped roles and forbids it for global roles. Unique user/role/department and partial unique user/role for global assignments. |
+| `role_permissions` | Composite PK and FKs to roles and permissions. |
+
+The migration seeds global `citizen` and `system_admin` and department-scoped `officer` and `department_admin` role definitions. It also seeds permission codes for own grievance create/read, department grievance read/update, department assignment management, system configuration and audit reading. **No role-permission or user-role grants are seeded.** A later authorization service must validate assignment authority and enforce scopes, including on every record access. The fixed role code/scope check requires a migration to introduce new role types.
+
+The existing `audit_events` table gains nullable `created_at`, `correlation_id`, `outcome`, and `reason_code`; the existing `actor_id` remains an identifier rather than an enforced user FK, preserving legacy events. Existing rows remain valid. Audit immutability, event capture and sensitive-data protections are not implemented by these columns. SQLite does not preserve timezone offsets; applications must supply UTC and normalize on reading. Database `lower()` is not complete Unicode email normalization, especially on SQLite; input normalization and validation remain a service responsibility. `password_hash` stores hashes only by contract: secure password hashing and verification are not implemented.
+
+For upgrades use `python -m alembic upgrade head`; schema downgrades are destructive and must be confined to disposable databases. PostgreSQL migration execution is not yet validated.
+
+Planned tables include drafts, review tasks, status events, recommendations, duplicate candidates, feedback, disputes, SLA policies, agent traces and notifications. Intended state transitions and authorization are not implemented yet.

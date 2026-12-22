@@ -17,6 +17,8 @@ flowchart LR
 
 The privacy function is independent and not yet wired to an intake or provider boundary. Audit-event storage exists, but automatic event capture and immutability do not. There is no implemented repository service layer beyond the importer, and no intake endpoints.
 
+Phase 2A adds identity, role, permission and department-scoped assignment tables through migration `60bab2a3c2bb`. Definitions are seeded but no grants or user accounts are seeded. These tables do not implement authentication or authorization.
+
 ## Target architecture — planned
 
 ```mermaid
