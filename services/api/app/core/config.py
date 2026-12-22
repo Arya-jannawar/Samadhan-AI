@@ -39,7 +39,17 @@ class Settings(BaseSettings):
             if (
                 len(decoded) < 32
                 or len(set(decoded)) < 8
-                or any(marker in decoded.lower() for marker in (b"replace", b"changeme", b"placeholder", b"password", b"your-secret", b"example-secret"))
+                or any(
+                    marker in decoded.lower()
+                    for marker in (
+                        b"replace",
+                        b"changeme",
+                        b"placeholder",
+                        b"password",
+                        b"your-secret",
+                        b"example-secret",
+                    )
+                )
                 or not self.jwt_issuer.strip()
                 or not self.jwt_audience.strip()
             ):

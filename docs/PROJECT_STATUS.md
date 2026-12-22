@@ -12,7 +12,7 @@ Phase 1 remains in progress. At the start of Phase 1F, `samadhan-rebuild` was at
 
 ## Remaining work
 
-The official CSVs and original guide are unavailable, so exact source semantics and authentic 20/30/800 ingestion are unverified. PostgreSQL execution is untested. An earlier intermittent Alembic subprocess failure was not reproduced and remains unexplained. Starlette TestClient reports an HTTPX deprecation warning. No authentication, RBAC, end-to-end privacy enforcement, immutable audit, agents, RAG, frontend or external integrations exist yet.
+The official CSVs and original guide are unavailable, so exact source semantics and authentic 20/30/800 ingestion are unverified. PostgreSQL execution is untested. An earlier intermittent Alembic subprocess failure was not reproduced and remains unexplained. Starlette TestClient reports an HTTPX deprecation warning. Authentication is available only when explicitly enabled; RBAC enforcement, end-to-end privacy enforcement, immutable audit, agents, RAG, frontend and external integrations do not exist yet.
 
 Next: obtain the authentic datasets and guide for Phase 1G, followed by independent Phase 1H review. Do not treat Phase 1 as accepted until those checks are complete.
 

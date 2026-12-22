@@ -2,11 +2,11 @@
 
 ## Implemented foundation
 
-Only the health routes are served. The importer and privacy function are Python components, not exposed workflows. SQLite is tested locally; the configured PostgreSQL path has not been exercised.
+Health and opt-in authentication routes are served. The importer and privacy function are Python components, not exposed workflows. SQLite is tested locally; the configured PostgreSQL path has not been exercised.
 
 ```mermaid
 flowchart LR
-    Client -->|HTTP health requests| API[FastAPI health routes]
+    Client -->|health and authentication requests| API[FastAPI routes]
     API -->|SELECT 1| DB[(SQLite development database)]
     Migration[Alembic migration] --> DB
     Importer[Python dataset importer] -->|transaction| DB
