@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.email import normalize_email
 from app.core.errors import DomainError
+from app.core.logging import request_correlation_id
 from app.core.passwords import hash_password, verify_password
 from app.models import Role, User, UserRole
 from app.schemas.auth import RegisterRequest
@@ -14,7 +15,10 @@ logger = logging.getLogger("app.auth")
 
 
 def event(code: str) -> None:
-    logger.info("authentication_event", extra={"event_code": code})
+    logger.info(
+        "authentication_event",
+        extra={"event_code": code, "correlation_id": request_correlation_id.get()},
+    )
 
 
 def register_user(session: Session, request: RegisterRequest) -> User:

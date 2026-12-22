@@ -1,4 +1,5 @@
 import base64
+import traceback
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -28,6 +29,25 @@ def test_configuration_fails_closed():
             Settings(_env_file=None, auth_enabled=True, jwt_secret=secret)
     with pytest.raises(ValidationError):
         Settings(_env_file=None, auth_enabled=True, jwt_secret=TEST_SECRET, jwt_algorithm="none")
+
+
+def test_invalid_configuration_redacts_secret_from_all_error_representations():
+    secret = "fictional-sensitive-signing-secret"
+    database_url = "postgresql://fictional:fictional-secret@localhost/db"
+    with pytest.raises(ValidationError) as error:
+        Settings(_env_file=None, auth_enabled=True, jwt_secret=secret, database_url=database_url)
+    for rendered in (
+        str(error.value),
+        repr(error.value),
+        error.value.json(),
+        str(error.value.errors()),
+        "".join(traceback.format_exception(error.value)),
+    ):
+        assert (
+            secret not in rendered
+            and database_url not in rendered
+            and "fictional-secret" not in rendered
+        )
 
 
 def test_token_claims_and_validation():

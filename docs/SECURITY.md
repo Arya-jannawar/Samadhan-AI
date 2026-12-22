@@ -20,6 +20,8 @@ Authentication must be explicitly enabled with a securely generated random base6
 
 Email addresses are trimmed, syntax-validated, lowercased and internationalized domains converted to ASCII IDNA; internationalized local parts are explicitly rejected. Gmail-specific rewriting and email ownership verification are not performed. Duplicate registration returns a generic 409, which can still reveal account existence. Registration/login require rate limiting and brute-force controls before production; email verification, password recovery, token revocation, account lockout and immutable audit also remain unimplemented. Tokens are stateless until expiry (15 minutes by default), but disabled/deleted accounts are rejected on each authenticated request. The legacy audit actor identifier is not a foreign key and nullable audit metadata is not immutable or automatically recorded.
 
+Phase 2B.1 hardens diagnostics: authentication events carry the validated request correlation ID through request-local context, which is reset after each request; signing secrets and other configuration inputs are redacted from settings validation errors. Access-token timestamps must be integers with expiration after issuance, in addition to signature, issuer, audience and expiry checks. Successful login and current-user responses use `Cache-Control: no-store` and `Pragma: no-cache`. These changes do not implement authorization or make the service production-ready.
+
 ## Planned controls
 
 - Backend RBAC and department row-level checks on every staff operation; roles and department IDs from browsers are untrusted.

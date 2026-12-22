@@ -2,14 +2,35 @@ import base64
 import binascii
 from pathlib import Path
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     """Runtime settings; secrets must be injected, never committed."""
 
-    model_config = SettingsConfigDict(env_file=".env", env_prefix="SAMADHAN_", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env", env_prefix="SAMADHAN_", extra="ignore", hide_input_in_errors=True
+    )
+
+    def __init__(self, **values):
+        try:
+            super().__init__(**values)
+        except ValidationError as exc:
+            # ValidationError.errors()/json() otherwise include the original input,
+            # including other fields such as a signing secret or database credentials.
+            errors = [
+                {
+                    "type": "value_error",
+                    "loc": item["loc"],
+                    "input": "[REDACTED]",
+                    "ctx": {"error": ValueError("Invalid application configuration")},
+                }
+                for item in exc.errors(
+                    include_input=False, include_context=False, include_url=False
+                )
+            ]
+            raise ValidationError.from_exception_data("Settings", errors, hide_input=True) from None
 
     environment: str = "development"
     app_name: str = "Samadhan AI API"

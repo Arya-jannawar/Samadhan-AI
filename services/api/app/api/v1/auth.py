@@ -1,7 +1,7 @@
 from typing import Annotated
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -60,12 +60,15 @@ def register(
 @router.post("/login", response_model=TokenResponse)
 def login(
     payload: LoginRequest,
+    response: Response,
     session: Annotated[Session, Depends(get_db)],
     config: Annotated[Settings, Depends(auth_settings)],
 ) -> TokenResponse:
     user = authenticate_user(session, payload.email, payload.password)
     if user is None:
         raise unauthorized()
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
     return TokenResponse(
         access_token=create_access_token(user.id, config),
         expires_in=config.access_token_minutes * 60,
@@ -73,5 +76,7 @@ def login(
 
 
 @router.get("/me", response_model=UserResponse)
-def me(user: Annotated[User, Depends(current_user)]) -> User:
+def me(response: Response, user: Annotated[User, Depends(current_user)]) -> User:
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
     return user

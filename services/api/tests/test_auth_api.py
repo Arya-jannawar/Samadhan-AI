@@ -1,12 +1,15 @@
 """Fictional identities in a disposable migrated database."""
 
 import base64
+import json
 import logging
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import jwt
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, event, select
@@ -19,7 +22,7 @@ from app.core.email import normalize_email
 from app.core.logging import JsonFormatter
 from app.db.session import create_db_engine, get_db
 from app.main import create_app
-from app.models import Role, User, UserRole
+from app.models import Role, RolePermission, User, UserRole
 
 
 def test_email_normalization_and_internationalized_local_part():
@@ -82,6 +85,7 @@ def test_registration_login_me_and_no_privilege_injection(auth_context):
             session.get(Role, assignment.role_id).code == "citizen"
             and assignment.department_id is None
         )
+        assert session.scalar(select(RolePermission)) is None
     duplicate = client.post("/api/v1/auth/register", json=payload)
     assert duplicate.status_code == 409 and "Fictional" not in duplicate.text
     for field in ("role", "permissions", "department_id", "is_admin", "is_active"):
@@ -93,9 +97,11 @@ def test_registration_login_me_and_no_privilege_injection(auth_context):
         "/api/v1/auth/login", json={"email": payload["email"], "password": payload["password"]}
     )
     assert login.status_code == 200 and login.json()["expires_in"] == 900
+    assert login.headers["Cache-Control"] == "no-store" and login.headers["Pragma"] == "no-cache"
     token = login.json()["access_token"]
     me = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert me.status_code == 200 and set(me.json()) == {"id", "email", "display_name"}
+    assert me.headers["Cache-Control"] == "no-store" and me.headers["Pragma"] == "no-cache"
     assert client.get("/api/v1/auth/me").status_code == 401
     assert client.get("/api/v1/auth/me", headers={"Authorization": "Basic bad"}).status_code == 401
     assert client.get("/api/v1/health/live").status_code == 200
@@ -257,3 +263,82 @@ def test_real_auth_events_do_not_log_fictional_credentials(auth_context):
         secret not in emitted
         for secret in (payload["password"], payload["email"], password_hash, token)
     )
+
+
+@pytest.mark.parametrize(
+    "claim,value",
+    [
+        ("iat", None),
+        ("iat", []),
+        ("iat", {}),
+        ("iat", "invalid"),
+        ("iat", 1.5),
+        ("exp", None),
+        ("exp", []),
+        ("exp", {}),
+        ("exp", "invalid"),
+        ("exp", True),
+        ("exp", float("inf")),
+        ("iat", float("nan")),
+        ("sub", []),
+        ("sub", {}),
+        ("jti", []),
+        ("token_type", {}),
+        ("aud", ["samadhan-ai-api"]),
+    ],
+)
+def test_malformed_claims_return_401(auth_context, claim, value):
+    client, _ = auth_context
+    from datetime import UTC, datetime
+
+    now = int(datetime.now(UTC).timestamp())
+    payload = {
+        "sub": "fictional-id",
+        "iat": now,
+        "exp": now + 900,
+        "iss": "samadhan-ai",
+        "aud": "samadhan-ai-api",
+        "jti": "fictional-id",
+        "token_type": "access",
+    }
+    payload[claim] = value
+    token = jwt.encode(payload, bytes(range(32)), algorithm="HS256")
+    result = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert result.status_code == 401 and result.headers["WWW-Authenticate"] == "Bearer"
+
+
+def test_auth_logs_have_isolated_correlation_ids(auth_context):
+    client, _ = auth_context
+    output = []
+
+    class Collector(logging.Handler):
+        def emit(self, record):
+            output.append(json.loads(self.format(record)))
+
+    handler = Collector()
+    handler.setFormatter(JsonFormatter())
+    logger = logging.getLogger("app")
+    logger.addHandler(handler)
+    try:
+
+        def request(index):
+            identifier = f"fixture-request-{index}"
+            result = client.get(
+                "/api/v1/auth/me",
+                headers={"Authorization": "Bearer invalid", "X-Correlation-ID": identifier},
+            )
+            assert result.status_code == 401 and result.headers["X-Correlation-ID"] == identifier
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(request, range(8)))
+        result = client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": "Bearer invalid", "X-Correlation-ID": "bad id"},
+        )
+        assert result.status_code == 401 and result.headers["X-Correlation-ID"] != "bad id"
+    finally:
+        logger.removeHandler(handler)
+    events = [item for item in output if item["event"] == "invalid_token"]
+    assert {item["correlation_id"] for item in events} == {
+        f"fixture-request-{i}" for i in range(8)
+    } | {result.headers["X-Correlation-ID"]}

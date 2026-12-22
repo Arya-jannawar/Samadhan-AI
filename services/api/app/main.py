@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.v1.auth import router as auth_router
 from app.core.config import settings
 from app.core.errors import DomainError, domain_error_handler
-from app.core.logging import configure_logging
+from app.core.logging import configure_logging, request_correlation_id
 from app.db.session import get_db
 from app.services.auth import event
 
@@ -45,20 +45,24 @@ def create_app() -> FastAPI:
         request.state.correlation_id = (
             incoming if re.fullmatch(r"[A-Za-z0-9._-]{1,64}", incoming) else str(uuid.uuid4())
         )
+        context_token = request_correlation_id.set(request.state.correlation_id)
         try:
-            response = await call_next(request)
-        except Exception:
-            response = JSONResponse(
-                status_code=500,
-                content={
-                    "type": "about:blank",
-                    "title": "Internal Server Error",
-                    "status": 500,
-                    "correlation_id": request.state.correlation_id,
-                },
-            )
-        response.headers["X-Correlation-ID"] = request.state.correlation_id
-        return response
+            try:
+                response = await call_next(request)
+            except Exception:
+                response = JSONResponse(
+                    status_code=500,
+                    content={
+                        "type": "about:blank",
+                        "title": "Internal Server Error",
+                        "status": 500,
+                        "correlation_id": request.state.correlation_id,
+                    },
+                )
+            response.headers["X-Correlation-ID"] = request.state.correlation_id
+            return response
+        finally:
+            request_correlation_id.reset(context_token)
 
     @app.get(f"{settings.api_v1_prefix}/health/live", tags=["health"])
     def live() -> dict[str, str]:

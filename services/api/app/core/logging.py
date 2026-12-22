@@ -1,7 +1,10 @@
 import json
 import logging
 from collections.abc import Mapping
+from contextvars import ContextVar
 from typing import Any
+
+request_correlation_id: ContextVar[str | None] = ContextVar("request_correlation_id", default=None)
 
 SENSITIVE_FIELD_NAMES = frozenset(
     {

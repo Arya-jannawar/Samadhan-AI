@@ -27,3 +27,5 @@ Revision `60bab2a3c2bb` adds identity and scope tables and nullable audit metada
 ## Phase 2B authentication
 
 Opt-in registration, Argon2id password verification, short-lived JWT login and current-user identity resolution are implemented. New accounts receive only a citizen assignment. This does not implement authorization or any grievance, department or administrative access. Rate limiting, email verification, password recovery, token revocation and production security review remain pending. No new migration is required.
+
+Phase 2B.1 addresses request correlation in authentication events, malformed JWT claim handling, configuration error redaction and cache controls for token and identity responses. It requires no schema migration. Independent review and the remaining production safeguards are still needed.
