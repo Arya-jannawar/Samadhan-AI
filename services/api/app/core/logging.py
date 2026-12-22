@@ -7,7 +7,17 @@ SENSITIVE_FIELD_NAMES = frozenset({"complaint_text", "description", "transcript"
 
 
 def redact_fields(values: Mapping[str, Any]) -> dict[str, Any]:
-    return {key: "[REDACTED]" if key.lower() in SENSITIVE_FIELD_NAMES else value for key, value in values.items()}
+    result = {}
+    for key, value in values.items():
+        if key.lower() in SENSITIVE_FIELD_NAMES:
+            result[key] = "[REDACTED]"
+        elif isinstance(value, Mapping):
+            result[key] = redact_fields(value)
+        elif isinstance(value, list):
+            result[key] = [redact_fields(item) if isinstance(item, Mapping) else item for item in value]
+        else:
+            result[key] = value
+    return result
 
 
 class JsonFormatter(logging.Formatter):

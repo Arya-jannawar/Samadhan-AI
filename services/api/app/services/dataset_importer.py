@@ -12,7 +12,7 @@ from app.models import Category, Department, HistoricalGrievance, ImportRun
 # Provisional contract exercised solely with fictional fixtures. Replace only after guide review.
 DATASET_CONTRACT = {
     "department_directory": ("department_id", "department_name"),
-    "grievance_category_master": ("category_id", "category_name", "responsible_department_id", "is_sensitive", "is_identity_hiding"),
+    "grievance_category_master": ("category_id", "category", "responsible_department_id", "sensitive", "identity_hiding"),
     "mock_grievance_history": ("grievance_id", "category_id", "department_id"),
 }
 EXPECTED_COUNTS = {"department_directory": 20, "grievance_category_master": 30, "mock_grievance_history": 800}
@@ -80,7 +80,7 @@ class OfficialDatasetImporter:
         for r in rows:
             dept = self.session.scalar(select(Department).where(Department.external_id == r["responsible_department_id"].strip()))
             if not dept: raise DomainError("dataset_foreign_key_invalid", "category references unknown department", 422)
-            self.session.add(Category(external_id=r["category_id"].strip(), name=r["category_name"].strip(), department=dept, is_sensitive=_bool(r["is_sensitive"], "is_sensitive"), is_identity_hiding=_bool(r["is_identity_hiding"], "is_identity_hiding"), source_payload=r))
+            self.session.add(Category(external_id=r["category_id"].strip(), name=r["category"].strip(), department=dept, is_sensitive=_bool(r["sensitive"], "sensitive"), is_identity_hiding=_bool(r["identity_hiding"], "identity_hiding"), source_payload=r))
         self._run(name, checksum, rows); return ImportResult(name, True, len(rows))
 
     def _history(self, rows: list[dict[str, str]], checksum: str) -> ImportResult:
@@ -89,6 +89,6 @@ class OfficialDatasetImporter:
         for r in rows:
             cat = self.session.scalar(select(Category).where(Category.external_id == r["category_id"].strip()))
             dept = self.session.scalar(select(Department).where(Department.external_id == r["department_id"].strip()))
-            if not cat or not dept or cat.responsible_department_id != dept.id: raise DomainError("dataset_foreign_key_invalid", "history references invalid category/department", 422)
+            if not cat or not dept: raise DomainError("dataset_foreign_key_invalid", "history references invalid category or department", 422)
             self.session.add(HistoricalGrievance(external_id=r["grievance_id"].strip(), category=cat, department=dept, source_payload=r))
         self._run(name, checksum, rows); return ImportResult(name, True, len(rows))

@@ -2,6 +2,8 @@ import uuid
 from collections.abc import Callable
 
 from fastapi import FastAPI, Request
+from fastapi import HTTPException
+from sqlalchemy import text
 
 from app.core.config import settings
 from app.core.errors import DomainError, domain_error_handler
@@ -25,8 +27,14 @@ def create_app() -> FastAPI:
 
     @app.get(f"{settings.api_v1_prefix}/health/ready", tags=["health"])
     def ready() -> dict[str, str]:
-        with next(get_db()) as session:
-            session.connection()
+        generator = get_db()
+        session = next(generator)
+        try:
+            session.execute(text("SELECT 1"))
+        except Exception as exc:
+            raise HTTPException(503, "database unavailable") from exc
+        finally:
+            generator.close()
         return {"status": "ready"}
     return app
 
