@@ -18,7 +18,7 @@ Next: obtain the authentic datasets and guide for Phase 1G, followed by independ
 
 ## Deferred review findings
 
-Readiness checks database connectivity, not migration state. API error bodies are not fully unified. Structured logging intentionally omits raw messages and needs a safe, useful event vocabulary. Official CSV schema is provisional; PostgreSQL execution is unverified. No GitHub Actions CI pipeline is configured. These remain open engineering and operational concerns, not completed features.
+Readiness checks connectivity and migration heads. API error bodies are safer but not fully unified. Structured logging intentionally omits raw messages and needs a safe, useful event vocabulary. Official CSV schema is provisional; PostgreSQL execution is unverified. No GitHub Actions CI pipeline is configured. These remain open engineering and operational concerns, not completed features.
 
 ## Phase 2A schema foundation
 
@@ -33,3 +33,5 @@ Phase 2B.1 addresses request correlation in authentication events, malformed JWT
 Phase 2C adds the `b7e4a19c5d20` permission mapping migration and reusable database-backed, deny-by-default guards for global, department and ownership permissions. No grievance endpoint or ownership/department schema is implemented. Durable auditing, authorization-management APIs, production security review, authentic datasets and PostgreSQL runtime validation remain pending.
 
 Phase 2D adds a fixed-metadata provider boundary, audience projection and transaction-aware audit append service with migration `c3f9a42e10d7`. Only authorization and privacy decisions through this boundary are durably recorded; regular authorization diagnostics are not. Real grievance workflows, providers, end-to-end privacy, database-enforced audit immutability and PostgreSQL runtime validation remain pending.
+
+Phase 2E adds server-controlled request IDs, a transaction-owning mutation helper, revalidated fixed-metadata provider access and migration-aware readiness. No new migration or grievance workflow is introduced. It does not establish production readiness or eliminate races across provider calls; Phase 3 must satisfy the authoritative-resource contract in [agent workflows](AGENT_WORKFLOWS.md).

@@ -14,6 +14,8 @@ Phase 2C adds reusable database-backed authorization guards with explicit role p
 
 Phase 2D adds a conservative category-policy provider boundary and transaction-aware durable audit service. The boundary forwards fixed metadata only; no complaint text or personal data is sent. These foundations are not yet integrated into grievance intake or a real AI provider.
 
+Phase 2E adds a protected-mutation transaction pattern, server-generated request IDs, migration-aware readiness and a restricted mock-provider result contract. These are foundations, not production clearance; real-data provider processing remains disabled pending a concurrency and privacy design.
+
 ## Stack and architecture
 
 The implemented backend uses Python, FastAPI, Pydantic Settings, SQLAlchemy 2, Alembic, SQLite, pytest and Ruff. PostgreSQL deployment and React/Vite/TypeScript portals, LangGraph, ChromaDB and Langfuse are planned and unverified. See [architecture](docs/ARCHITECTURE.md) and [database design](docs/DATABASE_DESIGN.md).

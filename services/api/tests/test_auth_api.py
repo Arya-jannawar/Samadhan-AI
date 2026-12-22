@@ -132,7 +132,10 @@ def test_generic_login_and_disabled_deleted_account(auth_context):
         "/api/v1/auth/login",
         json={"email": "missing@example.com", "password": payload["password"]},
     )
-    assert wrong.status_code == missing.status_code == 401 and wrong.json() == missing.json()
+    assert (
+        wrong.status_code == missing.status_code == 401
+        and wrong.json()["detail"] == missing.json()["detail"]
+    )
     with Session(engine) as session:
         user = session.scalar(select(User))
         user.is_active = False
@@ -140,7 +143,7 @@ def test_generic_login_and_disabled_deleted_account(auth_context):
     disabled = client.post(
         "/api/v1/auth/login", json={"email": payload["email"], "password": payload["password"]}
     )
-    assert disabled.status_code == 401 and disabled.json() == wrong.json()
+    assert disabled.status_code == 401 and disabled.json()["detail"] == wrong.json()["detail"]
     assert (
         client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code
         == 401
@@ -218,6 +221,7 @@ def test_invalid_bearer_and_validation_do_not_echo_sensitive_input(auth_context)
     client, _ = auth_context
     response = client.get("/api/v1/auth/me", headers={"Authorization": "Bearer not-a-valid-token"})
     assert response.status_code == 401 and response.headers["WWW-Authenticate"] == "Bearer"
+    assert response.json()["correlation_id"] == response.headers["X-Correlation-ID"]
     response = client.post(
         "/api/v1/auth/register",
         json={
@@ -232,6 +236,7 @@ def test_invalid_bearer_and_validation_do_not_echo_sensitive_input(auth_context)
         and "fictional-secret" not in response.text
         and "secret-injected-role" not in response.text
     )
+    assert response.json()["correlation_id"] == response.headers["X-Correlation-ID"]
 
 
 def test_real_auth_events_do_not_log_fictional_credentials(auth_context):
@@ -336,10 +341,11 @@ def test_auth_logs_have_isolated_correlation_ids(auth_context):
                 "/api/v1/auth/me",
                 headers={"Authorization": "Bearer invalid", "X-Correlation-ID": identifier},
             )
-            assert result.status_code == 401 and result.headers["X-Correlation-ID"] == identifier
+            assert result.status_code == 401 and result.headers["X-Correlation-ID"] != identifier
+            return result.headers["X-Correlation-ID"]
 
         with ThreadPoolExecutor(max_workers=4) as pool:
-            list(pool.map(request, range(8)))
+            identifiers = list(pool.map(request, range(8)))
         result = client.get(
             "/api/v1/auth/me",
             headers={"Authorization": "Bearer invalid", "X-Correlation-ID": "bad id"},
@@ -348,6 +354,7 @@ def test_auth_logs_have_isolated_correlation_ids(auth_context):
     finally:
         logger.removeHandler(handler)
     events = [item for item in output if item["event"] == "invalid_token"]
-    assert {item["correlation_id"] for item in events} == {
-        f"fixture-request-{i}" for i in range(8)
-    } | {result.headers["X-Correlation-ID"]}
+    assert len(set(identifiers)) == 8
+    assert {item["correlation_id"] for item in events} == set(identifiers) | {
+        result.headers["X-Correlation-ID"]
+    }

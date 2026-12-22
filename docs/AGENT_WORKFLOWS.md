@@ -4,6 +4,8 @@
 
 Phase 2D provides internal privacy and audit primitives only; no LangGraph agents or real provider integrations exist. Future intake must resolve category policy from persisted authoritative data before external processing; routing, resolution and closure must recheck current authorization and privacy in their own transaction, require human review for restricted or unknown cases, and never automatically reject or determine legal liability. AI output is advisory. Ownership, department and permissions can change between a prior check and an action, so action services must revalidate at execution time and use appropriate transactional locking/isolation.
 
+Before Phase 3 can process real grievance data, each persisted resource must bind the owner, department assignment, authoritative category, current state, version, privacy flags and human-review status. Client IDs and authorization booleans are not proof. A reviewed execution contract must re-read or lock authoritative state, check resource version and policy version, revalidate permission immediately before execution, and handle changes after checks. PostgreSQL row locks or optimistic versioning and SQLite's serialized-writer behavior have different limits; neither SQLite tests nor an extra check prove race freedom across external calls.
+
 LangGraph coordinates recommendations and handoffs. Only service-layer commands, after deterministic authorization and policy checks, may create or change application records. Agent outputs are structured proposals, never commands.
 
 ## Intake graph

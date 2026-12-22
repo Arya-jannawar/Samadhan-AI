@@ -7,7 +7,7 @@ grievance belongs to a category. No actual grievance/provider integration exists
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import text
@@ -24,7 +24,15 @@ class ProviderDecision:
     allowed: bool
     reason: str
     privacy: PrivacyDecision
-    provider_result: Any = None
+    provider_result: "ProviderResult | None" = None
+    execution_status: Literal["not_invoked", "succeeded", "failed", "invalid_output"] = (
+        "not_invoked"
+    )
+
+
+@dataclass(frozen=True)
+class ProviderResult:
+    acknowledged: bool
 
 
 def _canonical_uuid(value: object) -> bool:
@@ -108,7 +116,8 @@ def invoke_provider(
         )
     if not _canonical_uuid(actor_id):
         raise DomainError("privacy_actor_invalid", "Invalid actor", 400)
-    with session.begin():
+
+    def check_and_audit() -> tuple[PrivacyDecision, bool, str]:
         privacy, department_id = load_category_policy(session, category_id)
         permission = authorize(
             session, actor_id, "grievance.read_department", department_id=department_id
@@ -153,13 +162,23 @@ def invoke_provider(
                 reason_code=reason,
             ),
         )
+        return privacy, allowed, reason
+
+    with session.begin():
+        privacy, allowed, reason = check_and_audit()
     if not allowed:
         return ProviderDecision(False, reason, privacy)
-    return ProviderDecision(
-        True,
-        reason,
-        privacy,
-        provider(
+    # A fresh transaction narrows, but cannot remove, the gap before external execution.
+    with session.begin():
+        privacy, allowed, reason = check_and_audit()
+    if not allowed:
+        return ProviderDecision(False, reason, privacy)
+    try:
+        raw = provider(
             {"schema_version": 1, "data_type": "category_policy", "policy_class": "non_sensitive"}
-        ),
-    )
+        )
+    except Exception:
+        return ProviderDecision(True, reason, privacy, execution_status="failed")
+    if type(raw) is not dict or set(raw) != {"acknowledged"} or raw["acknowledged"] is not True:
+        return ProviderDecision(True, reason, privacy, execution_status="invalid_output")
+    return ProviderDecision(True, reason, privacy, ProviderResult(acknowledged=True), "succeeded")

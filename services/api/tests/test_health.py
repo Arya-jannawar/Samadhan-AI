@@ -1,3 +1,8 @@
+from pathlib import Path
+from uuid import UUID
+
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 
 from app.core.errors import DomainError
@@ -11,7 +16,13 @@ def test_health_correlation_errors_and_session_cleanup():
 
     class Database:
         def execute(self, _):
-            return None
+            return self
+
+        def scalars(self):
+            root = Path(__file__).resolve().parents[3]
+            config = Config(str(root / "alembic.ini"))
+            config.set_main_option("script_location", str(root / "services/api/alembic"))
+            return iter(ScriptDirectory.from_config(config).get_heads())
 
     def database():
         try:
@@ -31,14 +42,14 @@ def test_health_correlation_errors_and_session_cleanup():
 
     client = TestClient(app, raise_server_exceptions=False)
     assert client.get("/api/v1/health/live").status_code == 200
+    ready = client.get("/api/v1/health/ready", headers={"X-Correlation-ID": "trace-123"})
     assert (
-        client.get("/api/v1/health/ready", headers={"X-Correlation-ID": "trace-123"}).headers[
-            "X-Correlation-ID"
-        ]
-        == "trace-123"
+        ready.status_code == 200
+        and str(UUID(ready.headers["X-Correlation-ID"])) == ready.headers["X-Correlation-ID"]
     )
+    assert ready.headers["X-Correlation-ID"] != "trace-123"
     assert closed == [True]
-    for value in ("bad id", "a" * 100):
+    for value in ("bad id", "a" * 100, str(UUID(int=1)), "valid-looking-id"):
         assert (
             client.get("/api/v1/health/live", headers={"X-Correlation-ID": value}).headers[
                 "X-Correlation-ID"
@@ -48,12 +59,14 @@ def test_health_correlation_errors_and_session_cleanup():
     assert client.get("/api/v1/health/live").headers["X-Correlation-ID"]
     result = client.get("/domain")
     assert result.status_code == 422 and result.json()["detail"] == "Invalid request"
+    assert result.json()["correlation_id"] == result.headers["X-Correlation-ID"]
     result = client.get("/unexpected")
     assert (
         result.status_code == 500
         and "fictional-password" not in result.text
         and "private" not in result.text
     )
+    assert result.json()["correlation_id"] == result.headers["X-Correlation-ID"]
 
 
 def test_readiness_database_failure_closes_session():
@@ -73,4 +86,5 @@ def test_readiness_database_failure_closes_session():
     app.dependency_overrides[get_db] = database
     result = TestClient(app).get("/api/v1/health/ready")
     assert result.status_code == 503 and "credentials" not in result.text
+    assert result.json()["correlation_id"] == result.headers["X-Correlation-ID"]
     assert closed == [True]

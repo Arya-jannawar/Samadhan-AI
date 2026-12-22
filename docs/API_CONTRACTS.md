@@ -5,7 +5,7 @@
 | Method and route | Purpose | Responses |
 | --- | --- | --- |
 | `GET /api/v1/health/live` | Process liveness | `200 {"status":"ok"}` |
-| `GET /api/v1/health/ready` | Execute `SELECT 1` against the configured database | `200 {"status":"ready"}` or `503 {"detail":"database unavailable"}` |
+| `GET /api/v1/health/ready` | Check connectivity and database Alembic revision against application migration heads | `200 {"status":"ready"}` or `503 {"detail":"service unavailable","correlation_id":"..."}` |
 
 Both health endpoints are unauthenticated. FastAPI provides OpenAPI at `/openapi.json` and interactive documentation at `/docs`. Authentication endpoints are available when explicitly enabled and configured; reusable authorization guards exist but no grievance business endpoint uses them yet.
 
@@ -17,9 +17,9 @@ Both health endpoints are unauthenticated. FastAPI provides OpenAPI at `/openapi
 
 Bearer failures include `WWW-Authenticate: Bearer`. Registration returning 409 for duplicates has an account-enumeration trade-off; rate limiting and a production registration policy remain needed. Extra privilege-related request fields are rejected. Validation errors omit submitted values.
 
-All HTTP responses pass through correlation middleware. `X-Correlation-ID` values of 1–64 ASCII letters, digits, dots, underscores or hyphens are preserved; invalid or absent values are replaced with a UUID. The response header contains the effective value.
+All HTTP requests receive a new server-generated canonical UUID. Incoming `X-Correlation-ID` values are ignored, including valid UUIDs. The response header contains the server ID, which is also used in request-local logs and audit events. This changes the earlier client-supplied-ID contract.
 
-Handled domain errors use JSON fields `type`, `title`, `status`, `detail`, and `correlation_id`. Unexpected errors return a generic `500` JSON body with `type`, `title`, `status` and `correlation_id`. Readiness failure uses FastAPI's `detail` format, and other framework errors can use FastAPI's default format. Error responses are not yet universally standardized.
+Handled domain errors use JSON fields `type`, `title`, `status`, `detail`, and `correlation_id`. Unexpected errors return a generic `500` JSON body with `type`, `title`, `status` and `correlation_id`. Framework HTTP errors include safe `detail` and `correlation_id` fields. Validation errors now return a generic `detail: "Invalid request"` and correlation ID, rather than echoing user-controlled field names or values. Error shapes are not yet fully unified.
 
 ## Planned contracts — not implemented
 

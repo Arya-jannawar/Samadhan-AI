@@ -1,13 +1,16 @@
-import re
 import uuid
 from collections.abc import Callable
+from pathlib import Path
 from typing import Annotated
 
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.auth import router as auth_router
 from app.core.config import settings
@@ -23,6 +26,27 @@ def create_app() -> FastAPI:
     app.add_exception_handler(DomainError, domain_error_handler)
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
 
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        safe_details = {
+            "Invalid credentials",
+            "Permission denied",
+            "Authentication unavailable",
+            "service unavailable",
+            "Not Found",
+            "Method Not Allowed",
+        }
+        detail = (
+            exc.detail
+            if isinstance(exc.detail, str) and exc.detail in safe_details
+            else "Request failed"
+        )
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": detail, "correlation_id": request.state.correlation_id},
+            headers=exc.headers,
+        )
+
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
         if request.url.path == f"{settings.api_v1_prefix}/auth/register":
@@ -31,20 +55,12 @@ def create_app() -> FastAPI:
             event("login_failure")
         return JSONResponse(
             status_code=422,
-            content={
-                "detail": [
-                    {"loc": list(error["loc"]), "msg": "Invalid value", "type": error["type"]}
-                    for error in exc.errors()
-                ]
-            },
+            content={"detail": "Invalid request", "correlation_id": request.state.correlation_id},
         )
 
     @app.middleware("http")
     async def correlation_id(request: Request, call_next: Callable):
-        incoming = request.headers.get("X-Correlation-ID", "")
-        request.state.correlation_id = (
-            incoming if re.fullmatch(r"[A-Za-z0-9._-]{1,64}", incoming) else str(uuid.uuid4())
-        )
+        request.state.correlation_id = str(uuid.uuid4())
         context_token = request_correlation_id.set(request.state.correlation_id)
         try:
             try:
@@ -72,8 +88,15 @@ def create_app() -> FastAPI:
     def ready(session: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
         try:
             session.execute(text("SELECT 1"))
+            root = Path(__file__).resolve().parents[3]
+            config = Config(str(root / "alembic.ini"))
+            config.set_main_option("script_location", str(root / "services" / "api" / "alembic"))
+            expected = set(ScriptDirectory.from_config(config).get_heads())
+            actual = set(session.execute(text("SELECT version_num FROM alembic_version")).scalars())
+            if not expected or actual != expected:
+                raise ValueError("Database revision mismatch")
         except Exception as exc:
-            raise HTTPException(503, "database unavailable") from exc
+            raise HTTPException(503, "service unavailable") from exc
         return {"status": "ready"}
 
     return app

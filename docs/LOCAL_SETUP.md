@@ -34,7 +34,7 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/health/live
 Invoke-RestMethod http://127.0.0.1:8000/api/v1/health/ready
 ```
 
-Liveness reports `ok`; readiness checks the configured database with `SELECT 1`. It does not establish that migrations are current.
+Liveness reports `ok` independently of the database. Readiness checks connectivity and compares the database revision set with the application's Alembic heads. It returns 503 for unavailable, unmigrated, outdated or unexpected revisions; it does not apply migrations automatically.
 
 ## Optional authentication for local development
 

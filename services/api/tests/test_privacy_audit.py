@@ -13,12 +13,14 @@ import pytest
 from sqlalchemy import event, select, text
 from sqlalchemy.orm import Session
 
+from app.core.errors import DomainError
 from app.core.logging import request_correlation_id
 from app.core.policy import evaluate_privacy_policy
 from app.db.session import create_db_engine
 from app.models import AuditEvent, Category, Department, Grievance, Role, User, UserRole
 from app.services.audit import AuditInput, append_audit
 from app.services.privacy import invoke_provider, project_view
+from app.services.protected_mutation import execute_protected_mutation
 
 
 @pytest.fixture(scope="module")
@@ -103,7 +105,7 @@ def test_database_policy_matrix_and_provider_boundary(database, sensitive, hidde
         if permitted
         else []
     )
-    assert len(list(session.scalars(select(AuditEvent)))) == 2
+    assert len(list(session.scalars(select(AuditEvent)))) == (4 if permitted else 2)
 
 
 @pytest.mark.parametrize("value", [0, 1, "false", [], {}])
@@ -314,3 +316,255 @@ def test_provider_is_not_called_when_required_audit_fails(database):
     finally:
         event.remove(AuditEvent, "before_insert", fail_insert)
     assert not called and session.scalar(select(AuditEvent)) is None
+
+
+@pytest.mark.parametrize(
+    "result,expected",
+    [
+        ({"acknowledged": True}, "succeeded"),
+        ({"acknowledged": True, "unexpected": "private"}, "invalid_output"),
+        ("raw fictional response", "invalid_output"),
+        (None, "invalid_output"),
+    ],
+)
+def test_provider_output_is_strictly_validated(database, result, expected):
+    session, _ = database
+    actor, category = fixture_actor(session)
+    decision = invoke_provider(
+        session, actor_id=actor, category_id=category, payload={}, provider=lambda _: result
+    )
+    assert decision.allowed and decision.execution_status == expected
+    assert (decision.provider_result is not None) is (expected == "succeeded")
+
+
+def test_provider_exception_is_safe_and_not_logged_as_success(database):
+    session, _ = database
+    actor, category = fixture_actor(session)
+
+    def fail(_):
+        raise RuntimeError("fictional secret raw provider response")
+
+    result = invoke_provider(
+        session, actor_id=actor, category_id=category, payload={}, provider=fail
+    )
+    assert result.allowed and result.execution_status == "failed" and result.provider_result is None
+    assert "fictional secret" not in repr(result)
+
+
+@pytest.mark.parametrize("change", ["policy", "permission"])
+def test_provider_revalidates_after_initial_audit_commit(database, change):
+    session, engine = database
+    actor, category = fixture_actor(session)
+    called = []
+    changed = []
+
+    def after_commit(_):
+        if changed:
+            return
+        changed.append(True)
+        with engine.begin() as connection:
+            if change == "policy":
+                connection.execute(
+                    text("UPDATE categories SET is_sensitive = 1 WHERE id = :id"), {"id": category}
+                )
+            else:
+                connection.execute(
+                    text("DELETE FROM user_roles WHERE user_id = :id"), {"id": actor}
+                )
+
+    event.listen(session, "after_commit", after_commit)
+    try:
+        result = invoke_provider(
+            session, actor_id=actor, category_id=category, payload={}, provider=called.append
+        )
+    finally:
+        event.remove(session, "after_commit", after_commit)
+    assert not result.allowed and not called
+    records = list(session.scalars(select(AuditEvent)))
+    assert len(records) == 4 and records[-1].outcome == "denied"
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        None,
+        "mutation",
+        "audit_validation",
+        "audit_database",
+        "callback_commit",
+        "resource",
+        "permission",
+    ],
+)
+def test_protected_mutation_transaction_ownership(database, monkeypatch, failure):
+    from types import SimpleNamespace
+
+    import app.services.protected_mutation as module
+
+    session, _ = database
+    actor, category = fixture_actor(session)
+    department_id = session.scalar(
+        select(Category.responsible_department_id).where(Category.id == category)
+    )
+    session.rollback()
+    target = Grievance(reference="FICTIONAL-TARGET", status="registered")
+    session.add(target)
+    session.commit()
+
+    def load(value):
+        stored = value.scalar(select(Grievance).where(Grievance.reference == "FICTIONAL-TARGET"))
+        return SimpleNamespace(id=stored.id, department_id=department_id, stored=stored)
+
+    def mutate(value, resource):
+        resource.stored.status = "resolved"
+        if failure == "mutation":
+            raise RuntimeError("fictional mutation failure")
+        if failure == "callback_commit":
+            value.commit()
+        return "done"
+
+    if failure == "audit_validation":
+
+        def bad_audit(*_):
+            raise ValueError("fictional audit validation failure")
+
+        monkeypatch.setattr(module, "append_audit", bad_audit)
+    if failure == "audit_database":
+
+        def fail_insert(*_):
+            raise RuntimeError("fictional audit database failure")
+
+        event.listen(AuditEvent, "before_insert", fail_insert)
+    try:
+        kwargs = dict(
+            actor_id=actor,
+            permission="grievance.update_department" if failure != "permission" else "audit.read",
+            load_resource=load,
+            check_resource=lambda *_: failure != "resource",
+            mutate=mutate,
+        )
+        if failure is None:
+            assert execute_protected_mutation(session, **kwargs) == "done"
+        else:
+            with pytest.raises((DomainError, RuntimeError, ValueError)):
+                execute_protected_mutation(session, **kwargs)
+    finally:
+        if failure == "audit_database":
+            event.remove(AuditEvent, "before_insert", fail_insert)
+    stored = session.scalar(select(Grievance).where(Grievance.reference == "FICTIONAL-TARGET"))
+    assert stored.status == ("resolved" if failure is None else "registered")
+    entries = list(session.scalars(select(AuditEvent)))
+    assert len(entries) == (1 if failure in (None, "permission", "resource") else 0)
+    if failure in ("permission", "resource"):
+        assert entries[0].outcome == "denied" and entries[0].reason_code == "permission_denied"
+
+
+def test_protected_mutation_does_not_touch_caller_transaction(database):
+    session, _ = database
+    actor, _ = fixture_actor(session)
+    with session.begin():
+        session.add(Grievance(reference="CALLER-OWNED", status="registered"))
+        with pytest.raises(DomainError, match="transaction-free"):
+            execute_protected_mutation(
+                session,
+                actor_id=actor,
+                permission="audit.read",
+                load_resource=lambda _: None,
+                check_resource=lambda *_: True,
+                mutate=lambda *_: None,
+            )
+    assert (
+        session.scalar(select(Grievance).where(Grievance.reference == "CALLER-OWNED")) is not None
+    )
+
+
+def test_concurrent_request_correlation_matches_auth_authorization_and_audit(database):
+    import base64
+    import json
+    import logging
+    from concurrent.futures import ThreadPoolExecutor
+    from typing import Annotated
+
+    from fastapi import Depends
+    from fastapi.testclient import TestClient
+
+    from app.api.v1.auth import auth_settings, current_user
+    from app.core.config import Settings
+    from app.core.logging import JsonFormatter
+    from app.core.tokens import create_access_token
+    from app.db.session import get_db
+    from app.main import create_app
+    from app.services.auth import event as auth_event
+
+    session, engine = database
+    actor, category = fixture_actor(session)
+    config = Settings(
+        _env_file=None,
+        auth_enabled=True,
+        jwt_secret=base64.urlsafe_b64encode(bytes(range(32))).decode(),
+    )
+    app = create_app()
+
+    def db():
+        with Session(engine, expire_on_commit=False) as value:
+            yield value
+
+    app.dependency_overrides[get_db] = db
+    app.dependency_overrides[auth_settings] = lambda: config
+
+    @app.get("/fictional/correlation")
+    def endpoint(user: Annotated[User, Depends(current_user)]):
+        # Test-only event confirms the same context reaches auth, authz and audit.
+        auth_event("login_success")
+        with Session(engine) as isolated:
+            result = invoke_provider(
+                isolated,
+                actor_id=user.id,
+                category_id=category,
+                payload={},
+                provider=lambda _: {"acknowledged": True},
+            )
+        return {"status": result.execution_status}
+
+    output = []
+
+    class Collector(logging.Handler):
+        def emit(self, record):
+            output.append(json.loads(self.format(record)))
+
+    handler = Collector()
+    handler.setFormatter(JsonFormatter())
+    logger = logging.getLogger("app")
+    logger.addHandler(handler)
+    try:
+        with TestClient(app, raise_server_exceptions=False) as client:
+            token = create_access_token(actor, config)
+
+            def request(index):
+                result = client.get(
+                    "/fictional/correlation",
+                    headers={
+                        "Authorization": f"Bearer {token}",
+                        "X-Correlation-ID": f"untrusted-{index}",
+                    },
+                )
+                assert result.status_code == 200 and result.json()["status"] == "succeeded"
+                return result.headers["X-Correlation-ID"]
+
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                ids = list(pool.map(request, range(3)))
+    finally:
+        logger.removeHandler(handler)
+    assert len(set(ids)) == 3
+    events = list(session.scalars(select(AuditEvent)))
+    assert len(events) == 12 and {entry.correlation_id for entry in events} == set(ids)
+    for identifier in ids:
+        assert any(
+            item["event"] == "login_success" and item["correlation_id"] == identifier
+            for item in output
+        )
+        assert any(
+            item["event"] == "authorization_allowed" and item["correlation_id"] == identifier
+            for item in output
+        )
+    assert token not in json.dumps(output)

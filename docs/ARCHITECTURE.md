@@ -7,7 +7,7 @@ Health and opt-in authentication routes are served. The importer and privacy fun
 ```mermaid
 flowchart LR
     Client -->|health and authentication requests| API[FastAPI routes]
-    API -->|SELECT 1| DB[(SQLite development database)]
+    API -->|connectivity and revision check| DB[(SQLite development database)]
     Migration[Alembic migration] --> DB
     Importer[Python dataset importer] -->|transaction| DB
     CSV[Local CSV files] --> Importer
@@ -24,6 +24,8 @@ Phase 2B adds opt-in registration, login and current-user routes. The registrati
 Phase 2C adds a deny-by-default authorization service and reusable guards for global permissions, department-scoped server-loaded resources and resource ownership. Every decision reads current assignments and grants from the database and constrains them to the documented policy matrix. There are no protected grievance business routes yet. Future resource loaders must obtain owner and department identifiers from authoritative persisted records, not from client assertions.
 
 Phase 2D adds a privacy boundary that reads category flags from the database, checks current department permission, rejects all caller-supplied payload fields and records the authorization and provider-access decisions before invoking a mockable provider callback with fixed non-sensitive metadata. The category ID is not evidence of a grievance's classification or department: real intake must establish that relationship from authoritative persisted records before this boundary can be integrated. No real provider or free-text sanitization is implemented.
+
+Phase 2E uses server-generated UUIDs for request correlation, checks Alembic heads at readiness, and adds a transaction-owning protected-mutation helper. The provider boundary records an initial decision, rechecks policy and permission in a new transaction and records that result before calling the mock. This narrows but does not eliminate the time-of-check/time-of-use gap. It accepts only a fixed `{"acknowledged": true}` provider result and never writes that result to business records.
 
 ## Target architecture — planned
 

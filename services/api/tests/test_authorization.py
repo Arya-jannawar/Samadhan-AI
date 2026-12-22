@@ -261,7 +261,8 @@ def test_fastapi_guards_use_server_loaded_resources_and_safe_logs(database):
                 == 401
             )
             assert client.get("/fictional/global", headers=citizen_headers).status_code == 403
-            assert client.get("/fictional/own/mine", headers=citizen_headers).status_code == 200
+            own_response = client.get("/fictional/own/mine", headers=citizen_headers)
+            assert own_response.status_code == 200
             assert (
                 client.get(
                     "/fictional/own/other", headers=citizen_headers, params={"owner_id": citizen.id}
@@ -286,7 +287,8 @@ def test_fastapi_guards_use_server_loaded_resources_and_safe_logs(database):
     finally:
         logger.removeHandler(handler)
     assert any(
-        item["event"] == "authorization_allowed" and item["correlation_id"] == "fixture-authz"
+        item["event"] == "authorization_allowed"
+        and item["correlation_id"] == own_response.headers["X-Correlation-ID"]
         for item in output
     )
     assert any(
