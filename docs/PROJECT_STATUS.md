@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-**Phase 0 — architecture and delivery planning** is prepared for review. No application dependencies, executable product code, migrations, copied datasets, credentials, external integrations or production claims have been added.
+**Phase 1 — backend foundation and data layer** is in implementation following conditional architecture approval. Phase 0 was pushed and verified at b6892c863e283c92e6fa781357c39e543428075f on origin/samadhan-rebuild; no Phase 1 work will be pushed without separate authorization.
 
 ## Repository audit
 
@@ -18,7 +18,7 @@ The documentation set under `docs/` and empty, tracked structure placeholders fo
 
 ## Known dependencies and assumptions
 
-Official CSVs and their guide are not in this checkout. Phase 1 cannot validate record counts or schema until they are supplied. The exact authentication authority, retention policy, supported languages, SLAs and notification destinations remain decisions for the project owner. Groq/Gemini/Ollama are planned adapters only; no provider credentials or calls are configured.
+Official CSVs and their guide are not in this checkout. Source CSVs under data/official/*.csv are ignored while .gitkeep remains trackable. The importer preserves every source column as JSON alongside stable external IDs and keeps historical records separate from live grievances. It fails closed before any future classification/provider call when category sensitivity or identity-hiding flags are unknown, true, or unavailable. The exact official header contract remains blocked on the authentic dataset guide; fixture headers are explicitly fictional and never treated as official data.
 
 ## Next decision
 
