@@ -1,8 +1,7 @@
 import uuid
 from collections.abc import Callable
 
-from fastapi import FastAPI, Request
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from sqlalchemy import text
 
 from app.core.config import settings
