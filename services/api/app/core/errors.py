@@ -12,4 +12,13 @@ class DomainError(Exception):
 
 
 async def domain_error_handler(request: Request, exc: DomainError) -> JSONResponse:
-    return JSONResponse(exc.status_code, {"type": f"https://samadhan.ai/problems/{exc.code}", "title": exc.code.replace("_", " ").title(), "status": exc.status_code, "detail": exc.detail, "correlation_id": getattr(request.state, "correlation_id", None)})
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "type": f"https://samadhan.ai/problems/{exc.code}",
+            "title": exc.code.replace("_", " ").title(),
+            "status": exc.status_code,
+            "detail": exc.detail,
+            "correlation_id": getattr(request.state, "correlation_id", None),
+        },
+    )

@@ -1,22 +1,42 @@
+import re
 import uuid
 from collections.abc import Callable
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.errors import DomainError, domain_error_handler
+from app.core.logging import configure_logging
 from app.db.session import get_db
 
 
 def create_app() -> FastAPI:
+    configure_logging(settings.log_level)
     app = FastAPI(title=settings.app_name, version="0.1.0")
     app.add_exception_handler(DomainError, domain_error_handler)
 
     @app.middleware("http")
     async def correlation_id(request: Request, call_next: Callable):
-        request.state.correlation_id = request.headers.get("X-Correlation-ID", str(uuid.uuid4()))
-        response = await call_next(request)
+        incoming = request.headers.get("X-Correlation-ID", "")
+        request.state.correlation_id = (
+            incoming if re.fullmatch(r"[A-Za-z0-9._-]{1,64}", incoming) else str(uuid.uuid4())
+        )
+        try:
+            response = await call_next(request)
+        except Exception:
+            response = JSONResponse(
+                status_code=500,
+                content={
+                    "type": "about:blank",
+                    "title": "Internal Server Error",
+                    "status": 500,
+                    "correlation_id": request.state.correlation_id,
+                },
+            )
         response.headers["X-Correlation-ID"] = request.state.correlation_id
         return response
 
@@ -25,16 +45,13 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     @app.get(f"{settings.api_v1_prefix}/health/ready", tags=["health"])
-    def ready() -> dict[str, str]:
-        generator = get_db()
-        session = next(generator)
+    def ready(session: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
         try:
             session.execute(text("SELECT 1"))
         except Exception as exc:
             raise HTTPException(503, "database unavailable") from exc
-        finally:
-            generator.close()
         return {"status": "ready"}
+
     return app
 
 

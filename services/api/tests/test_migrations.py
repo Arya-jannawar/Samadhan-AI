@@ -15,7 +15,18 @@ def test_upgrade_downgrade_and_schema_consistency(tmp_path: Path) -> None:
     env["SAMADHAN_DATABASE_URL"] = f"sqlite:///{database.as_posix()}"
 
     def run(*args: str) -> None:
-        subprocess.run([sys.executable, "-m", "alembic", *args], cwd=root, env=env, check=True)
+        result = subprocess.run(
+            [sys.executable, "-m", "alembic", *args],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        assert result.returncode == 0, (
+            f"Alembic {args} failed ({result.returncode}):\n{result.stdout}\n{result.stderr}"
+        )
 
     engine = create_engine(env["SAMADHAN_DATABASE_URL"])
     tables = {

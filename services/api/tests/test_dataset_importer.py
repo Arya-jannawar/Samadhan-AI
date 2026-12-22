@@ -76,6 +76,7 @@ def fictional(tmp_path, monkeypatch):
         cwd=Path(__file__).resolve().parents[3],
         env=env,
         check=True,
+        capture_output=True,
     )
     engine = create_db_engine(url)
     with Session(engine) as session:

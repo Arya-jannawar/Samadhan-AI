@@ -1,5 +1,15 @@
 # Security Design
 
+The controls below are design commitments unless implemented and tested. Phase 1 does not provide authentication, authorization, provider enforcement, or immutable audit storage. Audit records have actor/action/reason fields, but neither append-only enforcement nor complete event capture is implemented. Field-name redaction is not general PII detection; safe event names and explicitly redacted structured fields must be used, and raw complaint bodies and credentials must not be logged.
+
+Phase 1 uses SAMADHAN_DATABASE_URL, SAMADHAN_LOG_LEVEL and SAMADHAN_ENVIRONMENT. Other authentication, CORS, provider and observability variables in the example are placeholders for later phases and do not enable those features. SQLite is a local/test database; production PostgreSQL and secret management require separate configuration and validation.
+
+## Test stability and dependency observations
+
+An earlier Alembic fixture subprocess exited with code 120 and a truncated SQLite traceback. The cause remains unresolved: a file lock, path or subprocess output issue cannot be established from the surviving traceback. Each test uses its own pytest temporary directory and explicitly sets a SQLite URL, the repository working directory, and a separate process environment; engines and sessions are closed. Migration subprocess output is now captured for diagnostics without retries. Migration cycles ran successfully in three consecutive full-suite runs and a standalone run; this does not establish that the original failure is fixed.
+
+The installed Starlette TestClient reports deprecation of its HTTPX integration. Tests still pass; upgrading or replacing that integration requires separate compatibility review. Redaction is field based, and arbitrary free text must not be logged. SQLite foreign keys are enabled by the application engine; PostgreSQL behavior remains untested.
+
 ## Controls
 
 - Backend RBAC and department row-level checks on every staff operation; roles and department IDs from browsers are untrusted.

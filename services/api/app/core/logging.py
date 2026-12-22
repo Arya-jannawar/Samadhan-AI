@@ -3,29 +3,60 @@ import logging
 from collections.abc import Mapping
 from typing import Any
 
-SENSITIVE_FIELD_NAMES = frozenset({"complaint_text", "description", "transcript", "password", "secret", "token", "api_key"})
+SENSITIVE_FIELD_NAMES = frozenset(
+    {
+        "complaint_text",
+        "complaint",
+        "body",
+        "source_payload",
+        "description",
+        "transcript",
+        "password",
+        "secret",
+        "token",
+        "api_key",
+        "authorization",
+    }
+)
 
 
 def redact_fields(values: Mapping[str, Any]) -> dict[str, Any]:
+    def clean(value: Any) -> Any:
+        if isinstance(value, Mapping):
+            return redact_fields(value)
+        if isinstance(value, (list, tuple)):
+            return [clean(item) for item in value]
+        return value
+
     result = {}
     for key, value in values.items():
-        if key.lower() in SENSITIVE_FIELD_NAMES:
+        if key.lower() in SENSITIVE_FIELD_NAMES or any(
+            part in key.lower() for part in ("password", "token", "secret", "api_key")
+        ):
             result[key] = "[REDACTED]"
-        elif isinstance(value, Mapping):
-            result[key] = redact_fields(value)
-        elif isinstance(value, list):
-            result[key] = [redact_fields(item) if isinstance(item, Mapping) else item for item in value]
         else:
-            result[key] = value
+            result[key] = clean(value)
     return result
 
 
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        return json.dumps({"level": record.levelname, "logger": record.name, "message": record.getMessage(), "correlation_id": getattr(record, "correlation_id", None)}, default=str)
+        return json.dumps(
+            {
+                "level": record.levelname,
+                "logger": record.name,
+                "event": "log_event",
+                "correlation_id": getattr(record, "correlation_id", None),
+            },
+            default=str,
+        )
 
 
 def configure_logging(level: str) -> None:
     handler = logging.StreamHandler()
     handler.setFormatter(JsonFormatter())
-    logging.basicConfig(level=level, handlers=[handler], force=True)
+    logger = logging.getLogger("app")
+    if not any(isinstance(existing.formatter, JsonFormatter) for existing in logger.handlers):
+        logger.addHandler(handler)
+    logger.setLevel(level)
+    logger.propagate = False
