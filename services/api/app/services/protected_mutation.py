@@ -5,6 +5,7 @@ load authoritative state, avoid independent commits and perform no external side
 """
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import event
@@ -15,6 +16,13 @@ from app.services.audit import AuditInput, append_audit
 from app.services.authorization import PERMISSION_SCOPES, authorize
 
 
+@dataclass(frozen=True)
+class ProtectedNoop:
+    """Trusted callback result for a successful, non-mutating idempotent retry."""
+
+    value: Any
+
+
 def execute_protected_mutation(
     session: Session,
     *,
@@ -23,6 +31,7 @@ def execute_protected_mutation(
     load_resource: Callable[[Session], Any],
     check_resource: Callable[[Session, Any], bool],
     mutate: Callable[[Session, Any], Any],
+    target_type: str = "grievance",
 ) -> Any:
     """Own one transaction and fail closed on any authorization, mutation or audit error."""
     if session.in_transaction():
@@ -53,16 +62,17 @@ def execute_protected_mutation(
                 if not decision.allowed:
                     raise DomainError("mutation_denied", "Permission denied", 403)
                 result = mutate(session, resource)
+                is_replay = isinstance(result, ProtectedNoop)
                 append_audit(
                     session,
                     AuditInput(
                         actor_type="HUMAN",
                         actor_id=actor_id,
-                        action="protected.mutation",
-                        target_type="grievance",
+                        action="protected.replay" if is_replay else "protected.mutation",
+                        target_type=target_type,
                         target_id=getattr(resource, "id", None),
                         outcome="succeeded",
-                        reason_code="mutation_completed",
+                        reason_code="request_replayed" if is_replay else "mutation_completed",
                     ),
                 )
             finally:
@@ -84,4 +94,4 @@ def execute_protected_mutation(
                     ),
                 )
         raise
-    return result
+    return result.value if isinstance(result, ProtectedNoop) else result

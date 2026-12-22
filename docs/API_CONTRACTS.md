@@ -7,7 +7,7 @@
 | `GET /api/v1/health/live` | Process liveness | `200 {"status":"ok"}` |
 | `GET /api/v1/health/ready` | Check connectivity and database Alembic revision against application migration heads | `200 {"status":"ready"}` or `503 {"detail":"service unavailable","correlation_id":"..."}` |
 
-Both health endpoints are unauthenticated. FastAPI provides OpenAPI at `/openapi.json` and interactive documentation at `/docs`. Authentication endpoints are available when explicitly enabled and configured; reusable authorization guards exist but no grievance business endpoint uses them yet.
+Both health endpoints are unauthenticated. FastAPI provides OpenAPI at `/openapi.json` and interactive documentation at `/docs`. Authentication endpoints are available when explicitly enabled and configured; citizen draft and tracking endpoints enforce current database permissions and server-loaded ownership.
 
 | Method and route | Purpose | Responses |
 | --- | --- | --- |
@@ -23,10 +23,37 @@ Handled domain errors use JSON fields `type`, `title`, `status`, `detail`, and `
 
 ## Planned contracts — not implemented
 
-Draft capture/analysis/confirmation, tracking, feedback, disputes, officer queues, review decisions, status changes, duplicate decisions, and admin department/category/SLA/audit routes remain proposed. Appropriate authorization guards, row-level scope, idempotency keys, pagination and policy enforcement must be integrated before those routes are exposed. See [architecture](ARCHITECTURE.md) and [agent workflows](AGENT_WORKFLOWS.md).
+Feedback, disputes, officer queues, review decisions, general status changes, duplicate decisions, and admin department/category/SLA/audit routes remain proposed. Appropriate authorization guards, row-level scope, idempotency keys, pagination and policy enforcement must be integrated before those routes are exposed. See [architecture](ARCHITECTURE.md) and [agent workflows](AGENT_WORKFLOWS.md).
 
 Future protected endpoints must derive ownership and department scope through a server-side resource loader and apply the appropriate guard. Missing or invalid authentication is 401; an authenticated user denied by a guard receives 403. Resource loaders should use a consistent 404 policy for nonexistent or protected resources where revealing existence would be sensitive. No debug authorization routes are exposed.
 
 Phase 2D introduces no new HTTP routes. Its privacy boundary and audit append API are internal Python services; audit access endpoints remain planned and must require `audit.read` with appropriate redaction.
 
 Phase 3A adds no HTTP routes. Tracking references identify records and are not bearer credentials. Future routes must authenticate, load authoritative records by server-side lookup, check ownership or department permission, and fail closed for incomplete records; browser owner, category, department and authorization assertions are untrusted.
+
+## Phase 3 citizen API
+
+All routes below require a bearer access token and current database authorization. Responses use `Cache-Control: no-store` and `Pragma: no-cache`. IDs in paths are UUIDs. Invalid request bodies return a generic 422 without echoing submitted text. Missing or foreign resources are 404; stale state/version is 409. `limit` defaults to 20, ranges from 1 to 100; `offset` defaults to 0 and is bounded at 10000. Results are sorted by creation time and UUID.
+
+| Method and path | Behavior |
+| --- | --- |
+| `POST /api/v1/grievance-drafts` | Create an owned draft. |
+| `GET /api/v1/grievance-drafts` | List owned drafts, bounded pagination. |
+| `GET /api/v1/grievance-drafts/{id}` | Get an owned draft. |
+| `PATCH /api/v1/grievance-drafts/{id}` | Edit supplied fields with `expected_version`; stale classifications are cleared. |
+| `POST /api/v1/grievance-drafts/{id}/abandon` | Abandon an editable draft with `expected_version`. |
+| `POST /api/v1/grievance-drafts/{id}/analyze` | Local conservative extraction and advisory candidate matching; increments version. |
+| `GET /api/v1/grievance-drafts/{id}/clarifications` | List optional unanswered draft-bound questions. |
+| `POST /api/v1/grievance-drafts/{id}/clarifications/{question_id}/answer` | Record answer or explicit unknown with `expected_version`. |
+| `GET /api/v1/grievance-drafts/{id}/preview` | Owner-only preview and 15-minute token bound to actor, draft and version. |
+| `POST /api/v1/grievance-drafts/{id}/confirm` | Explicit confirmation; atomically creates one review-required grievance. |
+| `GET /api/v1/grievances` | List owned confirmed grievances, including unrouted cases. |
+| `GET /api/v1/grievances/{id}` | Owner-only grievance detail. |
+| `GET /api/v1/grievances/by-reference/{reference}` | Owner-only lookup; reference alone is not authorization. |
+| `GET /api/v1/grievances/{id}/history` | Owner-only, bounded status history. |
+
+Fictional example create request: `{"complaint_text":"Fictional water issue","language":"en","locality":"Fictional area"}`. Complaint text is Unicode, nonblank and at most 10,000 characters; location fields are optional and at most 255 characters. Unexpected ownership, classification or privilege fields are rejected. Example edit: `{"expected_version":1,"taluka":"Fictional taluka"}`. Example clarification: `{"expected_version":2,"unknown":true}`. For confirmation use the token returned by preview: `{"expected_version":3,"confirmed":true,"preview_token":"<preview token>"}`. A preview token demonstrates that a preview was issued, not that it was actually read.
+
+Confirmation is idempotent for the same authenticated owner and previewed version: an authorized retry returns the existing grievance, not another initial status event. A later changed version conflicts. A preview expires after 15 minutes for new registrations. An expired, correctly signed preview may identify only an already completed replay after current authentication, ownership and permissions are rechecked; it cannot create a grievance. Concurrent confirmation uses a version predicate and the unique source-draft constraint; the loser rechecks in a fresh transaction. Tracking references are random identifiers, not credentials.
+
+A fictional abbreviated registration response is `{"id":"00000000-0000-4000-8000-000000000001","reference":"SAM-FICTIONAL","status":"awaiting_human_review","complaint_text":"Fictional water issue","language":"en","human_review_required":true,"version":1}`. Actual responses also include the documented optional location and timestamp fields; the placeholder reference is illustrative, not a generated value.

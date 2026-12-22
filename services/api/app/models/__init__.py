@@ -1,3 +1,4 @@
+from app.models.clarification import ClarificationAnswer
 from app.models.core import (
     AuditEvent,
     Category,
@@ -12,6 +13,7 @@ from app.models.identity import Permission, Role, RolePermission, User, UserRole
 __all__ = [
     "AuditEvent",
     "Category",
+    "ClarificationAnswer",
     "Department",
     "Grievance",
     "GrievanceDraft",

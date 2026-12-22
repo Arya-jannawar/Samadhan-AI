@@ -10,7 +10,7 @@ Civic complaints can be difficult to submit, route and track across departments.
 
 Phase 2B adds opt-in database-backed registration, login and short-lived access tokens to the FastAPI foundation. Authentication is disabled by default until configured. The repository also contains SQLAlchemy models, Alembic migrations, a deterministic privacy decision function, health endpoints and an importer tested with fictional fixtures. Authentic dataset validation and PostgreSQL execution remain pending. The application is not production-ready.
 
-Phase 2C adds reusable database-backed authorization guards with explicit role permissions, ownership primitives and department isolation. No grievance business endpoints use these guards yet; authentication alone does not authorize business access. Conversational intake, citizen confirmation, LangGraph agents, historical RAG, duplicate detection, SLA intelligence, voice, dashboards, notifications and government integrations remain planned.
+Phase 2C adds reusable database-backed authorization guards with explicit role permissions, ownership primitives and department isolation. Citizen draft and tracking endpoints enforce current ownership and permissions; authentication alone does not authorize business access. LangGraph agents, historical RAG, duplicate detection, SLA intelligence, voice, dashboards, notifications and government integrations remain planned.
 
 Phase 2D adds a conservative category-policy provider boundary and transaction-aware durable audit service. The boundary forwards fixed metadata only; no complaint text or personal data is sent. These foundations are not yet integrated into grievance intake or a real AI provider.
 
@@ -51,10 +51,14 @@ python -m ruff check services/api
 
 ## Datasets and safety
 
-The three official synthetic CSVs and original guide are unavailable. Expected counts, provisional headers, safe ingestion and fixture tests are documented in [dataset setup](docs/DATASET_SETUP.md). Never commit official source CSVs or credentials. Privacy policy decisions fail closed when either policy flag is unknown; this foundation is not yet connected to providers or a citizen workflow. Details and limitations are in [security](docs/SECURITY.md).
+The three official synthetic CSVs and original guide are unavailable. Expected counts, provisional headers, safe ingestion and fixture tests are documented in [dataset setup](docs/DATASET_SETUP.md). Never commit official source CSVs or credentials. Privacy policy decisions fail closed when either policy flag is unknown; real grievance-data provider processing remains disabled. Details and limitations are in [security](docs/SECURITY.md).
 
 ## Roadmap and documents
 
 See the [implementation plan](docs/IMPLEMENTATION_PLAN.md), [API contracts](docs/API_CONTRACTS.md), [agent workflow design](docs/AGENT_WORKFLOWS.md), [phase checklist](docs/PHASE_1_CHECKLIST.md) and [project status](docs/PROJECT_STATUS.md). Phase 1 remains open pending authentic dataset validation, PostgreSQL execution and independent review.
 
-Phase 3A adds draft, live-grievance and status-event database foundations in revision `5c23fa81208a`. No intake endpoints, agents or real provider processing are implemented. See [database design](docs/DATABASE_DESIGN.md) for legacy handling and downgrade risks.
+Phase 3A adds draft, live-grievance and status-event database foundations in revision `5c23fa81208a`. Subsequent Phase 3 work adds citizen draft and registration endpoints; agents and real provider processing remain unimplemented. See [database design](docs/DATABASE_DESIGN.md) for legacy handling and downgrade risks.
+
+## Phase 3 citizen workflow
+
+Authenticated citizens can create and edit a confidential draft, run conservative local analysis, answer optional clarifications, preview a version, explicitly confirm it and track the resulting grievance. Candidate matches remain proposals and all newly registered grievances enter human review. No real complaint data is sent to external providers. See [API contracts](docs/API_CONTRACTS.md) for examples and limitations.

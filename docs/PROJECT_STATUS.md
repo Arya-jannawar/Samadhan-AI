@@ -39,3 +39,27 @@ Phase 2E adds server-controlled request IDs, a transaction-owning mutation helpe
 ## Phase 3A
 
 Revision `5c23fa81208a` adds persisted draft and status-event tables and extends live grievances without inventing legacy owners or classifications. It does not implement capture, registration, transitions, endpoints, agents or provider processing. Authentic data validation, PostgreSQL execution, production security and independent review remain open.
+
+## Phase 3B draft intake
+
+Authenticated citizens can create, list, inspect, edit and abandon their own drafts. Updates use version predicates and mandatory transactional audit; authentication, authorization and privacy regression plus draft tests reported 84 passed. Confirmation, registration, extraction, clarification and real providers are not implemented by this milestone.
+
+## Phase 3C local analysis
+
+Owner-only version-checked analysis returns a strictly validated local result, retaining the verbatim complaint and citizen-provided location while marking inferred semantic fields unknown. It performs no translation, inference or provider call. Focused and regression tests: 63 passed. Registration and clarification remain pending.
+
+## Phase 3D candidate classification
+
+Analysis can propose exact category-name matches from the database, without asserting semantic confidence or authoritatively classifying or routing. Every candidate remains subject to human review. A separate owner loader handles valid confirmed unrouted grievances without weakening the general department loader. Classification/privacy regressions reported 92 passed; owner-isolation and authorization tests reported 16 passed.
+
+## Phase 3E clarification
+
+Revision `a48f2b63091c` adds typed optional clarification answers. Owner-authorized, version-checked responses can explicitly record unknown and question IDs are draft-bound. Relevant tests reported 26 passed, then 11 passed after draft-bound question validation. No real provider calls or registration are introduced.
+
+## Phase 3F registration
+
+Citizen preview tokens bind an actor, draft and version; explicit confirmation writes the draft state, one live grievance, an initial status event and audit in one transaction. Owner-only tracking includes unrouted grievances. Provisional candidates remain in human review. Registration/privacy regression reported 68 passed; final registration, clarification and authorization checks reported 20 passed. Full integration and PostgreSQL validation remain pending.
+
+## Phase 3G integration
+
+Fictional multilingual end-to-end and registration tests reported 14 passed. An initial full run had 170 passing and 38 fixture-discovery setup errors; shared fixture registration was corrected. Three subsequent complete runs reported 208 passed each with the existing TestClient deprecation warning, including a final run after extraction and UTC response refinements. SQLite migration upgrade, schema checks, disposable downgrade and re-upgrade passed. PostgreSQL, authentic datasets, production security and independent review remain pending. This is an engineering-review milestone, not a production-readiness claim.

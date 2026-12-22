@@ -78,3 +78,7 @@ There is no importer CLI. The Python API and a controlled invocation are describ
 - If the system temp drive is full, free space through your normal system maintenance or point `TEMP` and `TMP` at an appropriate writable directory before installation/tests.
 
 To clean up a **disposable** local database, stop the server and other processes, confirm the exact path and that it contains no needed data, then remove that explicitly named file (for the default only: `Remove-Item -LiteralPath .\samadhan.db`). This is destructive; back up data first. Never remove an unknown database.
+
+## Phase 3 workflow and migration
+
+From an activated development environment and after configuring a disposable database, run `python -m alembic upgrade head`, `python -m alembic current` and `python -m alembic check`. Revision `a48f2b63091c` adds optional clarification answers. Downgrading it deletes those answers; never test downgrade on a user database. Authenticate with the configured opt-in authentication settings before using the citizen routes documented in [API contracts](API_CONTRACTS.md). Run `python -m pytest -v` and `python -m ruff check services/api`. PostgreSQL runtime testing remains pending.

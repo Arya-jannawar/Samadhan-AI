@@ -61,7 +61,7 @@ The identity migration seeds global `citizen` and `system_admin` and department-
 | department_admin | `grievance.read_department`, `grievance.update_department`, `department.manage_assignments` |
 | system_admin | `system.manage_configuration`, `audit.read` |
 
-System administrators do not automatically receive grievance access. Department permissions require an existing matching department assignment; ownership checks require a server-loaded owner ID. The grievance table now has owner and department fields; no grievance business endpoints or end-to-end ownership enforcement exist yet.
+System administrators do not automatically receive grievance access. Department permissions require an existing matching department assignment; ownership checks require a server-loaded owner ID. The grievance table now has owner and department fields; citizen draft and tracking endpoints enforce ownership; staff business endpoints remain unimplemented.
 
 The existing `audit_events` table gains nullable `created_at`, `correlation_id`, `outcome`, and `reason_code`; the existing `actor_id` remains an identifier rather than an enforced user FK, preserving legacy events. Existing rows remain valid. Audit immutability, event capture and sensitive-data protections are not implemented by these columns. SQLite does not preserve timezone offsets; applications must supply UTC and normalize on reading. Database `lower()` is not complete Unicode email normalization, especially on SQLite; registration and login apply their documented normalization policy. The authentication service hashes and verifies passwords with Argon2id; the database column itself cannot enforce that stored values are hashes.
 
@@ -71,7 +71,7 @@ Audit insertion requires an active caller-owned transaction and flushes without 
 
 For upgrades use `python -m alembic upgrade head`; schema downgrades are destructive and must be confined to disposable databases. PostgreSQL migration execution is not yet validated.
 
-Planned tables include review tasks, recommendations, duplicate candidates, feedback, disputes, SLA policies, agent traces and notifications. Grievance state transitions and integration of authorization into business endpoints are not implemented yet.
+Planned tables include review tasks, recommendations, duplicate candidates, feedback, disputes, SLA policies, agent traces and notifications. Citizen confirmation is implemented; officer lifecycle transitions remain unimplemented.
 
 
 ## Phase 3A: drafts, live grievances and status events
@@ -105,6 +105,9 @@ stateDiagram-v2
     awaiting_clarification --> awaiting_citizen_confirmation
     needs_human_review --> awaiting_citizen_confirmation
     awaiting_citizen_confirmation --> confirmed
+    captured --> confirmed: explicit preview confirmation
+    awaiting_clarification --> confirmed: optional questions skipped
+    needs_human_review --> confirmed: human review remains required
     captured --> abandoned
     awaiting_clarification --> abandoned
     awaiting_citizen_confirmation --> abandoned
@@ -125,12 +128,25 @@ stateDiagram-v2
     reopened --> in_progress
 ```
 
-These are proposed transitions, not executable state-machine enforcement. No autonomous closure or rejection is authorized. Unsupported managed grievance status values are database-rejected; legacy status values remain untouched. Draft classification is provisional until authoritative review; `classified` alone does not establish category privacy.
+Draft edit, abandonment, clarification and explicit confirmation transitions are enforced; grievance transitions beyond initial registration remain proposed. No autonomous closure or rejection is authorized. Unsupported managed grievance status values are database-rejected; legacy status values remain untouched. Draft classification is provisional until authoritative review; `classified` alone does not establish category privacy.
 
 Privacy snapshots preserve prior policy, but never replace the current category policy: both snapshot flags and current flags must explicitly be false, and the review flag cleared, before the primitive says processing could be eligible. Missing, restricted or conflicting values require review. The actual external grievance-data boundary remains disabled. Current category changes may require review even if a stored review flag is false; consumers must evaluate current policy, not the flag alone.
 
-Legacy live rows retain their original ID, reference and status and receive no fabricated owner, category, department, complaint, source draft or timestamp. They are excluded by the authoritative loader. Missing category or department similarly denies standard resource access, including for the owner, until a future restricted human-review workflow is designed. Existing raw SQL can insert legacy-shaped rows, so future write services must prohibit using the compatibility path for new registrations.
+Legacy live rows retain their original ID, reference and status and receive no fabricated owner, category, department, complaint, source draft or timestamp. They are excluded by the authoritative loader. The general department loader denies records missing category or department; a separate current-permission owner loader permits tracking valid confirmed unrouted grievances. Existing raw SQL can insert legacy-shaped rows, so future write services must prohibit using the compatibility path for new registrations.
 
-Versions start at 1. Future writes must include `WHERE id = :id AND version = :expected` and atomically increment the version, rejecting a zero-row update; the application must derive expected version from its workflow, not trust it as authorization. PostgreSQL execution requires a reviewed isolation/row-lock strategy including current role, category and policy changes; SQLite serialized writes differ. Neither the schema nor an ORM field alone provides full concurrency safety.
+Versions start at 1. Draft mutations use `WHERE id = :id AND version = :expected`; future writes must likewise include this predicate and atomically increment the version, rejecting a zero-row update; the application must derive expected version from its workflow, not trust it as authorization. PostgreSQL execution requires a reviewed isolation/row-lock strategy including current role, category and policy changes; SQLite serialized writes differ. Neither the schema nor an ORM field alone provides full concurrency safety.
 
 Upgrade with `python -m alembic upgrade head` after reviewing the target DB. Revision `5c23fa81208a` follows `c3f9a42e10d7`. Downgrading destroys all drafts, status events and added grievance columns, including real data if any; use only disposable databases. SQLite batch table recreation preserves existing rows during upgrade. PostgreSQL compatibility is intended but remains untested.
+
+## Phase 3 clarification and registration
+
+Revision `a48f2b63091c` adds `clarification_answers`: UUID, draft FK, allowlisted question type, language, optional 255-character answer or explicit unknown, UTC timestamp, and unique `(draft_id, question_type)`. Question IDs are deterministically bound to the draft and question type. No cascade deletion or unrestricted metadata is used. Downgrade destroys these answers; use a disposable database for downgrade testing.
+
+```mermaid
+erDiagram
+  grievance_drafts ||--o{ clarification_answers : has
+  grievance_drafts ||--o| grievances : confirmed_as
+  grievances ||--o{ grievance_status_events : history
+```
+
+Draft writes use a fresh transaction and atomic version predicate. Confirmation changes the draft, inserts one grievance and one initial status event, and appends an audit event in the same transaction. The source-draft uniqueness constraint is a second barrier against duplicates; reference collisions are retried through database conflict handling. A retry of an already completed confirmation adds an audit event but not a second grievance or status event. Current Phase 3 registrations are in `awaiting_human_review`; candidate classification is not promoted or automatically routed. Current policy and any legitimate authoritative snapshots must both be restrictive when either is unknown or restrictive. SQLite tests do not prove PostgreSQL locking behavior.

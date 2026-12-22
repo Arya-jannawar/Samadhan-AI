@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.auth import router as auth_router
+from app.api.v1.grievance_drafts import router as draft_router
+from app.api.v1.grievances import router as grievance_router
 from app.core.config import settings
 from app.core.errors import DomainError, domain_error_handler
 from app.core.logging import configure_logging, request_correlation_id
@@ -25,6 +27,8 @@ def create_app() -> FastAPI:
     app = FastAPI(title=settings.app_name, version="0.1.0")
     app.add_exception_handler(DomainError, domain_error_handler)
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
+    app.include_router(draft_router, prefix=settings.api_v1_prefix)
+    app.include_router(grievance_router, prefix=settings.api_v1_prefix)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
@@ -76,6 +80,14 @@ def create_app() -> FastAPI:
                     },
                 )
             response.headers["X-Correlation-ID"] = request.state.correlation_id
+            if request.url.path.startswith(
+                (
+                    f"{settings.api_v1_prefix}/grievance-drafts",
+                    f"{settings.api_v1_prefix}/grievances",
+                )
+            ):
+                response.headers["Cache-Control"] = "no-store"
+                response.headers["Pragma"] = "no-cache"
             return response
         finally:
             request_correlation_id.reset(context_token)

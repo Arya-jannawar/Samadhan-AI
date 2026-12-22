@@ -9,7 +9,12 @@ from sqlalchemy.orm import Session
 from app.core.logging import request_correlation_id
 from app.models import AuditEvent
 
-ACTION_CODES = {"authorization.check", "privacy.provider_access", "protected.mutation"}
+ACTION_CODES = {
+    "authorization.check",
+    "privacy.provider_access",
+    "protected.mutation",
+    "protected.replay",
+}
 REASON_CODES = {
     "permission_granted",
     "permission_denied",
@@ -17,8 +22,9 @@ REASON_CODES = {
     "policy_denied",
     "payload_disallowed",
     "mutation_completed",
+    "request_replayed",
 }
-TARGET_TYPES = {"category", "grievance", "system"}
+TARGET_TYPES = {"category", "grievance", "grievance_draft", "system"}
 
 
 @dataclass(frozen=True)
@@ -82,6 +88,7 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
             ("denied", "payload_disallowed"),
         },
         "protected.mutation": {("succeeded", "mutation_completed")},
+        "protected.replay": {("succeeded", "request_replayed")},
     }
     if (item.outcome, item.reason_code) not in valid[item.action]:
         raise ValueError("Inconsistent audit outcome")

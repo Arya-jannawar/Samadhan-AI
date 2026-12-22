@@ -34,3 +34,7 @@ An agent proposes a typed action. The action service validates actor identity, r
 ## Phase 3A resource contract
 
 Drafts and grievances now persist the fields required for future integration. A draft's proposed category is not authoritative. Before any future operation, load persisted owner, assignment, category, status, version, snapshots and review state, recheck current permissions and current category flags, and reject incomplete or conflicting data. A snapshot cannot relax current policy. A version column alone does not prevent races; use a version predicate and an appropriate database transaction. Real grievance-data providers remain disabled.
+
+## Implemented local intake
+
+Local extraction structures the verbatim citizen complaint and explicitly supplied broad location fields and leaves semantic fields unknown. Exact category-name matching is a provisional candidate, never verified classification. Three optional language-specific questions can be answered or marked unknown; this is deterministic code, not an AI agent. Citizen confirmation and human review are separate. No external service receives grievance data.

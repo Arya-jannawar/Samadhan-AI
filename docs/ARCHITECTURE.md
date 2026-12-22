@@ -2,7 +2,7 @@
 
 ## Implemented foundation
 
-Health and opt-in authentication routes are served. The importer and privacy function are Python components, not exposed workflows. SQLite is tested locally; the configured PostgreSQL path has not been exercised.
+Health, opt-in authentication and citizen draft and tracking routes are served. The importer and privacy function are Python components, not exposed workflows. SQLite is tested locally; the configured PostgreSQL path has not been exercised.
 
 ```mermaid
 flowchart LR
@@ -15,7 +15,7 @@ flowchart LR
     API --> Logs[Structured logging configuration]
 ```
 
-The privacy function is independent and not yet wired to an intake or provider boundary. Audit-event storage exists, but automatic event capture and immutability do not. There is no implemented repository service layer beyond the importer, and no intake endpoints.
+The privacy and authorization foundations support citizen intake and a fixed-metadata mock provider boundary. Draft and confirmation writes use transactional audit; database-level audit immutability remains unimplemented.
 
 Phase 2A added identity, role, permission and department-scoped assignment tables through migration `60bab2a3c2bb`. That migration seeded definitions but no grants or user accounts; Phase 2C adds the policy mappings separately.
 
@@ -51,3 +51,29 @@ The planned modular monolith keeps HTTP, services, policy, persistence and adapt
 ## Phase 3A database foundation
 
 A confidential citizen-owned draft is distinct from a live grievance. Registration and lifecycle services do not yet exist. New persisted owner, department, category, status, version and privacy fields support future server-side guards; `load_authorizable_grievance` rejects incomplete legacy or unrouted resources but does not itself authorize an actor. Protected operations must load state, enforce current RBAC and policy, and append audit and status events in the same transaction.
+
+## Citizen intake implementation
+
+```mermaid
+flowchart LR
+  C[Authenticated citizen] --> API[Draft and tracking API]
+  API --> Auth[Current DB permissions and owner check]
+  Auth --> Local[Local extraction and candidate matching]
+  Auth --> DB[(Drafts, clarifications, grievances)]
+  API --> Audit[Transactional audit and status events]
+  Local --> DB
+```
+
+Only database category-name matches are proposed; there is no semantic model, translation, confidence score or external provider. Review is required even for a false/false candidate. The protected transaction helper rechecks authorization, enforces version predicates, and writes audit with the mutation. PostgreSQL runtime behavior and external-data provider concurrency remain unverified.
+
+```mermaid
+sequenceDiagram
+  Citizen->>API: GET preview for draft
+  API->>DB: Load owned version and current category data
+  API-->>Citizen: Preview and short-lived version-bound token
+  Citizen->>API: Confirm true, version, preview token
+  API->>DB: Recheck actor, permission, owner and version
+  API->>DB: Confirm draft; insert grievance, status event and audit
+  DB-->>API: Commit atomically
+  API-->>Citizen: Owner-only tracking reference
+```
