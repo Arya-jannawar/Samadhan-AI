@@ -12,6 +12,8 @@ Phase 2B adds opt-in database-backed registration, login and short-lived access 
 
 Phase 2C adds reusable database-backed authorization guards with explicit role permissions, ownership primitives and department isolation. No grievance business endpoints use these guards yet; authentication alone does not authorize business access. Conversational intake, citizen confirmation, LangGraph agents, historical RAG, duplicate detection, SLA intelligence, voice, dashboards, notifications and government integrations remain planned.
 
+Phase 2D adds a conservative category-policy provider boundary and transaction-aware durable audit service. The boundary forwards fixed metadata only; no complaint text or personal data is sent. These foundations are not yet integrated into grievance intake or a real AI provider.
+
 ## Stack and architecture
 
 The implemented backend uses Python, FastAPI, Pydantic Settings, SQLAlchemy 2, Alembic, SQLite, pytest and Ruff. PostgreSQL deployment and React/Vite/TypeScript portals, LangGraph, ChromaDB and Langfuse are planned and unverified. See [architecture](docs/ARCHITECTURE.md) and [database design](docs/DATABASE_DESIGN.md).

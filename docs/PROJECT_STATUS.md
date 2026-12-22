@@ -31,3 +31,5 @@ Opt-in registration, Argon2id password verification, short-lived JWT login and c
 Phase 2B.1 addresses request correlation in authentication events, malformed JWT claim handling, configuration error redaction and cache controls for token and identity responses. It requires no schema migration. Independent review and the remaining production safeguards are still needed.
 
 Phase 2C adds the `b7e4a19c5d20` permission mapping migration and reusable database-backed, deny-by-default guards for global, department and ownership permissions. No grievance endpoint or ownership/department schema is implemented. Durable auditing, authorization-management APIs, production security review, authentic datasets and PostgreSQL runtime validation remain pending.
+
+Phase 2D adds a fixed-metadata provider boundary, audience projection and transaction-aware audit append service with migration `c3f9a42e10d7`. Only authorization and privacy decisions through this boundary are durably recorded; regular authorization diagnostics are not. Real grievance workflows, providers, end-to-end privacy, database-enforced audit immutability and PostgreSQL runtime validation remain pending.

@@ -26,3 +26,5 @@ Handled domain errors use JSON fields `type`, `title`, `status`, `detail`, and `
 Draft capture/analysis/confirmation, tracking, feedback, disputes, officer queues, review decisions, status changes, duplicate decisions, and admin department/category/SLA/audit routes remain proposed. Appropriate authorization guards, row-level scope, idempotency keys, pagination and policy enforcement must be integrated before those routes are exposed. See [architecture](ARCHITECTURE.md) and [agent workflows](AGENT_WORKFLOWS.md).
 
 Future protected endpoints must derive ownership and department scope through a server-side resource loader and apply the appropriate guard. Missing or invalid authentication is 401; an authenticated user denied by a guard receives 403. Resource loaders should use a consistent 404 policy for nonexistent or protected resources where revealing existence would be sensitive. No debug authorization routes are exposed.
+
+Phase 2D introduces no new HTTP routes. Its privacy boundary and audit append API are internal Python services; audit access endpoints remain planned and must require `audit.read` with appropriate redaction.

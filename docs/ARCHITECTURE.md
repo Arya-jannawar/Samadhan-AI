@@ -23,6 +23,8 @@ Phase 2B adds opt-in registration, login and current-user routes. The registrati
 
 Phase 2C adds a deny-by-default authorization service and reusable guards for global permissions, department-scoped server-loaded resources and resource ownership. Every decision reads current assignments and grants from the database and constrains them to the documented policy matrix. There are no protected grievance business routes yet. Future resource loaders must obtain owner and department identifiers from authoritative persisted records, not from client assertions.
 
+Phase 2D adds a privacy boundary that reads category flags from the database, checks current department permission, rejects all caller-supplied payload fields and records the authorization and provider-access decisions before invoking a mockable provider callback with fixed non-sensitive metadata. The category ID is not evidence of a grievance's classification or department: real intake must establish that relationship from authoritative persisted records before this boundary can be integrated. No real provider or free-text sanitization is implemented.
+
 ## Target architecture — planned
 
 ```mermaid

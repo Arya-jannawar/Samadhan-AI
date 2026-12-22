@@ -2,6 +2,8 @@
 
 ## Governing rule
 
+Phase 2D provides internal privacy and audit primitives only; no LangGraph agents or real provider integrations exist. Future intake must resolve category policy from persisted authoritative data before external processing; routing, resolution and closure must recheck current authorization and privacy in their own transaction, require human review for restricted or unknown cases, and never automatically reject or determine legal liability. AI output is advisory. Ownership, department and permissions can change between a prior check and an action, so action services must revalidate at execution time and use appropriate transactional locking/isolation.
+
 LangGraph coordinates recommendations and handoffs. Only service-layer commands, after deterministic authorization and policy checks, may create or change application records. Agent outputs are structured proposals, never commands.
 
 ## Intake graph
