@@ -1,6 +1,6 @@
 # Project status
 
-Phase 1 is approved for engineering progression with authentic dataset validation pending. Historically, at the start of Phase 1F, `samadhan-rebuild` was at `d2afe3358d761d2e3b823c50e7be9aba64c899ea`, three commits ahead of the local `origin/samadhan-rebuild` tracking reference (`bc461e6`), with no local changes. This is a local tracking comparison, not a fresh remote query. The earlier commits `a24d6eb` and `bc461e6` are already included in that tracking reference. After a documentation commit, use `git status -sb` and `git log --oneline --decorate` for the current state.
+At Phase 1 acceptance, authentic dataset validation was pending. Milestone 12B below records the subsequent controlled ingestion. Historically, at the start of Phase 1F, `samadhan-rebuild` was at `d2afe3358d761d2e3b823c50e7be9aba64c899ea`, three commits ahead of the local `origin/samadhan-rebuild` tracking reference (`bc461e6`), with no local changes. This is a local tracking comparison, not a fresh remote query. The earlier commits `a24d6eb` and `bc461e6` are already included in that tracking reference. After a documentation commit, use `git status -sb` and `git log --oneline --decorate` for the current state.
 
 ## Evidence
 
@@ -12,9 +12,9 @@ Phase 1 is approved for engineering progression with authentic dataset validatio
 
 ## Remaining work
 
-The official CSVs and original guide are unavailable, so exact source semantics and authentic 20/30/800 ingestion are unverified. PostgreSQL execution is untested. An earlier intermittent Alembic subprocess failure was not reproduced and remains unexplained. Starlette TestClient reports an HTTPX deprecation warning. Authentication is available only when explicitly enabled; citizen routes use current permissions and ownership checks, while staff workflows remain unimplemented. End-to-end privacy enforcement, immutable audit, agents, RAG, frontend and external integrations do not exist yet.
+At this earlier checkpoint the official CSVs and guide were unavailable. PostgreSQL execution is untested. An earlier intermittent Alembic subprocess failure was not reproduced and remains unexplained. Starlette TestClient reports an HTTPX deprecation warning. Authentication is available only when explicitly enabled; citizen routes use current permissions and ownership checks, while staff workflows remain unimplemented. End-to-end privacy enforcement, immutable audit, agents, RAG, frontend and external integrations do not exist yet.
 
-Authentic dataset validation and PostgreSQL execution remain pending.
+Milestone 12B subsequently validated the owner-authorized import on SQLite. PostgreSQL execution remains pending.
 
 ## Deferred review findings
 
@@ -129,3 +129,7 @@ Milestone 8 was verified on the published branch at `342b61c27510c8f9c901a35ddaf
 Published Milestone 6 baseline `1ea7aa61b355b87f7cd80a157599d1403a575147`. The isolated test API uses the revisioned preparation and receipt finalizer. Production configuration supplies no recommendation backend and the application does not include the router. Schema head remains `e91a62f347bc`.
 
 Validation on the isolated fictional app passed 17 HTTP tests in 23.54 seconds. Security, import, artifact, finalization and migration regressions passed 203 tests in 231.68 seconds. The full suite passed 381 tests in 356.23 seconds, with one Windows symlink-creation skip and one existing Starlette TestClient deprecation warning. The earlier HTTP regression moved into the dedicated suite; net increase over the accepted baseline is 16 passing tests. Ruff and whitespace checks passed.
+
+## Milestone 12B controlled dataset ingestion
+
+Milestone 13 is published at e0dc6e9. The owner-authorized local HackFusion inputs passed the guarded SQLite trial at revision e91a62f347bc. The importer preserved all 850 rows. Identical batches left every table unchanged, including after a coordinated privacy restriction. An injected failure rolled back the complete batch and a fresh retry succeeded. Both disabled release domains remained disabled. The trial produced zero live grievances, approvals, attestations, generations or receipts. Both source-bearing databases were removed. See [dataset setup](DATASET_SETUP.md#milestone-12b-controlled-trial) for scope, checksums and remaining review requirements. The accepted full-suite baseline remains 381 passed, one skipped and zero failed.

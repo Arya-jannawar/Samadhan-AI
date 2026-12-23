@@ -21,12 +21,13 @@ Baseline: `e38a11a269a42291d2cdd7232dc257452fb9fc4d`; 169 tests passed, one Test
 - [x] Keep the shared 4A contracts and add the local trusted approval, E5 embedding, and immutable generation interfaces.
 - [x] Exercise the offline integration with fictional encoders and storage, including authorization, approval revalidation and audit-before-release.
 - [ ] Review and approve Windows dependency resolution and the pinned E5 artifacts. Validate real E5 with outbound access denied. Real Chroma validation is required only if that optional backend is selected.
-- [ ] Validate the authentic guide and CSV import, reviewer workflow, PostgreSQL concurrency and future router activation.
+- [x] Validate the owner-authorized guide and CSV import on disposable SQLite (Milestones 12A and 12B).
+- [ ] Validate the historical review workflow, PostgreSQL concurrency and future router activation.
 
 See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages Git writes.
 
 - [x] Implement SQLite immutable vector generations, standard-library and NumPy exact scoring, and a seeded storage benchmark.
-- [ ] Review the SQLite implementation and measurements before owner-managed publication. Real E5 inference, authentic data and the PostgreSQL release protocol remain pending.
+- [ ] Validate genuine offline E5 inference, reviewed historical evidence and the PostgreSQL release protocol.
 
 ## Phase 4H
 
@@ -39,9 +40,11 @@ See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages 
 - [x] Separate original CSV privacy flags from current category policy in identical-import verification. Preserve release epochs and retained evidence on a verified rerun.
 - [x] Verify Milestone 8 publication on `samadhan-rebuild` at `342b61c`.
 - [x] Document Milestone 6 writer permissions, maintenance and recovery, and the PostgreSQL acceptance matrix in the [database security design](docs/DATABASE_SECURITY.md).
-- [ ] Owner review and publication of the Milestone 6 design. Function implementation, PostgreSQL enforcement tests and release activation require separate approval.
+- [x] Verify publication of the Milestone 6 design. Function implementation, PostgreSQL enforcement tests and release activation require separate approval.
 
 ## Phase 4 recommendation integration
 
 - [x] Verify Milestone 6 publication and connect the isolated fictional HTTP route to the transactional finalizer.
-- [ ] Owner review and publication of Milestone 13. Genuine PostgreSQL, model, data and activation gates remain open.
+- [x] Verify Milestone 13 publication at e0dc6e9.
+- [x] Milestone 12B verified the 20/30/800 import, no-op, policy tightening and rollback. See [dataset setup](docs/DATASET_SETUP.md#milestone-12b-controlled-trial).
+- [ ] Review semantic validation and historical evidence eligibility. Genuine PostgreSQL, model and activation gates remain open.

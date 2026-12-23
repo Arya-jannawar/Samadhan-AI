@@ -3,7 +3,7 @@
 | Work | Current evidence | Remaining acceptance |
 | --- | --- | --- |
 | 4A shared foundation | Published contracts and fictional adapter retained. | Preserve shared contract compatibility. |
-| 4B preprocessing | Trusted manifest, complete SQL roster, field projection, digest and current privacy checks exercised with fictional records. | Validate original guide, authentic import and reviewed projection/revocation lifecycle. |
+| 4B preprocessing | Trusted manifest, complete SQL roster, field projection, digest and current privacy checks exercised with fictional records. | Validate the reviewed projection and revocation lifecycle after the completed local import trial. |
 | 4C embeddings | E5 query and passage boundaries and failure validation tested with fictional encoders. | Approve dependency lock and genuine model artifacts, verify real CPU output and resource use offline. |
 | 4D vector index | Real SQLite generations exercised with fictional vectors and exact scoring. The optional Chroma API calls use a mock. | Review SQLite measurements, filesystem durability and deployment ACLs. Validate real Chroma separately if selected. |
 | 4E-4G retrieval and recommendations | Sealed generation and digest checked before advisory release. SQL scope and privacy rechecked. Fixture API tests exercise audit append and commit failures. | Approve query projection authority, coordinated writer implementation, PostgreSQL validation, evaluation and route activation. |
@@ -25,6 +25,7 @@ Arya owns all rows. Activate only after owner review of the [data pipeline](RAG_
 | 6 database security | [Privilege and maintenance design](DATABASE_SECURITY.md) published at `1ea7aa6`. PostgreSQL implementation, privilege tests and recovery rehearsals are pending. |
 | 7 immutable vector artifacts | Published at `19c5010`. See [integrity and retention](RAG_DATA_PIPELINE.md#sqlite-artifact-integrity-and-retention). |
 | 8 import integrity and mutable policy | Published at `342b61c`. Original payloads and coordinated privacy changes verified separately. See [dataset setup](DATASET_SETUP.md#identical-imports-after-a-policy-change). |
-| E5, offline isolation, multilingual evaluation and authentic datasets | Pending genuine runtimes, isolation and approved data. |
-| 13 recommendation integration | Dependency-independent fictional HTTP pipeline prepared for review. Production domains remain disabled and the production router remains unmounted. |
+| 12A/12B dataset reconciliation and import | Owner-authorized SQLite trial passed. Semantic-validator coverage, sanitized projections and historical evidence review remain pending. |
+| E5, offline isolation and multilingual evaluation | Pending genuine runtimes, isolation and reviewed evaluation inputs. |
+| 13 recommendation integration | Dependency-independent fictional HTTP pipeline published at e0dc6e9. Production domains remain disabled and the production router remains unmounted. |
 | Final Phase 4 acceptance | Pending genuine runtime, database, data and deployment validation. |

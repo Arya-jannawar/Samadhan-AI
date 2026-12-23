@@ -2,7 +2,7 @@
 
 ## Import and approval
 
-The authentic CSV files and original dataset guide were unavailable during implementation. Validate the guide, columns and the isolated import before any real indexing. Expected source counts are 20 departments, 30 categories and 800 historical grievances. Preserve source IDs and provenance in SQL. The completed import's history-file checksum and count bind an official approval snapshot to the import. The importer does not approve evidence.
+Milestone 12B verified 20 departments, 30 categories and 800 historical grievances on disposable SQLite using the owner-authorized synthetic inputs. See [source fingerprints and trial results](DATASET_SETUP.md#milestone-12b-controlled-trial). Historical field projections, document approvals and resolution attestations require separate review before indexing or release. Preserve source IDs and provenance in SQL. The completed import's history-file checksum and count bind an official approval snapshot to the import. The importer does not approve evidence.
 
 An owner-controlled manifest supplies the full historical UUID roster, including UUIDs with no approval and those with revoked approval. Each entry records the historical UUID, document revision, approved field codes and exact text digest, dataset and policy versions, approval status, and expected SQL category and historical department. The historical department can differ from the category's default. A rebuild checks the complete SQL roster. An empty roster requires an explicit empty assertion. A complete nonempty roster can also produce zero eligible documents when every entry is excluded or revoked. Prior generations are preserved in both cases. A change in approved text or policy requires an explicitly reviewed manifest update and fresh provenance.
 
@@ -27,7 +27,7 @@ Use model `intfloat/multilingual-e5-small` at revision `614241f622f53c4eeff9890b
 - Resolve and freeze the complete dependency set in the disposable Python 3.11 environment. Record wheel hashes, transitive licenses, native DLL loading and `pip check` results. Verify model files against trusted hashes before instantiating the model. Corrupt one copy and verify it is rejected before loading.
 - With outbound access denied at the OS boundary, run genuine Marathi, Hindi and English fictional queries and passages at batch sizes 1 and 16. Verify prefix handling, expected order, vector dimensions, finiteness and normalization. Record peak memory. Probe for outbound attempts and inspect only allowlisted diagnostics.
 - Exercise real Chroma with the default embedding function disabled, explicit vectors, category and department filters, cosine conversion, restart persistence and concurrent readers and writers. Verify interrupted initial builds, failed publication and stale publishers preserve the established pointer semantics. Test controlled recovery from a corrupt pointer on disposable storage.
-- After original guide and dataset validation, review the complete official roster and sample privacy projections before embedding any authentic material. Evaluate retrieval quality and refusal behavior separately from fixture test results.
+- Following the local ingestion trial, review the complete official roster and sample privacy projections before embedding any authentic material. Evaluate retrieval quality and refusal behavior separately from fixture test results.
 
 ## Preferred SQLite storage
 
