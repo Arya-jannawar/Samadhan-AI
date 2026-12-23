@@ -1,29 +1,22 @@
 """Record a staged immutable SQLite generation in the disabled database domain."""
 
-import sqlite3
-from contextlib import closing
-
 from sqlalchemy import select
 
 from app.models import HistoricalApprovalRevision, ReleaseGeneration
+from app.models.rag_release import GenerationIntegrity
 from app.rag.contracts import IndexSpec
 from app.rag.preprocessing import ApprovalAuthority, approved_document, validate_snapshot
 from app.rag.release_authority import lock_expected_domain
-from app.rag.storage_paths import safe_path
+from app.rag.sqlite_storage import ARTIFACT_FORMAT, verified_database
 from app.rag.vector_store import Generation, LocalVectorStore
 from app.services.release_locks import advance_domains
 
 
 def _staged_roster(store, generation):
+    store.require_staged(generation)
     if store.current() != generation:
         raise ValueError("Staged marker mismatch")
-    root = safe_path(store.root / generation.id.hex)
-    path = safe_path(root / "vectors.sqlite", regular_file=True)
-    with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as con:
-        con.execute("PRAGMA trusted_schema=OFF")
-        descriptor = con.execute("SELECT value FROM descriptor WHERE singleton=1").fetchone()
-        if not descriptor or Generation.model_validate_json(descriptor[0]) != generation:
-            raise ValueError("Staged descriptor mismatch")
+    with verified_database(store.root / generation.id.hex, generation) as con:
         rows = con.execute(
             "SELECT id,department,category,revision,digest FROM vectors LIMIT ?",
             (generation.count + 1,),
@@ -60,6 +53,8 @@ def record_generation(
     ):
         raise ValueError("Stale or reused generation")
     snapshot = authority.current()
+    if snapshot.manifest_digest() != generation.manifest_sha256:
+        raise ValueError("Staged approval manifest mismatch")
     validate_snapshot(db, snapshot, spec)
     expected = {
         (
@@ -107,4 +102,13 @@ def record_generation(
         )
     )
     advance_domains(db, [domain])
+    db.flush()
+    db.add(
+        GenerationIntegrity(
+            generation_id=str(generation.id),
+            artifact_format=ARTIFACT_FORMAT,
+            artifact_sha256=generation.artifact_sha256,
+            manifest_sha256=generation.manifest_sha256,
+        )
+    )
     db.flush()

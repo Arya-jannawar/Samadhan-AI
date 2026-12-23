@@ -16,10 +16,16 @@ from app.models import (
     ReleaseGeneration,
     ResolutionAttestation,
 )
+from app.models.rag_release import GenerationIntegrity
 from app.rag.contracts import MAX_TOP_K, MetadataFilter, RAGError, VectorQuery
 from app.rag.embeddings import validate_vector
 from app.rag.integrated import ApprovedQueryProjection, IntegratedRecommendations, eligible_hits
-from app.rag.release import ReleaseCandidate, SelectedEvidence, generation_matches
+from app.rag.release import (
+    ReleaseCandidate,
+    SelectedEvidence,
+    generation_matches,
+    integrity_matches,
+)
 from app.rag.safety import StaffScope, staff_scope
 from app.rag.vector_store import GenerationSearch
 
@@ -90,6 +96,9 @@ def prepare(
     )
     if active is None:
         return Withheld("unavailable", "generation_incompatible")
+    seal = db.get(GenerationIntegrity, active.id)
+    if seal is None:
+        return Withheld("unavailable", "generation_incompatible")
     raw = backend.query_projection(grievance_id)
     if not isinstance(raw, RevisionedProjection):
         return UNAVAILABLE
@@ -130,10 +139,14 @@ def prepare(
             ),
             top_k=top_k,
         )
-        raw_search = backend.store.search_published(spec, query)
+        raw_search = backend.store.search_published(
+            spec, query, trusted_sha256=seal.artifact_sha256
+        )
         searched = GenerationSearch.model_validate(raw_search.model_dump())
-        if searched.generation.spec != spec or not generation_matches(
-            active, searched.generation, domain.id
+        if (
+            not integrity_matches(seal, searched.generation)
+            or searched.generation.spec != spec
+            or not generation_matches(active, searched.generation, domain.id)
         ):
             return Withheld("unavailable", "generation_incompatible")
         if len(searched.hits) > min(top_k, searched.generation.count) or len(

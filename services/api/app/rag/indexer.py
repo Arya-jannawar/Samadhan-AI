@@ -79,7 +79,13 @@ def rebuild(
             if latest != documents:
                 raise RAGError("incompatible_index")
 
-        return store.publish(spec, tuple(rows), previous=previous, revalidate=revalidate)
+        return store.publish(
+            spec,
+            tuple(rows),
+            previous=previous,
+            revalidate=revalidate,
+            manifest_sha256=snapshot.manifest_digest(),
+        )
     except RAGError:
         raise
     except Exception:

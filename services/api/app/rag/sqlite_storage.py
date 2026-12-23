@@ -2,16 +2,18 @@
 
 import heapq
 import math
+import os
 import sqlite3
 import struct
-from contextlib import closing
+from contextlib import closing, contextmanager
+from hashlib import sha256
 from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
 from app.rag.contracts import ApprovedMetadata, SourceProvenance, VectorQuery
 from app.rag.embeddings import validate_vector
-from app.rag.storage_paths import safe_path
+from app.rag.storage_paths import read_snapshot, safe_path
 from app.rag.vector_store import Generation, SealedHit, VectorRow
 
 DIMENSIONS = 384
@@ -20,13 +22,37 @@ BATCH = 128
 NORM_TOLERANCE = 1e-6
 
 
-def _descriptor(path: Path) -> Generation:
-    marker = safe_path(path / "generation.json", regular_file=True)
-    with marker.open("rb") as stream:
-        generation = Generation.model_validate_json(stream.read(8193))
-    if generation.id.hex != path.name or generation.spec.model.dimensions != DIMENSIONS:
-        raise ValueError("Incompatible SQLite generation")
-    return generation
+ARTIFACT_FORMAT = "sqlite-f32le-v1"
+MAX_IMAGE_BYTES = 64 * 1024 * 1024
+
+
+def verified_bytes(path: Path, generation: Generation) -> bytes:
+    if path.name != generation.id.hex or not generation.artifact_sha256:
+        raise ValueError("Unsealed SQLite generation")
+    data = read_snapshot(path / "vectors.sqlite", MAX_IMAGE_BYTES)
+    if sha256(data).hexdigest() != generation.artifact_sha256:
+        raise ValueError("Vector artifact integrity mismatch")
+    return data
+
+
+@contextmanager
+def verified_database(path: Path, generation: Generation):
+    # SQLite reads this owned snapshot. A pathname replacement cannot redirect scoring.
+    image = verified_bytes(path, generation)
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(image)
+        db.execute("PRAGMA trusted_schema=OFF")
+        db.execute("PRAGMA query_only=ON")
+        if db.execute("PRAGMA user_version").fetchone() != (1,):
+            raise ValueError("Incompatible vector storage format")
+        descriptor = db.execute("SELECT value FROM descriptor WHERE singleton=1").fetchone()
+        if not descriptor or Generation.model_validate_json(descriptor[0]) != generation.model_copy(
+            update={"artifact_sha256": None}
+        ):
+            raise ValueError("SQLite descriptor mismatch")
+        if db.execute("SELECT count(*) FROM vectors").fetchone()[0] != generation.count:
+            raise ValueError("SQLite membership mismatch")
+        yield db
 
 
 def _unit(values: tuple[float, ...]) -> tuple[float, ...]:
@@ -97,17 +123,19 @@ class SQLiteGenerationStorage:
             raise ValueError("Unknown scorer")
         self._scorer = scorer
 
-    def build(self, path: Path, rows: tuple[VectorRow, ...]) -> None:
-        generation = _descriptor(path)
-        if len(rows) != generation.count:
+    def build_image(self, path: Path, generation: Generation, rows: tuple[VectorRow, ...]) -> str:
+        if (
+            len(rows) != generation.count
+            or path.name != generation.id.hex
+            or generation.spec.model.dimensions != DIMENSIONS
+        ):
             raise ValueError("Incomplete generation")
         target = safe_path(path / "vectors.sqlite", missing_leaf=True, regular_file=True)
-        with target.open("xb"):
-            pass
-        with closing(sqlite3.connect(target)) as db, db:
+        with closing(sqlite3.connect(":memory:")) as db:
             db.execute("PRAGMA journal_mode=DELETE")
             db.execute("PRAGMA synchronous=FULL")
             db.execute("BEGIN IMMEDIATE")
+            db.execute("PRAGMA user_version=1")
             db.execute(
                 "CREATE TABLE descriptor (singleton INTEGER PRIMARY KEY CHECK(singleton=1), value TEXT NOT NULL) STRICT"
             )
@@ -119,30 +147,36 @@ class SQLiteGenerationStorage:
             ) STRICT""")
             db.executemany(
                 "INSERT INTO vectors VALUES(?,?,?,?,?,?)",
-                (_stored(row, generation) for row in rows),
+                (
+                    _stored(row, generation)
+                    for row in sorted(rows, key=lambda item: item.historical_id)
+                ),
             )
             db.execute("CREATE INDEX vectors_scope ON vectors(department, category, id)")
+            db.commit()
+            image = db.serialize()
+        if len(image) > MAX_IMAGE_BYTES:
+            raise ValueError("Oversized SQLite generation")
+        digest = sha256(image).hexdigest()
+        with target.open("xb") as output:
+            output.write(image)
+            output.flush()
+            os.fsync(output.fileno())
+        return digest
 
-    def search(self, path: Path, query: VectorQuery) -> tuple[SealedHit, ...]:
-        generation = _descriptor(path)
+    def search_image(
+        self, path: Path, generation: Generation, query: VectorQuery
+    ) -> tuple[SealedHit, ...]:
         spec = generation.spec
         query = VectorQuery.model_validate(query.model_dump(warnings=False))
         unit = _unit(query.embedding)
-        target = safe_path(path / "vectors.sqlite", regular_file=True)
         sql = "SELECT id, department, category, revision, digest, vector FROM vectors WHERE department=?"
         params = [str(query.filters.department_id)]
         if query.filters.category_id is not None:
             sql += " AND category=?"
             params.append(str(query.filters.category_id))
         heap = []
-        with closing(sqlite3.connect(target.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
-            db.execute("PRAGMA trusted_schema=OFF")
-            db.execute("PRAGMA query_only=ON")
-            descriptor = db.execute("SELECT value FROM descriptor WHERE singleton=1").fetchone()
-            if not descriptor or Generation.model_validate_json(descriptor[0]) != generation:
-                raise ValueError("SQLite descriptor mismatch")
-            if db.execute("SELECT count(*) FROM vectors").fetchone()[0] != generation.count:
-                raise ValueError("SQLite membership mismatch")
+        with verified_database(path, generation) as db:
             cursor = db.execute(sql, params)
             while batch := cursor.fetchmany(BATCH):
                 scores = _scores([r[5] for r in batch], unit, self._scorer)

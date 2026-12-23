@@ -56,6 +56,8 @@ def eligible_hits(
     require_complete: bool = False,
 ) -> tuple[SealedHit, ...]:
     snapshot = authority.current()
+    if require_complete and snapshot.manifest_digest() != result.generation.manifest_sha256:
+        raise ValueError("Generation approval manifest changed")
     spec = result.generation.spec
     if not snapshot.complete or (
         snapshot.dataset,

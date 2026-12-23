@@ -1,5 +1,6 @@
 """Server-owned historical approvals. Read only approved projections, never raw CSV payloads."""
 
+import json
 from hashlib import sha256
 from pathlib import Path
 from typing import Annotated, Literal
@@ -18,7 +19,7 @@ from app.rag.contracts import (
     IndexSpec,
     SourceProvenance,
 )
-from app.rag.storage_paths import safe_path
+from app.rag.storage_paths import read_snapshot, safe_path
 from app.services.privacy import load_category_policy
 
 Digest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
@@ -80,6 +81,17 @@ class ApprovalSnapshot(Contract):
     intentionally_empty: bool = False
     approvals: tuple[DocumentApproval, ...] = ()
 
+    def manifest_digest(self) -> str:
+        """SHA-256 over canonical UTF-8 validated manifest content, preserving array order."""
+        return content_digest(
+            json.dumps(
+                self.model_dump(mode="json"),
+                sort_keys=True,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        )
+
     @model_validator(mode="after")
     def coherent(self):
         roster = set(self.historical_ids)
@@ -110,10 +122,7 @@ class ApprovalAuthority:
         self._path = safe_path(path, regular_file=True)
 
     def current(self) -> ApprovalSnapshot:
-        with safe_path(self._path, regular_file=True).open("rb") as file:
-            data = file.read(16 * 1024 * 1024 + 1)
-        if len(data) > 16 * 1024 * 1024:
-            raise ValueError("Oversized approval snapshot")
+        data = read_snapshot(self._path, 16 * 1024 * 1024)
         return ApprovalSnapshot.model_validate_json(data)
 
 

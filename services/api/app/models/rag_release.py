@@ -60,6 +60,20 @@ class ReleaseGeneration(Base):
     active_slot: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
+class GenerationIntegrity(Base):
+    """Write-once binding for one SQL generation. Legacy generations have no row."""
+
+    __tablename__ = "rag_generation_integrity"
+    __table_args__ = (
+        CheckConstraint("artifact_format = 'sqlite-f32le-v1'"),
+        CheckConstraint("length(artifact_sha256) = 64 AND length(manifest_sha256) = 64"),
+    )
+    generation_id: Mapped[str] = mapped_column(ForeignKey("rag_generations.id"), primary_key=True)
+    artifact_format: Mapped[str] = mapped_column(String(32), nullable=False)
+    artifact_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    manifest_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
 class QueryProjectionRevision(Base):
     __tablename__ = "rag_query_projections"
     __table_args__ = (

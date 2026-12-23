@@ -106,7 +106,11 @@ def authority(auth_context):
         spec = fixture_spec()
         row = fixture_row(spec, department=UUID(data.department), category=UUID(data.category.id))
         hist = UUID(data.history.id)
-        generation = Generation(id=uuid4(), count=1, spec=spec)
+        from app.models.rag_release import GenerationIntegrity
+
+        generation = Generation(
+            id=uuid4(), count=1, spec=spec, artifact_sha256="a" * 64, manifest_sha256="b" * 64
+        )
         hit = SealedHit(
             historical_id=hist,
             similarity=1.0,
@@ -162,6 +166,15 @@ def authority(auth_context):
         db.add(
             ResolutionAttestation(
                 id=str(att), historical_id=str(hist), document_revision=doc, **args
+            )
+        )
+        db.flush()
+        db.add(
+            GenerationIntegrity(
+                generation_id=str(generation.id),
+                artifact_format="sqlite-f32le-v1",
+                artifact_sha256=generation.artifact_sha256,
+                manifest_sha256=generation.manifest_sha256,
             )
         )
         db.flush()

@@ -97,7 +97,13 @@ def case(auth_context, tmp_path):
     path.write_text(snap.model_dump_json(), encoding="utf8")
     authority = ApprovalAuthority(path)
     store = LocalVectorStore(tmp_path)
-    generation = store.publish(spec, tuple(rows), previous=None, revalidate=lambda: None)
+    generation = store.publish(
+        spec,
+        tuple(rows),
+        previous=None,
+        revalidate=lambda: None,
+        manifest_sha256=snap.manifest_digest(),
+    )
     epoch = 1
     attestations = []
     for entry in entries:

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.models import Grievance, HistoricalGrievance, User
 from app.models.rag_release import (
     ActorAuthorizationVersion,
+    GenerationIntegrity,
     HistoricalApprovalRevision,
     QueryProjectionRevision,
     ReceiptEvidence,
@@ -89,6 +90,15 @@ def generation_matches(
     )
 
 
+def integrity_matches(seal: GenerationIntegrity | None, generation: Generation) -> bool:
+    return (
+        seal is not None
+        and seal.generation_id == str(generation.id)
+        and (seal.artifact_format, seal.artifact_sha256, seal.manifest_sha256)
+        == ("sqlite-f32le-v1", generation.artifact_sha256, generation.manifest_sha256)
+    )
+
+
 def validate_candidate(
     db: Session, candidate: ReleaseCandidate, searched: GenerationSearch
 ) -> None:
@@ -123,6 +133,9 @@ def validate_candidate(
         generation.id != c.generation_id
         or domain.dataset != spec.dataset
         or not generation_matches(bound, generation, domain.id)
+        or not integrity_matches(
+            db.get(GenerationIntegrity, str(c.generation_id), populate_existing=True), generation
+        )
     ):
         raise ReceiptMismatch("generation_incompatible")
     projection = db.get(QueryProjectionRevision, str(c.projection_revision), populate_existing=True)

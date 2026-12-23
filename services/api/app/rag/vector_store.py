@@ -5,7 +5,7 @@ import os
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 from uuid import UUID, uuid4
 
 from pydantic import Field
@@ -22,15 +22,20 @@ from app.rag.contracts import (
 )
 from app.rag.embeddings import validate_vector
 from app.rag.preprocessing import Digest
-from app.rag.storage_paths import safe_path
+from app.rag.storage_paths import read_snapshot, safe_path
 
 MAX_ROWS = 10_000
+
+if TYPE_CHECKING:
+    from app.rag.sqlite_storage import SQLiteGenerationStorage
 
 
 class Generation(Contract):
     id: UUID
     spec: IndexSpec
     count: int = Field(ge=0, le=MAX_ROWS)
+    manifest_sha256: Digest | None = None
+    artifact_sha256: Digest | None = None
 
 
 class SealedHit(VectorHit):
@@ -76,7 +81,9 @@ def _writer(path: Path) -> Iterator[None]:
 
 
 class LocalVectorStore:
-    def __init__(self, root: Path, storage: GenerationStorage | None = None):
+    def __init__(
+        self, root: Path, storage: "GenerationStorage | SQLiteGenerationStorage | None" = None
+    ):
         if storage is None:
             from app.rag.sqlite_storage import SQLiteGenerationStorage
 
@@ -85,22 +92,26 @@ class LocalVectorStore:
         if not self.root.is_dir():
             raise ValueError("Index root must be a directory")
         self._storage = storage
+        self._last_build: Generation | None = None
+
+    def require_staged(self, generation: Generation) -> None:
+        """Registration must receive the builder's handoff, never a reconstructed pointer."""
+        if not generation.artifact_sha256 or self._last_build != generation:
+            raise ValueError("Trusted SQLite build required")
 
     def current(self) -> Generation | None:
         pointer = safe_path(self.root / "active.json", missing_leaf=True, regular_file=True)
         try:
-            with pointer.open("rb") as file:
-                encoded = file.read(8193)
+            encoded = read_snapshot(pointer, 8192)
         except FileNotFoundError:
             return None
-        if len(encoded) > 8192:
-            raise ValueError("Invalid active generation pointer")
         generation = Generation.model_validate_json(encoded)
         path = self._directory(generation)
         marker = safe_path(path / "generation.json", regular_file=True)
-        with marker.open("rb") as file:
-            if Generation.model_validate_json(file.read(8193)) != generation:
-                raise ValueError("Generation marker mismatch")
+        if Generation.model_validate_json(read_snapshot(marker, 8192)) != generation.model_copy(
+            update={"artifact_sha256": None}
+        ):
+            raise ValueError("Generation marker mismatch")
         return generation
 
     def _directory(self, generation: Generation) -> Path:
@@ -113,6 +124,7 @@ class LocalVectorStore:
         *,
         previous: Generation | None,
         revalidate: Callable[[], None],
+        manifest_sha256: Digest | None = None,
     ) -> Generation:
         try:
             if len(rows) > MAX_ROWS or len({row.historical_id for row in rows}) != len(rows):
@@ -132,19 +144,35 @@ class LocalVectorStore:
             with _writer(self.root / "writer.lock"):
                 if self.current() != previous:
                     raise RAGError("incompatible_index")
-                generation = Generation(id=uuid4(), spec=spec, count=len(rows))
+                generation = Generation(
+                    id=uuid4(), spec=spec, count=len(rows), manifest_sha256=manifest_sha256
+                )
                 stage = safe_path(self.root / generation.id.hex, missing_leaf=True)
                 stage.mkdir()
                 _write_new(stage / "generation.json", generation.model_dump_json())
-                self._storage.build(stage, rows)
+                from app.rag.sqlite_storage import SQLiteGenerationStorage, verified_bytes
+
+                if isinstance(self._storage, SQLiteGenerationStorage):
+                    digest = self._storage.build_image(stage, generation, rows)
+                    generation = generation.model_copy(update={"artifact_sha256": digest})
+                else:
+                    self._storage.build(stage, rows)
                 # Recheck authority after staging, immediately before publication.
                 revalidate()
+                marker = read_snapshot(stage / "generation.json", 8192)
+                if Generation.model_validate_json(marker) != generation.model_copy(
+                    update={"artifact_sha256": None}
+                ):
+                    raise ValueError("Staged descriptor changed")
+                if generation.artifact_sha256:
+                    verified_bytes(stage, generation)
                 pending = self.root / f"{generation.id.hex}.pointer"
                 _write_new(pending, generation.model_dump_json())
                 os.replace(
                     pending,
                     safe_path(self.root / "active.json", missing_leaf=True, regular_file=True),
                 )
+                self._last_build = generation
                 return generation
         except RAGError:
             raise
@@ -152,15 +180,21 @@ class LocalVectorStore:
             raise RAGError("adapter_unavailable") from None
 
     def health(self) -> IndexHealth:
+        from app.rag.sqlite_storage import SQLiteGenerationStorage, verified_bytes
+
         try:
             current = self.current()
+            if current is not None and isinstance(self._storage, SQLiteGenerationStorage):
+                verified_bytes(self._directory(current), current)
         except Exception:
             return IndexHealth(status="unavailable", error="adapter_unavailable")
         if current is None:
             return IndexHealth(status="not_ready", error="not_ready")
         return IndexHealth(status="ready", spec=current.spec)
 
-    def search_published(self, spec: IndexSpec, query: VectorQuery) -> GenerationSearch:
+    def search_published(
+        self, spec: IndexSpec, query: VectorQuery, *, trusted_sha256: str | None = None
+    ) -> GenerationSearch:
         try:
             generation = self.current()
             if generation is None:
@@ -168,7 +202,17 @@ class LocalVectorStore:
             if generation.spec != spec:
                 raise RAGError("incompatible_index")
             validate_vector(query.embedding, spec.model.dimensions)
-            hits = self._storage.search(self._directory(generation), query)
+            from app.rag.sqlite_storage import SQLiteGenerationStorage
+
+            if trusted_sha256 is not None and (
+                generation.artifact_sha256 != trusted_sha256
+                or not isinstance(self._storage, SQLiteGenerationStorage)
+            ):
+                raise RAGError("incompatible_index")
+            if isinstance(self._storage, SQLiteGenerationStorage):
+                hits = self._storage.search_image(self._directory(generation), generation, query)
+            else:
+                hits = self._storage.search(self._directory(generation), query)
             if (
                 type(hits) is not tuple
                 or len(hits) > min(query.top_k, generation.count)

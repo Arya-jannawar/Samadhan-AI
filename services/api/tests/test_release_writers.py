@@ -214,7 +214,13 @@ def test_historical_writers_and_generation_replacement(auth_context, tmp_path):
         manifest.write_text(snapshot.model_dump_json(), encoding="utf8")
         authority = ApprovalAuthority(manifest)
         store = LocalVectorStore(tmp_path)
-        first = store.publish(spec, (row,), previous=None, revalidate=lambda: None)
+        first = store.publish(
+            spec,
+            (row,),
+            previous=None,
+            revalidate=lambda: None,
+            manifest_sha256=snapshot.manifest_digest(),
+        )
         with pytest.raises(ValueError, match="roster mismatch"), db.begin():
             record_generation(db, store, authority, spec, first, expected_epoch=1, previous_id=None)
         with db.begin():
@@ -223,7 +229,13 @@ def test_historical_writers_and_generation_replacement(auth_context, tmp_path):
             att = attest_resolution(db, spec.dataset, 2, entry)
         with db.begin():
             record_generation(db, store, authority, spec, first, expected_epoch=3, previous_id=None)
-        second = store.publish(spec, (row,), previous=first, revalidate=lambda: None)
+        second = store.publish(
+            spec,
+            (row,),
+            previous=first,
+            revalidate=lambda: None,
+            manifest_sha256=snapshot.manifest_digest(),
+        )
         with pytest.raises(ValueError, match="Stale"), db.begin():
             record_generation(
                 db, store, authority, spec, second, expected_epoch=4, previous_id=None

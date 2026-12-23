@@ -15,3 +15,15 @@ Arya owns all rows. Activate only after owner review of the [data pipeline](RAG_
 - 4H.1 provides the audit taxonomy, internal candidate, disabled schema, transaction-scoped receipt validation and SQLite migration/failure tests.
 - 4H.2 must coordinate all writers, implement locking and unique-decision reconciliation, and test revocation, reassignment, policy changes, attestation/projection changes, generation replacement, deadlocks, timeouts and commit failure on real PostgreSQL.
 - Genuine E5 behavior, outbound-denied security validation and production approval are separate gates. Keep the router unmounted.
+
+## Master completion milestones
+
+| Milestone | Current state |
+| --- | --- |
+| 1 resource preflight | Blocked pending owner confirmation of freed resources. |
+| PostgreSQL lab, migrations, concurrency and transaction failures | Deferred until a genuine disposable PostgreSQL lab is available. |
+| 6 database security | Privilege design deferred. Genuine privilege enforcement remains unverified. |
+| 7 immutable vector artifacts | SQLite implementation and additive migration prepared for owner review. See [integrity and retention](RAG_DATA_PIPELINE.md#sqlite-artifact-integrity-and-retention). |
+| 8 import integrity and mutable policy | Awaiting milestone 7 publication and owner confirmation of the new HEAD. |
+| E5, offline isolation, multilingual evaluation and authentic datasets | Pending genuine runtimes, isolation and approved data. |
+| 13 recommendation integration and final acceptance | Deferred. Production domains remain disabled and the recommendation router remains unmounted. |
