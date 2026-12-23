@@ -1,10 +1,11 @@
 # Phase 4 acceptance
 
-| Work | Owner | Acceptance evidence |
+| Work | Current evidence | Remaining acceptance |
 | --- | --- | --- |
-| 4A shared foundation | Shared | Reviewed contracts, fictional adapter, passing contract and full regression tests, agreed privacy and ownership boundaries. Humans publish the approved baseline to both developers. |
-| Data readiness, preprocessing and indexing | Avani | Verify authentic guide and source fields before approving production projections. Unknown, malformed and restricted records fail closed. Demonstrate local, offline embeddings with stable identity and dimensions, filtered vector search, compatible readiness, repeatable upsert and failure isolation. |
-| Retrieval and recommendations | Arya | Verify active user and SQL-derived department permission, bounded retrieval, stale/missing/restricted hit rejection, safe projections, evidence provenance, safe unavailable responses and audit failure behavior. Confirm no mutation and no external processing. |
-| Combined integration | Shared | Agree on trusted approval revisions and audit taxonomy, validate index compatibility end to end, and test policy change and scope changes after indexing. Demonstrate that unauthenticated and unauthorized callers receive no data. Verify no network egress with realistic offline settings. Evaluate authentic retrieval quality only after approved data is available, and identify PostgreSQL behavior validated in a disposable environment. |
+| 4A shared foundation | Published contracts and fictional adapter retained. | Preserve shared contract compatibility. |
+| 4B preprocessing | Trusted manifest, complete SQL roster, field projection, digest and current privacy checks exercised with fictional records. | Validate original guide, authentic import and reviewed projection/revocation lifecycle. |
+| 4C embeddings | E5 query and passage boundaries and failure validation tested with fictional encoders. | Approve dependency lock and genuine model artifacts, verify real CPU output and resource use offline. |
+| 4D vector index | Atomic generation logic, writer contention, restart, and failed publication tested with fictional storage. Chroma API calls exercised with a mock. | Validate pinned real Chroma, restart and disk failure recovery, Windows ACLs and outbound denial. |
+| 4E-4G retrieval and recommendations | Sealed generation and digest checked before advisory release. SQL scope and privacy rechecked. Fixture API tests exercise audit append and commit failures. | Approve query projection authority, audit taxonomy, concurrency strategy, PostgreSQL validation, evaluation and route activation. |
 
-Begin parallel implementation after owner review, manual commit and publication of the shared baseline. Authentic dataset acceptance, PostgreSQL runtime checks, genuine LLM integration and production security hardening remain pending. Fixture tests establish contract behavior only.
+Arya owns all rows. Activate only after owner review of the [data pipeline](RAG_DATA_PIPELINE.md) and [retrieval acceptance](RAG_RETRIEVAL.md). Fixture tests establish behavior without measuring authentic retrieval quality.

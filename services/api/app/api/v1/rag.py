@@ -12,6 +12,7 @@ from app.core.errors import DomainError
 from app.db.session import get_db
 from app.models import User
 from app.rag.contracts import RecommendationResult
+from app.rag.integrated import IntegratedRecommendations
 from app.rag.recommendations import ResolutionVerification, recommend
 from app.rag.retrieval import RetrievalBackend
 from app.rag.safety import staff_scope
@@ -23,7 +24,7 @@ router = APIRouter(prefix="/grievances", tags=["historical recommendations"])
 
 @dataclass(frozen=True)
 class RecommendationServices:
-    retrieval: RetrievalBackend
+    retrieval: RetrievalBackend | IntegratedRecommendations
     verify_resolution: ResolutionVerification | None = None
 
 
@@ -51,11 +52,13 @@ def grievance_recommendations(
             scope = staff_scope(db, actor_id, grievance_id)
             if services is None:
                 result = RecommendationResult(status="unavailable", error="not_ready")
+            elif isinstance(services.retrieval, IntegratedRecommendations):
+                result = services.retrieval.run(db, actor_id, grievance_id, payload.top_k)
             else:
                 retrieval = services.retrieval.retrieve(db, actor_id, grievance_id, payload.top_k)
                 result = recommend(db, retrieval, services.verify_resolution)
-                if staff_scope(db, actor_id, grievance_id) != scope:
-                    raise DomainError("resource_unavailable", "Resource unavailable", 404)
+            if staff_scope(db, actor_id, grievance_id) != scope:
+                raise DomainError("resource_unavailable", "Resource unavailable", 404)
         except DomainError as exc:
             denial = exc
         allowed = denial is None

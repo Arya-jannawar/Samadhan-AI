@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session
 from test_authorization import make_user
 
@@ -376,7 +376,27 @@ def test_route_scope_cache_audit_and_audit_failure(auth_context, monkeypatch):
     def fail_audit(*_):
         raise RuntimeError("Private audit error")
 
-    monkeypatch.setattr(rag_api, "append_audit", fail_audit)
-    response = client.post(path, json={}, headers=allowed)
+    with monkeypatch.context() as patch:
+        patch.setattr(rag_api, "append_audit", fail_audit)
+        response = client.post(path, json={}, headers=allowed)
     assert response.status_code == 500 and "Private audit error" not in response.text
     assert "supporting_ids" not in response.json()
+
+    with Session(engine) as db:
+        audit_count = db.scalar(select(func.count()).select_from(AuditEvent))
+        version = db.get(Grievance, data.grievance.id).version
+
+    def fail_commit(_session):
+        raise RuntimeError("Private audit commit error")
+
+    event.listen(Session, "before_commit", fail_commit)
+    try:
+        response = client.post(path, json={}, headers=allowed)
+    finally:
+        event.remove(Session, "before_commit", fail_commit)
+    assert response.status_code == 500 and "Private audit commit error" not in response.text
+    assert "supporting_ids" not in response.json()
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(AuditEvent)) == audit_count
+        grievance = db.get(Grievance, data.grievance.id)
+        assert (grievance.status, grievance.version) == ("routed", version)

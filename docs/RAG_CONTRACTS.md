@@ -16,3 +16,17 @@ The internal interfaces are defined in `services/api/app/rag/contracts.py`. Mode
 `VectorIndexAdapter.create(spec)` creates a local index or confirms an identical existing index. It rejects incompatible descriptors. `upsert(spec, documents)` replaces entries by history UUID, validates the whole batch and never exposes partial writes to retrieval. An adapter without transactional multirow writes must stage a generation and publish only after completion. `search(spec, query)` enforces both filters when supplied, verifies dimensions and uses finite cosine similarity sorted descending with UUID tie breaks. An empty compatible index returns no hits. `health()` reports whether the configured index is usable and returns its actual descriptor when ready. Incompatible models, storage failures and invalid adapter responses must surface as safe unavailable outcomes. A ready index is not proof of successful import or eligible evidence.
 
 Recommendations may invite staff to review validated precedents. Where resolution actions are absent or unverified, report insufficient evidence rather than inferring an action or outcome. Recommendations cannot change a grievance, execute an action or determine legal liability. The fixture adapter is in-memory, single-index and fictional-only. Run `python -m pytest services/api/tests/test_rag_contracts.py` to exercise it.
+
+## Sealed local integration
+
+The shared `contracts.py` is unchanged. The local path supplements it with:
+
+| Interface | Purpose |
+| --- | --- |
+| `ApprovalAuthority.current()`, `ApprovalSnapshot`, `DocumentApproval` | One trusted server-owned manifest for indexing and retrieval. Complete roster, approval status, versioned SQL bindings and exact sanitized digest. |
+| `E5Embedder.embed_query()`, `embed_passages()` | Same immutable model, dimensions and vector validation, with explicit E5 text prefixes for each use. |
+| `LocalVectorStore.publish()`, `current()`, `search_published()` | Publish a complete snapshot, compare the expected current generation, and bind search outputs to the actual searched generation. |
+| `GenerationSearch`, `SealedHit` | Actual generation identity and compatibility descriptor, bounded candidates and per-hit sanitized digest. The adapter receives vectors and metadata only. |
+| `ApprovedQueryProjection`, `IntegratedRecommendations` | Local reviewed query projection binding grievance UUID and version, policy version, approved text digest and status. Recheck SQL, authority, resolution field and generation before advisory release. |
+
+The live integration uses these sealed extensions. The v1 in-memory API remains useful for fictional tests. See [the data pipeline](RAG_DATA_PIPELINE.md) and [release behavior](RAG_RETRIEVAL.md).

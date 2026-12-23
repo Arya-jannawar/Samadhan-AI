@@ -76,6 +76,14 @@ Production deployment remains outside this acceptance. PostgreSQL runtime verifi
 
 ## Phase 4A shared foundation
 
-The shared contracts and fictional adapter define the boundary between data preparation and retrieval. See [RAG architecture](RAG_ARCHITECTURE.md), [shared contracts](RAG_CONTRACTS.md), [team workflow](TEAM_WORKFLOW.md) and [Phase 4 acceptance](PHASE4_TASKS.md). Parallel implementation starts after owner review, manual commit and publication of the shared baseline to both developers. Real grievance-data external processing remains disabled.
+The shared contracts and fictional adapter define the boundary between data preparation and retrieval. See [RAG architecture](RAG_ARCHITECTURE.md), [shared contracts](RAG_CONTRACTS.md), [team workflow](TEAM_WORKFLOW.md) and [Phase 4 acceptance](PHASE4_TASKS.md). The Phase 4A contracts remain the shared baseline for the local pipeline. Real grievance-data external processing remains disabled.
 
 Phase 4A engineering validation passed the 221 existing tests and four new contract tests in separate runs. Both runs reported the existing Starlette TestClient deprecation warning.
+
+## Phase 4 solo development
+
+The `samadhan-rebuild` starting point `e468940986c3c831e6fc1c24f974ab49a79b6cf1` passed 252 tests. Arya owns the local approval and privacy projection, offline E5 adapter, complete Chroma generation adapter, and sealed integration with existing staff retrieval. The recommendation route remains unmounted. Fixtures exercise the new boundaries without processing authentic data or invoking real Chroma and E5.
+
+The final full suite passed 272 tests, with one skipped Windows symlink test and one existing Starlette TestClient deprecation warning. The focused RAG run passed 51 tests with the same skip. Importer and privacy regressions passed 72 tests. Ruff and whitespace checks passed.
+
+Release remains pending owner approval of the dependency lock and immutable model artifacts, real offline Chroma and E5 trials, authentic import and privacy review, PostgreSQL concurrency validation, and API activation. See [the data pipeline](RAG_DATA_PIPELINE.md), [solo workflow](TEAM_WORKFLOW.md) and [acceptance criteria](PHASE4_TASKS.md).

@@ -59,6 +59,9 @@ class RetrievalBackend:
         expected_dataset = "fictional_fixture" if fictional_test else "official_historical"
         if self.spec.dataset != expected_dataset:
             return RetrievalResult(status="unavailable", error="incompatible_index")
+        # The v1 index interface cannot attest to searched generation or content.
+        if not fictional_test:
+            return RetrievalResult(status="unavailable", error="not_ready")
         if (
             type(self.max_top_k) is not int
             or not 1 <= self.max_top_k <= MAX_TOP_K

@@ -1,0 +1,315 @@
+"""Immutable local vector generations with an atomically replaced active pointer."""
+
+import json
+import os
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Protocol
+from uuid import UUID, uuid4
+
+from pydantic import Field
+
+from app.rag.contracts import (
+    ApprovedMetadata,
+    Contract,
+    IndexHealth,
+    IndexSpec,
+    RAGError,
+    SourceProvenance,
+    VectorHit,
+    VectorQuery,
+)
+from app.rag.embeddings import validate_vector
+from app.rag.preprocessing import Digest
+from app.rag.storage_paths import safe_path
+
+MAX_ROWS = 10_000
+
+
+class Generation(Contract):
+    id: UUID
+    spec: IndexSpec
+    count: int = Field(ge=0, le=MAX_ROWS)
+
+
+class SealedHit(VectorHit):
+    sanitized_digest: Digest
+
+
+class GenerationSearch(Contract):
+    generation: Generation
+    hits: tuple[SealedHit, ...]
+
+
+class VectorRow(Contract):
+    historical_id: UUID
+    metadata: ApprovedMetadata
+    provenance: SourceProvenance
+    sanitized_digest: Digest
+    embedding: tuple[float, ...]
+
+
+class GenerationStorage(Protocol):
+    def build(self, path: Path, rows: tuple[VectorRow, ...]) -> None: ...
+    def search(self, path: Path, query: VectorQuery) -> tuple[SealedHit, ...]: ...
+
+
+@contextmanager
+def _writer(path: Path) -> Iterator[None]:
+    # OS-owned locks are released on exit or process death. Keep the lock file.
+    safe_path(path, missing_leaf=True, regular_file=True)
+    with path.open("a+b") as lock:
+        lock.seek(0)
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise RAGError("adapter_unavailable") from None
+        yield
+
+
+class LocalVectorStore:
+    def __init__(self, root: Path, storage: GenerationStorage):
+        self.root = safe_path(root)
+        if not self.root.is_dir():
+            raise ValueError("Index root must be a directory")
+        self._storage = storage
+
+    def current(self) -> Generation | None:
+        pointer = safe_path(self.root / "active.json", missing_leaf=True, regular_file=True)
+        try:
+            with pointer.open("rb") as file:
+                encoded = file.read(8193)
+        except FileNotFoundError:
+            return None
+        if len(encoded) > 8192:
+            raise ValueError("Invalid active generation pointer")
+        generation = Generation.model_validate_json(encoded)
+        path = self._directory(generation)
+        marker = safe_path(path / "generation.json", regular_file=True)
+        with marker.open("rb") as file:
+            if Generation.model_validate_json(file.read(8193)) != generation:
+                raise ValueError("Generation marker mismatch")
+        return generation
+
+    def _directory(self, generation: Generation) -> Path:
+        return safe_path(self.root / generation.id.hex)
+
+    def publish(
+        self,
+        spec: IndexSpec,
+        rows: tuple[VectorRow, ...],
+        *,
+        previous: Generation | None,
+        revalidate: Callable[[], None],
+    ) -> Generation:
+        try:
+            if len(rows) > MAX_ROWS or len({row.historical_id for row in rows}) != len(rows):
+                raise ValueError("Invalid snapshot rows")
+            for row in rows:
+                if (
+                    row.provenance.dataset,
+                    row.provenance.dataset_version,
+                    row.provenance.policy_version,
+                ) != (
+                    spec.dataset,
+                    spec.dataset_version,
+                    spec.policy_version,
+                ):
+                    raise ValueError("Row provenance conflicts with generation")
+                validate_vector(row.embedding, spec.model.dimensions)
+            with _writer(self.root / "writer.lock"):
+                if self.current() != previous:
+                    raise RAGError("incompatible_index")
+                generation = Generation(id=uuid4(), spec=spec, count=len(rows))
+                stage = safe_path(self.root / generation.id.hex, missing_leaf=True)
+                stage.mkdir()
+                self._storage.build(stage, rows)
+                _write_new(stage / "generation.json", generation.model_dump_json())
+                # Recheck authority after staging, immediately before publication.
+                revalidate()
+                pending = self.root / f"{generation.id.hex}.pointer"
+                _write_new(pending, generation.model_dump_json())
+                os.replace(
+                    pending,
+                    safe_path(self.root / "active.json", missing_leaf=True, regular_file=True),
+                )
+                return generation
+        except RAGError:
+            raise
+        except Exception:
+            raise RAGError("adapter_unavailable") from None
+
+    def health(self) -> IndexHealth:
+        try:
+            current = self.current()
+        except Exception:
+            return IndexHealth(status="unavailable", error="adapter_unavailable")
+        if current is None:
+            return IndexHealth(status="not_ready", error="not_ready")
+        return IndexHealth(status="ready", spec=current.spec)
+
+    def search_published(self, spec: IndexSpec, query: VectorQuery) -> GenerationSearch:
+        try:
+            generation = self.current()
+            if generation is None:
+                raise RAGError("not_ready")
+            if generation.spec != spec:
+                raise RAGError("incompatible_index")
+            validate_vector(query.embedding, spec.model.dimensions)
+            hits = self._storage.search(self._directory(generation), query)
+            if (
+                type(hits) is not tuple
+                or len(hits) > min(query.top_k, generation.count)
+                or any(type(hit) is not SealedHit for hit in hits)
+            ):
+                raise RAGError("invalid_adapter_output")
+            checked = tuple(
+                SealedHit.model_validate(hit.model_dump(warnings=False)) for hit in hits
+            )
+            if len({hit.historical_id for hit in checked}) != len(checked):
+                raise RAGError("invalid_adapter_output")
+            for hit in checked:
+                if (
+                    hit.metadata.department_id != query.filters.department_id
+                    or (
+                        query.filters.category_id is not None
+                        and hit.metadata.category_id != query.filters.category_id
+                    )
+                    or (
+                        hit.provenance.dataset,
+                        hit.provenance.dataset_version,
+                        hit.provenance.policy_version,
+                    )
+                    != (spec.dataset, spec.dataset_version, spec.policy_version)
+                ):
+                    raise RAGError("invalid_adapter_output")
+            return GenerationSearch(
+                generation=generation,
+                hits=tuple(sorted(checked, key=lambda hit: (-hit.similarity, hit.historical_id))),
+            )
+        except RAGError:
+            raise
+        except Exception:
+            raise RAGError("adapter_unavailable") from None
+
+
+def _write_new(path: Path, content: str) -> None:
+    with path.open("x", encoding="utf-8", newline="\n") as file:
+        file.write(content)
+        file.flush()
+        os.fsync(file.fileno())
+
+
+class ChromaStorage:
+    """Local vectors only. Inject a client factory for dependency-independent tests."""
+
+    def __init__(self, client_factory=None):
+        self._client_factory = client_factory
+
+    def _client(self, path: Path):
+        if self._client_factory is not None:
+            return self._client_factory(str(path))
+        import chromadb
+        from chromadb.config import Settings
+
+        return chromadb.PersistentClient(
+            path=str(path), settings=Settings(anonymized_telemetry=False)
+        )
+
+    def build(self, path: Path, rows: tuple[VectorRow, ...]) -> None:
+        collection = self._client(path).create_collection(
+            "historical", embedding_function=None, configuration={"hnsw": {"space": "cosine"}}
+        )
+        for start in range(0, len(rows), 128):
+            batch = rows[start : start + 128]
+            collection.upsert(
+                ids=[str(row.historical_id) for row in batch],
+                embeddings=[list(row.embedding) for row in batch],
+                metadatas=[
+                    {
+                        **row.metadata.model_dump(mode="json"),
+                        **row.provenance.model_dump(mode="json"),
+                        "sanitized_digest": row.sanitized_digest,
+                    }
+                    for row in batch
+                ],
+            )
+        if collection.count() != len(rows):
+            raise RAGError("adapter_unavailable")
+
+    def search(self, path: Path, query: VectorQuery) -> tuple[SealedHit, ...]:
+        collection = self._client(path).get_collection("historical", embedding_function=None)
+        count = collection.count()
+        if type(count) is not int or not 0 <= count <= MAX_ROWS:
+            raise RAGError("invalid_adapter_output")
+        if not count:
+            return ()
+        where = {"department_id": str(query.filters.department_id)}
+        category = query.filters.category_id
+        if category is not None:
+            where = {"$and": [where, {"category_id": str(category)}]}
+        data = collection.query(
+            query_embeddings=[list(query.embedding)],
+            where=where,
+            n_results=count,
+            include=["metadatas", "distances"],
+        )
+        try:
+            (ids,) = data["ids"]
+            (metadatas,) = data["metadatas"]
+            (distances,) = data["distances"]
+            if not (len(ids) == len(metadatas) == len(distances) <= count):
+                raise ValueError("Invalid Chroma batch")
+            hits = []
+            for key, meta, distance in zip(ids, metadatas, distances, strict=True):
+                if type(distance) not in (float, int) or not 0 <= distance <= 2:
+                    raise ValueError("Invalid Chroma distance")
+                if set(meta) != {
+                    "category_id",
+                    "department_id",
+                    "dataset",
+                    "dataset_version",
+                    "document_revision",
+                    "policy_version",
+                    "sanitized_digest",
+                }:
+                    raise ValueError("Unexpected Chroma metadata")
+                values = {
+                    "historical_id": key,
+                    "metadata": {field: meta[field] for field in ("category_id", "department_id")},
+                    "provenance": {
+                        field: meta[field]
+                        for field in (
+                            "dataset",
+                            "dataset_version",
+                            "document_revision",
+                            "policy_version",
+                        )
+                    },
+                    "sanitized_digest": meta["sanitized_digest"],
+                    "similarity": 1.0 - distance,
+                }
+                hit = SealedHit.model_validate_json(json.dumps(values, allow_nan=False))
+                if (
+                    key != str(hit.historical_id)
+                    or meta["department_id"] != str(query.filters.department_id)
+                    or meta["category_id"] != str(hit.metadata.category_id)
+                    or (category is not None and hit.metadata.category_id != category)
+                ):
+                    raise ValueError("Unexpected Chroma identifiers")
+                hits.append(hit)
+            if len({hit.historical_id for hit in hits}) != len(hits):
+                raise ValueError("Duplicate Chroma identifier")
+            return tuple(
+                sorted(hits, key=lambda hit: (-hit.similarity, hit.historical_id))[: query.top_k]
+            )
+        except (AttributeError, KeyError, TypeError, ValueError):
+            raise RAGError("invalid_adapter_output") from None

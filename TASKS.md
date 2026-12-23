@@ -15,3 +15,12 @@ Baseline: `e38a11a269a42291d2cdd7232dc257452fb9fc4d`; 169 tests passed, one Test
 3G: multilingual end-to-end and registration tests reported 14 passed. The first full run reported 170 passed and 38 fixture-discovery setup errors; the shared fixture registration was corrected and a combined authentication/registration/clarification run then reported 40 passed. Earlier full runs reported 208 passed, followed by 209 passed after the expired-preview retry test was added. The Phase 3H baseline also reported 209 passed. Each successful run reported one existing TestClient deprecation warning.
 
 3H: the new locality/taluka regression first reproduced the defect with two failures. After correction, the focused security/importer suite passed 159 tests, the final reconciliation/migration/expired-preview selection passed 13 tests, and both consecutive full runs passed 221 tests. SQLite migration upgrade, schema check, disposable downgrade and re-upgrade passed. A downgrade is blocked if it would discard supersession semantics. Independent review is still required.
+
+## Phase 4 solo development
+
+- [x] Keep the shared 4A contracts and add the local trusted approval, E5 embedding, and immutable generation interfaces.
+- [x] Exercise the offline integration with fictional encoders and storage, including authorization, approval revalidation and audit-before-release.
+- [ ] Review and approve Windows dependency resolution and the pinned E5 artifacts. Validate real Chroma and E5 with outbound network access denied.
+- [ ] Validate the authentic guide and CSV import, reviewer workflow, PostgreSQL concurrency and future router activation.
+
+See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages Git writes.
