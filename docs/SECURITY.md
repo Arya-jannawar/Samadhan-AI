@@ -91,3 +91,7 @@ Retain opaque IDs, versions, digests and ordering in access-restricted receipts 
 ## Coordinated release maintenance
 
 The writer services are trusted internal operations. Calling them requires separate administrative authorization. Restrict direct database and artifact writes, including migration and restore credentials. For unsupported writers, drain and disable release before maintenance, then reconcile retained decisions, revisions and active generations. Keep both release domains disabled and the router unmounted. See the [writer and privilege inventory](RAG_ARCHITECTURE.md#coordinated-release-writers-4h2a).
+
+## Finalization acceptance boundaries
+
+The internal finalizer requires a trusted primary session factory, authenticated identity, revisioned approved query and a fictional dataset. A commit acknowledgement failure suppresses evidence even if restricted reconciliation finds a committed receipt. Direct SQL, bulk maintenance, restores, account deletion, permission-definition edits, confirmed-owner rebinding and arbitrary trusted callbacks still require enforceable database privileges and a release-disabled maintenance procedure. An operational category policy change can invalidate an identical import’s integrity check. Roster checks do not authenticate vector bytes. Require trusted immutable artifact storage, coordinated manifest changes and genuine PostgreSQL concurrency validation before considering activation. See the [release protocol](RAG_RETRIEVAL.md#internal-transactional-finalization-4h2b).

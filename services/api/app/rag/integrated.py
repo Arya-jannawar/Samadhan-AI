@@ -17,8 +17,6 @@ from app.rag.contracts import (
     MetadataFilter,
     RAGError,
     RecommendationResult,
-    RetrievalResult,
-    RetrievedEvidence,
     VectorQuery,
 )
 from app.rag.embeddings import E5Embedder, validate_vector
@@ -29,7 +27,7 @@ from app.rag.preprocessing import (
     content_digest,
     validate_snapshot,
 )
-from app.rag.recommendations import recommend
+from app.rag.recommendations import verified_recommendation
 from app.rag.safety import StaffScope, staff_scope
 from app.rag.vector_store import GenerationSearch, LocalVectorStore, SealedHit
 
@@ -49,8 +47,13 @@ class ApprovedQueryProjection(Contract):
         return self
 
 
-def _eligible(
-    session: Session, scope: StaffScope, result: GenerationSearch, authority: ApprovalAuthority
+def eligible_hits(
+    session: Session,
+    scope: StaffScope,
+    result: GenerationSearch,
+    authority: ApprovalAuthority,
+    *,
+    require_complete: bool = False,
 ) -> tuple[SealedHit, ...]:
     snapshot = authority.current()
     spec = result.generation.spec
@@ -59,6 +62,8 @@ def _eligible(
         snapshot.dataset_version,
         snapshot.policy_version,
     ) != (spec.dataset, spec.dataset_version, spec.policy_version):
+        if require_complete:
+            raise ValueError("Incomplete or incompatible approval authority")
         return ()
     validate_snapshot(session, snapshot, spec)
     approvals = {item.historical_id: item for item in snapshot.approvals}
@@ -98,11 +103,10 @@ class IntegratedRecommendations:
         fictional_test: bool = False,
     ) -> RecommendationResult:
         scope = staff_scope(session, actor_id, grievance_id)
-        expected = "fictional_fixture" if fictional_test else "official_historical"
         if (
-            self.spec.dataset != expected
+            not fictional_test
+            or self.spec.dataset != "fictional_fixture"
             or self.spec.model != self.embedder.model
-            or (not fictional_test and not self.embedder.verified_local)
         ):
             return RecommendationResult(status="unavailable", error="incompatible_index")
         try:
@@ -115,7 +119,7 @@ class IntegratedRecommendations:
                 or projection.grievance_version != scope.version
                 or projection.policy_version != self.spec.policy_version
             ):
-                return _insufficient(session)
+                return verified_recommendation(())
             vector = validate_vector(
                 self.embedder.embed_query(projection.sanitized_text), self.spec.model.dimensions
             )
@@ -129,13 +133,13 @@ class IntegratedRecommendations:
             result = self.store.search_published(self.spec, query)
             if result.generation.spec != self.spec:
                 return RecommendationResult(status="unavailable", error="incompatible_index")
-            hits = _eligible(session, scope, result, self.authority)
+            hits = eligible_hits(session, scope, result, self.authority)
             latest = self.query_projection(grievance_id)
             if latest != projection:
-                return _insufficient(session)
+                return verified_recommendation(())
             # Recheck selected rows and live generation after the projection lookup.
             selected = GenerationSearch(generation=result.generation, hits=hits)
-            hits = _eligible(session, scope, selected, self.authority)
+            hits = eligible_hits(session, scope, selected, self.authority)
             if self.store.current() != result.generation:
                 return RecommendationResult(status="unavailable", error="incompatible_index")
         except RAGError as exc:
@@ -145,20 +149,4 @@ class IntegratedRecommendations:
 
         if staff_scope(session, actor_id, grievance_id) != scope:
             raise DomainError("resource_unavailable", "Resource unavailable", 404)
-        if not hits:
-            return _insufficient(session)
-        evidence = tuple(
-            RetrievedEvidence(
-                historical_id=hit.historical_id,
-                metadata=hit.metadata,
-                provenance=hit.provenance,
-                index_version=result.generation.spec.index_version,
-            )
-            for hit in hits
-        )
-        # Each selected row has an approved resolution field on the verified digest.
-        return recommend(session, RetrievalResult(status="ok", evidence=evidence), lambda *_: True)
-
-
-def _insufficient(session: Session) -> RecommendationResult:
-    return recommend(session, RetrievalResult(status="no_evidence"), None)
+        return verified_recommendation(tuple(hit.historical_id for hit in hits))

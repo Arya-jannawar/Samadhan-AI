@@ -49,3 +49,7 @@ Acquire all affected release domain rows first, ordered by immutable primary key
 Before production, separate maintenance and runtime database identities, remove unrestricted table DML from untrusted clients and restrict manifest, artifact and backup writes to reviewed principals. For unsupported changes: disable release at every entry point, drain in-flight decisions and writers, perform approved maintenance, verify retained provenance and rebuild or invalidate all affected versions and generations before any separately approved restart. Application checks alone cannot enforce this procedure.
 
 4H.2B still needs projection-to-search binding, authoritative finalization with fresh authorization, SQL locks and transactional audit/receipt, independent reconciliation of ambiguous commits, and evidence suppression on failure. Exercise both transaction orderings of every writer versus finalization on independent PostgreSQL connections, including lock timeout, deadlock, rollback, absent children and concurrent cross-domain changes. Domain enablement, router mounting and production evidence release remain prohibited.
+
+## Internal release transaction (4H.2B)
+
+Candidate preparation and finalization use separate sessions. The fictional finalizer acquires shared locks in the coordinated writer order, repeats staff authorization and privacy checks, and persists the restricted decision before returning supporting IDs. The HTTP path stays disconnected. See the [finalization protocol and 4H.2C test plan](RAG_RETRIEVAL.md#internal-transactional-finalization-4h2b).

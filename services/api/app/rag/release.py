@@ -20,7 +20,7 @@ from app.models.rag_release import (
 )
 from app.rag.contracts import MAX_TOP_K, Contract
 from app.rag.preprocessing import Digest
-from app.rag.vector_store import GenerationSearch
+from app.rag.vector_store import Generation, GenerationSearch
 from app.services.audit import AuditInput, append_audit
 
 Positive = Annotated[int, Field(gt=0)]
@@ -58,6 +58,37 @@ class ReceiptMismatch(ValueError):
     """Safe internal classification; callers must suppress the response."""
 
 
+def generation_matches(
+    bound: ReleaseGeneration | None, generation: Generation, domain_id: str
+) -> bool:
+    spec = generation.spec
+    return bound is not None and (
+        bound.id,
+        bound.active_slot,
+        bound.domain_id,
+        bound.index_version,
+        bound.contract_version,
+        bound.dimensions,
+        bound.row_count,
+        bound.dataset_version,
+        bound.policy_version,
+        bound.model_id,
+        bound.model_revision,
+    ) == (
+        str(generation.id),
+        1,
+        domain_id,
+        spec.index_version,
+        spec.contract_version,
+        spec.model.dimensions,
+        generation.count,
+        spec.dataset_version,
+        spec.policy_version,
+        spec.model.model_id,
+        spec.model.model_revision,
+    )
+
+
 def validate_candidate(
     db: Session, candidate: ReleaseCandidate, searched: GenerationSearch
 ) -> None:
@@ -91,22 +122,11 @@ def validate_candidate(
     if (
         generation.id != c.generation_id
         or domain.dataset != spec.dataset
-        or bound is None
-        or bound.active_slot != 1
-        or bound.domain_id != domain.id
-        or (bound.index_version, bound.contract_version, bound.dimensions, bound.row_count)
-        != (spec.index_version, spec.contract_version, spec.model.dimensions, generation.count)
-        or (bound.dataset_version, bound.policy_version, bound.model_id, bound.model_revision)
-        != (
-            spec.dataset_version,
-            spec.policy_version,
-            spec.model.model_id,
-            spec.model.model_revision,
-        )
+        or not generation_matches(bound, generation, domain.id)
     ):
         raise ReceiptMismatch("generation_incompatible")
     projection = db.get(QueryProjectionRevision, str(c.projection_revision), populate_existing=True)
-    if projection is None or projection.status != "approved":
+    if projection is None or projection.status != "approved" or projection.active_slot != 1:
         raise ReceiptMismatch("projection_unapproved")
     if (
         projection.domain_id,
@@ -153,7 +173,7 @@ def validate_candidate(
         approval = db.get(
             HistoricalApprovalRevision, str(item.document_revision), populate_existing=True
         )
-        if approval is None or approval.status != "approved":
+        if approval is None or approval.status != "approved" or approval.active_slot != 1:
             raise ReceiptMismatch("no_eligible_history")
         binding = (domain.id, str(item.historical_id), item.sanitized_digest)
         if (approval.domain_id, approval.historical_id, approval.digest) != binding or (
@@ -164,7 +184,7 @@ def validate_candidate(
         attestation = db.get(
             ResolutionAttestation, str(item.attestation_revision), populate_existing=True
         )
-        if attestation is None or attestation.status != "approved":
+        if attestation is None or attestation.status != "approved" or attestation.active_slot != 1:
             raise ReceiptMismatch("resolution_unverified")
         if (
             attestation.domain_id,

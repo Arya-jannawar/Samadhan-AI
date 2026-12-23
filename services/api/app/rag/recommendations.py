@@ -1,6 +1,7 @@
 """Local advisory recommendations based on verified historical evidence."""
 
 from collections.abc import Callable
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
@@ -25,6 +26,11 @@ def recommend(
         )
     except Exception:
         return RecommendationResult(status="unavailable", error="adapter_unavailable")
+    return verified_recommendation(supporting)
+
+
+def verified_recommendation(supporting: tuple[UUID, ...]) -> RecommendationResult:
+    """Build the public advisory shape from already verified, ordered evidence IDs."""
     if not supporting:
         return RecommendationResult(
             status="insufficient_evidence",

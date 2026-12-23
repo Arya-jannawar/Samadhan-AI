@@ -103,3 +103,9 @@ The unmounted recommendation route records action-specific outcomes. A strict in
 ## Phase 4H.2A coordinated release writers
 
 The accepted foundation baseline at `aa090f0` passed 300 tests with one Windows symlink skip. Internal writers now coordinate account, assignment, policy, intake, import, revision and staged generation changes. Existing schema revision `9da14f0cb681` supports these operations. Domain enablement and HTTP evidence release remain prohibited pending privilege enforcement, finalization and PostgreSQL concurrency validation. See the [writer inventory](RAG_ARCHITECTURE.md#coordinated-release-writers-4h2a).
+
+## Phase 4H.2B transactional finalization
+
+Baseline `9764287` passed 306 tests with one host symlink skip. The new internal fictional workflow binds a revisioned query to the embedding input and revalidates the selected evidence under shared locks before the audit and receipt commit. The schema head remains `9da14f0cb681`. PostgreSQL concurrency, writer privilege enforcement and offline artifact integrity remain acceptance gates. The recommendation router and production release stay disabled. See the [validation boundaries](RAG_RETRIEVAL.md#internal-transactional-finalization-4h2b).
+
+Local validation passed all 30 dedicated finalization tests. Related regressions passed 189 tests with one Windows symlink skip. The complete suite passed 336 tests with the same skip and one existing Starlette TestClient deprecation warning. Ruff passed. SQLite fixtures and injected transaction failures cover functional behavior; PostgreSQL concurrency remains unverified.
