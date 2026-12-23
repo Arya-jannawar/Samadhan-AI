@@ -30,6 +30,7 @@ from app.rag.preprocessing import (
     content_digest,
     render_fields,
 )
+from app.rag.sqlite_storage import SQLiteGenerationStorage
 from app.rag.storage_paths import safe_path
 from app.rag.vector_store import ChromaStorage, LocalVectorStore, SealedHit, VectorRow, _writer
 
@@ -150,13 +151,14 @@ def test_model_integrity_checks_before_optional_imports(tmp_path):
         E5Embedder.from_local(tmp_path, manifest)
 
 
-def test_publication_preserves_previous_snapshot_and_restarts(tmp_path):
+@pytest.mark.parametrize("storage", [FixtureStorage(), SQLiteGenerationStorage("stdlib")])
+def test_publication_preserves_previous_snapshot_and_restarts(tmp_path, storage):
     spec = fixture_spec()
     old = fixture_row(spec)
     new = fixture_row(
         spec, department=old.metadata.department_id, category=old.metadata.category_id
     )
-    store = LocalVectorStore(tmp_path, FixtureStorage())
+    store = LocalVectorStore(tmp_path, storage)
 
     def fail():
         raise RuntimeError("fixture interrupted just before publication")
@@ -171,7 +173,7 @@ def test_publication_preserves_previous_snapshot_and_restarts(tmp_path):
     second = store.publish(spec, (new,), previous=first, revalidate=lambda: None)
     with pytest.raises(RAGError, match="incompatible_index"):
         store.publish(spec, (old,), previous=first, revalidate=lambda: None)
-    restarted = LocalVectorStore(tmp_path, FixtureStorage())
+    restarted = LocalVectorStore(tmp_path, storage)
     result = restarted.search_published(spec, query_for(old))
     assert result.generation == second
     assert [hit.historical_id for hit in result.hits] == [new.historical_id]
@@ -179,10 +181,11 @@ def test_publication_preserves_previous_snapshot_and_restarts(tmp_path):
     assert len([path for path in tmp_path.iterdir() if path.is_dir()]) == 4
 
 
-def test_reader_sees_old_until_complete_generation_published(tmp_path):
+@pytest.mark.parametrize("storage", [FixtureStorage(), SQLiteGenerationStorage("stdlib")])
+def test_reader_sees_old_until_complete_generation_published(tmp_path, storage):
     spec = fixture_spec()
     row = fixture_row(spec)
-    store = LocalVectorStore(tmp_path, FixtureStorage())
+    store = LocalVectorStore(tmp_path, storage)
     first = store.publish(spec, (row,), previous=None, revalidate=lambda: None)
     staged, ready = Event(), Event()
 
@@ -326,7 +329,10 @@ def test_chroma_calls_vectors_only_with_no_default_embedding(tmp_path, fault):
     assert result.hits[0].similarity == 0.75
 
 
-def test_fictional_approval_revocation_and_partial_snapshot(auth_context, tmp_path, monkeypatch):
+@pytest.mark.parametrize("storage", [FixtureStorage(), SQLiteGenerationStorage("stdlib")])
+def test_fictional_approval_revocation_and_partial_snapshot(
+    auth_context, tmp_path, monkeypatch, storage
+):
     from test_rag_retrieval import seed
 
     _, engine = auth_context
@@ -361,7 +367,7 @@ def test_fictional_approval_revocation_and_partial_snapshot(auth_context, tmp_pa
         authority = ApprovalAuthority(path)
         index_root = tmp_path / "store"
         index_root.mkdir()
-        store = LocalVectorStore(index_root, FixtureStorage())
+        store = LocalVectorStore(index_root, storage)
         embedder = E5Embedder(lambda texts: [row.embedding for _ in texts])
         with pytest.raises(RAGError):
             rebuild(db, spec, authority, embedder, store, previous=None)

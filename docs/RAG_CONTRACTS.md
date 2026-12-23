@@ -30,3 +30,5 @@ The shared `contracts.py` is unchanged. The local path supplements it with:
 | `ApprovedQueryProjection`, `IntegratedRecommendations` | Local reviewed query projection binding grievance UUID and version, policy version, approved text digest and status. Recheck SQL, authority, resolution field and generation before advisory release. |
 
 The live integration uses these sealed extensions. The v1 in-memory API remains useful for fictional tests. See [the data pipeline](RAG_DATA_PIPELINE.md) and [release behavior](RAG_RETRIEVAL.md).
+
+SQLite implements the sealed `GenerationStorage` interface. A private marker describes the UUID, count, model, dimensions and source versions before storage builds the snapshot. The database stores that same descriptor once, and search checks it against the generation directory and marker. Publication still requires the publisher's final revalidation and atomic pointer replacement. Use `LocalVectorStore(root)` for SQLite/NumPy or inject `SQLiteGenerationStorage("stdlib")` for the independent reference path. Both return sealed hits with the approved digest and document revision. No approval field is inferred from a legacy upsert.

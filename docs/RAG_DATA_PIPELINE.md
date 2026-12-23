@@ -12,45 +12,13 @@ The projection allows only `issue_type`, `sanitized_summary` and `verified_resol
 
 `E5Embedder.embed_passages()` and `embed_query()` use matching CPU model identity, 384 dimensions, and separate E5 prefixes. A trusted artifact manifest pins the immutable E5 revision and the exact Safetensors and tokenizer files and hashes. Inputs are bounded and outputs are checked for cardinality, shape, dimensions, finite real values and a nonzero norm. The local Transformers encoder uses ordered tokenizer batches, attention-mask pooling, and normalization.
 
-Chroma receives vectors and allowlisted UUID/provenance/digest metadata. Both create and get explicitly disable Chroma's default embedding function. The collection uses cosine distance. The adapter validates returned IDs, metadata, distances, counts and duplicates, then orders by descending similarity and ascending UUID. The local snapshot size is capped at 10,000 and request top-k at 50.
+The optional Chroma adapter receives vectors and allowlisted UUID/provenance/digest metadata. Both create and get explicitly disable Chroma's default embedding function. The collection uses cosine distance. The adapter validates returned IDs, metadata, distances, counts and duplicates, then orders by descending similarity and ascending UUID. The local snapshot size is capped at 10,000 and request top-k at 50.
 
-Keep the vector root on local NTFS with restricted ACLs. A writer holds an OS-owned process lock, compares the current generation to the caller's expected generation, builds a new complete directory, writes a manifest marker and revalidates approval and SQL before replacing the small active pointer atomically. A reader opens an immutable generation; retrieval verifies the generation again before releasing evidence. Failed initial builds leave readiness unavailable or not ready; a failed replacement keeps the last published pointer. Retain previous and failed directories for owner-led recovery. Health validates the pointer and marker. A real engine read is needed to verify storage integrity. The deployment must prevent concurrent manual writes to the root; path checks do not protect a directory writable by an adversary. Validate abrupt power loss and restart on real Chroma before operational use.
+Keep the vector root on local NTFS with restricted ACLs. A writer holds an OS-owned process lock, compares the current generation to the caller's expected generation, creates a private directory with a descriptor marker, builds its complete contents and revalidates approval and SQL before replacing the small active pointer atomically. A reader opens an immutable generation; retrieval verifies the generation again before releasing evidence. Failed initial builds leave readiness unavailable or not ready; a failed replacement keeps the last published pointer. Retain previous and failed directories for owner-led recovery. Health validates the pointer and marker. A real engine read is needed to verify storage integrity. The deployment must prevent concurrent manual writes to the root; path checks do not protect a directory writable by an adversary. Validate abrupt power loss and restart on real Chroma before operational use.
 
-## Dependency approval proposal
+## Dependency review
 
-Use a disposable Python 3.11 x64 venv on D. At inspection, the Intel Core Ultra 5 125H had 14 cores and 18 logical processors, with 16 GiB installed RAM and approximately 2.3 GiB free on the final check. D had about 114 GiB free and C about 3.8 GiB. A small CPU model is a reasonable test candidate after freeing RAM and bounding tests. Measure first-load, batch and Chroma peak RAM before approval. The installed Python 3.11 toolchain has CPU PyTorch, Transformers, Hugging Face Hub and NumPy. Chroma, a repository venv and the pinned E5 artifact snapshot were unavailable. A Hub cache and a pip cache were present. The project suite ran with the existing Python 3.14 development environment.
-
-| Component | Proposed Windows Python 3.11 package | Download and license notes |
-| --- | --- | --- |
-| Vector store | `chromadb==1.3.5` | Windows x64 abi3 wheel about 21 MiB, Apache-2.0. Includes native ONNX Runtime, grpcio and orjson dependencies and telemetry-related packages. |
-| CPU runtime | `torch==2.9.0+cpu` | Windows x64 CPython 3.11 wheel from the official CPU index, BSD-style license. The CPython 3.11 x64 CPU wheel is approximately 104 MiB before extraction. |
-| Model loader | `transformers==4.57.1` | About 11 MiB, Apache-2.0. Compatible with the proposed Hub, Tokenizers and Safetensors pins by published requirements. |
-| Artifact tooling | `huggingface-hub==0.35.3` | About 0.54 MiB, Apache-2.0. Includes the platform-specific hf-xet dependency where selected. |
-| Numeric arrays | `numpy==1.26.4` | CPython 3.11 x64 wheel about 15 MiB, BSD-3-Clause with bundled notices. |
-| Optional experiment | `sentence-transformers==5.1.2` | About 0.47 MiB, Apache-2.0. Adds SciPy, scikit-learn and Pillow. The implementation uses Transformers directly. |
-
-These are candidate pins. Validate the full resolver output under Python 3.11 against the backend manifest, the selected transitive wheels and licenses, and applicable Microsoft x64 v14 C++ runtime requirements before locking or installing. Preserve the existing backend FastAPI, Pydantic, HTTPX and Uvicorn constraints. Review telemetry, set Chroma anonymized telemetry off and explicitly deny outbound network access in runtime tests.
-
-See the [Chroma release](https://pypi.org/project/chromadb/1.3.5/), [Chroma collections](https://cookbook.chromadb.dev/core/collections/), [PyTorch CPU wheels](https://download.pytorch.org/whl/cpu/torch/), [Transformers release](https://pypi.org/project/transformers/4.57.1/), [Hub release](https://pypi.org/project/huggingface-hub/0.35.3/), [NumPy release](https://pypi.org/project/numpy/1.26.4/), [Sentence Transformers release](https://pypi.org/project/sentence-transformers/5.1.2/), [Microsoft v14 runtime](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist).
-
-After owner approval only, run from the repository root using PowerShell. These commands are proposed and were not executed.
-
-```powershell
-$ragLab = 'D:\Samadhan-RAG-Lab'
-New-Item -ItemType Directory -Force -Path "$ragLab\tmp" | Out-Null
-$env:TEMP = "$ragLab\tmp"
-$env:TMP = $env:TEMP
-$env:PIP_CACHE_DIR = "$ragLab\pip-cache"
-$env:HF_HOME = "$ragLab\hf-cache"
-$env:TORCH_HOME = "$ragLab\torch-cache"
-py -3.11 -m venv "$ragLab\venv"
-$ragPython = "$ragLab\venv\Scripts\python.exe"
-& $ragPython -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.9.0+cpu'
-& $ragPython -m pip install -e '.[dev]' 'chromadb==1.3.5' 'transformers==4.57.1' 'huggingface-hub==0.35.3' 'numpy==1.26.4' 'tokenizers==0.22.1' 'safetensors==0.6.2'
-& $ragPython -m pip check
-# Optional, after separate approval
-# & $ragPython -m pip install 'sentence-transformers==5.1.2'
-```
+Use the owner-reviewed Windows CPython 3.11 wheel lock before any real E5 trial. The proposed CPU stack comprises PyTorch CPU, Transformers, Hugging Face Hub, NumPy, Tokenizers and Safetensors alongside the existing backend pins. Runtime compatibility still needs verification. Chroma is optional and its earlier package proposal remains blocked by dependency advisories. Keep caches, wheelhouse and trial environments outside Git on D.
 
 Use model `intfloat/multilingual-e5-small` at revision `614241f622f53c4eeff9890bdc4f31cfecc418b3` (MIT). The Safetensors weight is about 449 MiB by repository metadata, plus tokenizer files. Stage via the approved Hub CLI using that exact revision and explicit file selection. Verify against independently reviewed digests before copying only the approved files into the immutable local model directory. Keep CLI cache metadata outside the loaded model directory. The model and vector roots, caches, manifests, and temporary databases belong outside Git. For runtime, set `HF_HUB_OFFLINE=1`, pass only verified local artifacts, disable telemetry and run under OS-level outbound denial. [Pinned E5 model](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3) and [Hub offline mode](https://huggingface.co/docs/huggingface_hub/en/package_reference/environment_variables#hf_hub_offline).
 
@@ -60,3 +28,32 @@ Use model `intfloat/multilingual-e5-small` at revision `614241f622f53c4eeff9890b
 - With outbound access denied at the OS boundary, run genuine Marathi, Hindi and English fictional queries and passages at batch sizes 1 and 16. Verify prefix handling, expected order, vector dimensions, finiteness and normalization. Record peak memory. Probe for outbound attempts and inspect only allowlisted diagnostics.
 - Exercise real Chroma with the default embedding function disabled, explicit vectors, category and department filters, cosine conversion, restart persistence and concurrent readers and writers. Verify interrupted initial builds, failed publication and stale publishers preserve the established pointer semantics. Test controlled recovery from a corrupt pointer on disposable storage.
 - After original guide and dataset validation, review the complete official roster and sample privacy projections before embedding any authentic material. Evaluate retrieval quality and refusal behavior separately from fixture test results.
+
+## Preferred SQLite storage
+
+Each generation has a new private directory and one `vectors.sqlite` database. The existing publisher creates the descriptor marker in staging. Inside an explicit transaction, the writer records the descriptor and inserts historical, department and category UUIDs, document revision, approved digest and embedding. Dataset kind, dataset version and policy version are common to the entire generation and reside in the descriptor. A primary key enforces unique historical IDs. The department/category/ID index supports both allowed filters. SQLite STRICT tables require SQLite 3.37 or newer.
+
+Vectors are unit-normalized with scaled float64 arithmetic before packing into 384 little-endian IEEE float32 values (1,536 bytes). Reads reject malformed lengths and nonfinite or non-unit vectors (norm tolerance 1e-6). Both engines renormalize the stored vector for cosine scoring and accumulate in float64. The reference scorer uses math.fsum and NumPy processes batches of at most 128. Compare scores within 1e-12 absolute for parity. Rank by computed score descending, then canonical UUID ascending on exact ties. Scores differing only by floating-point roundoff can change order between engines. Exact scan refers to scoring every eligible vector. There is no approximate candidate index.
+
+Builds use rollback journaling and synchronous=FULL. The writer closes before approval revalidation and atomic pointer replacement. Search uses a read-only immutable connection after validating the local path, and verifies descriptor identity and row count. Immutability requires administrator-controlled permissions on the root and retained generations. A failed build or stopped writer cannot publish the private database. Fresh-process recovery does not establish sudden power-loss durability for the database, pointer and filesystem together.
+
+The reviewed Windows Python 3.11 backend, development and E5 proposal contained 68 wheels compared with 113 in the optional Chroma proposal. The SQLite path removes mandatory Chroma, orjson and ONNX Runtime. Only the NumPy scorer imports NumPy, on demand. Missing NumPy never triggers an automatic switch to the reference engine. Neither scorer requires a real model for storage tests. Optional Chroma and real model trials require separate approval.
+
+### Reproducing the fictional benchmark
+
+From the repository root, set OPENBLAS_NUM_THREADS=1 and OMP_NUM_THREADS=1. Run each size and scorer in a fresh process using `python -m services.api.benchmarks.sqlite_vectors --root D:\Samadhan-RAG-Lab\test-artifacts --rows 800 --scorer numpy`. The root must exist. Select stdlib for the reference result. The harness uses the existing psutil package only for benchmark instrumentation. It seeds 384-dimensional vectors, checks rankings against an independent calculation over packed vectors, excludes one warm-up per k, and measures ten repetitions. The fixed axis query scans every row. The replacement removes the first 10% of IDs and pauses before publication while two readers verify the old generation. Replacement time includes this barrier. Peak working set includes fixture construction and interpreter overhead. The harness uses a disposable directory and preserves the application's 10,000-row limit.
+
+### Observed Windows results
+
+One fresh Python 3.14 process per row, NumPy 2.4.4 where selected. Query columns show median/p95 milliseconds; p95 is the largest of ten measured queries. Build, replacement and concurrent two-reader wall times are seconds. Disk columns are exact total bytes after first publication and after retaining both generations. Peak memory is the Windows peak working set in bytes.
+
+| Rows | Engine | Build | k=1 | k=5 | k=50 | Replacement | Two readers | First / retained bytes | Peak bytes |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 800 | stdlib | 0.459 | 39.51/43.33 | 39.41/42.38 | 40.12/47.60 | 0.499 | 0.085 | 1794698 / 3412943 | 104980480 |
+| 800 | NumPy | 0.450 | 17.71/18.41 | 17.33/18.01 | 18.00/18.82 | 0.459 | 0.043 | 1794698 / 3412943 | 114847744 |
+| 5000 | stdlib | 2.737 | 240.71/247.34 | 248.79/351.94 | 241.03/254.07 | 2.978 | 0.508 | 11141772 / 21169106 | 176766976 |
+| 5000 | NumPy | 2.677 | 97.05/105.74 | 95.05/99.83 | 96.99/112.51 | 2.787 | 0.224 | 11141772 / 21169106 | 187342848 |
+| 10000 | stdlib | 5.353 | 486.97/613.61 | 478.70/496.06 | 484.01/494.99 | 5.922 | 1.015 | 22262414 / 42304467 | 261562368 |
+| 10000 | NumPy | 5.423 | 196.07/291.33 | 191.32/203.56 | 182.04/194.23 | 5.221 | 0.458 | 22262414 / 42304467 | 271970304 |
+
+All measured top-k ID sequences matched the independent reference. Both simultaneous readers saw the previous complete generation while publication was paused. These timings measure synthetic exact search in a single department/category, including adapter validation. Genuine E5 inference, semantic quality, power-loss survival and PostgreSQL release consistency require independent validation.

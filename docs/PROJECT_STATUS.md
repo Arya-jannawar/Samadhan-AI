@@ -86,4 +86,10 @@ The `samadhan-rebuild` starting point `e468940986c3c831e6fc1c24f974ab49a79b6cf1`
 
 The final full suite passed 272 tests, with one skipped Windows symlink test and one existing Starlette TestClient deprecation warning. The focused RAG run passed 51 tests with the same skip. Importer and privacy regressions passed 72 tests. Ruff and whitespace checks passed.
 
-Release remains pending owner approval of the dependency lock and immutable model artifacts, real offline Chroma and E5 trials, authentic import and privacy review, PostgreSQL concurrency validation, and API activation. See [the data pipeline](RAG_DATA_PIPELINE.md), [solo workflow](TEAM_WORKFLOW.md) and [acceptance criteria](PHASE4_TASKS.md).
+Release remains pending owner approval of the dependency lock and immutable model artifacts, real offline E5 trials and validation of any optional Chroma deployment, authentic import and privacy review, PostgreSQL concurrency validation, and API activation. See [the data pipeline](RAG_DATA_PIPELINE.md), [solo workflow](TEAM_WORKFLOW.md) and [acceptance criteria](PHASE4_TASKS.md).
+
+## Phase 4 SQLite vector backend
+
+Baseline 441b105d168fc5efb6dcba92f4cca3cafd1a6baa passed 272 tests with one skip. The SQLite backend passed all 19 dedicated tests. The combined RAG, privacy, authorization and importer selection passed 152 tests with one skip. The final suite passed 294 tests with one skipped host symlink test and one existing Starlette TestClient deprecation warning. Ruff and whitespace checks passed. Actual NTFS junction rejection, spawned writer interruption and fresh-process reopen were validated on Windows.
+
+Real SQLite benchmarks covered 800, 5,000 and 10,000 fictional vectors with both scorers. At 800 vectors the median top-5 query took 17.33 ms with NumPy and 39.41 ms with the reference scorer. See [benchmark measurements](RAG_DATA_PIPELINE.md#observed-windows-results). The optional Chroma adapter and recommendation router remain disabled by default. Model and authentic dataset validation, power-loss durability and PostgreSQL release consistency remain open.

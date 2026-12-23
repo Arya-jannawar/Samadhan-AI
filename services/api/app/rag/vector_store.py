@@ -76,7 +76,11 @@ def _writer(path: Path) -> Iterator[None]:
 
 
 class LocalVectorStore:
-    def __init__(self, root: Path, storage: GenerationStorage):
+    def __init__(self, root: Path, storage: GenerationStorage | None = None):
+        if storage is None:
+            from app.rag.sqlite_storage import SQLiteGenerationStorage
+
+            storage = SQLiteGenerationStorage()
         self.root = safe_path(root)
         if not self.root.is_dir():
             raise ValueError("Index root must be a directory")
@@ -131,8 +135,8 @@ class LocalVectorStore:
                 generation = Generation(id=uuid4(), spec=spec, count=len(rows))
                 stage = safe_path(self.root / generation.id.hex, missing_leaf=True)
                 stage.mkdir()
-                self._storage.build(stage, rows)
                 _write_new(stage / "generation.json", generation.model_dump_json())
+                self._storage.build(stage, rows)
                 # Recheck authority after staging, immediately before publication.
                 revalidate()
                 pending = self.root / f"{generation.id.hex}.pointer"

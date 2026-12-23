@@ -20,7 +20,10 @@ Baseline: `e38a11a269a42291d2cdd7232dc257452fb9fc4d`; 169 tests passed, one Test
 
 - [x] Keep the shared 4A contracts and add the local trusted approval, E5 embedding, and immutable generation interfaces.
 - [x] Exercise the offline integration with fictional encoders and storage, including authorization, approval revalidation and audit-before-release.
-- [ ] Review and approve Windows dependency resolution and the pinned E5 artifacts. Validate real Chroma and E5 with outbound network access denied.
+- [ ] Review and approve Windows dependency resolution and the pinned E5 artifacts. Validate real E5 with outbound access denied. Real Chroma validation is required only if that optional backend is selected.
 - [ ] Validate the authentic guide and CSV import, reviewer workflow, PostgreSQL concurrency and future router activation.
 
 See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages Git writes.
+
+- [x] Implement SQLite immutable vector generations, standard-library and NumPy exact scoring, and a seeded storage benchmark.
+- [ ] Review the SQLite implementation and measurements before owner-managed publication. Real E5 inference, authentic data and the PostgreSQL release protocol remain pending.
