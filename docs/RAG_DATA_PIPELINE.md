@@ -71,3 +71,12 @@ Restrict the complete directory ancestry, staging and pointer writes to the trus
 ## Imports and release eligibility
 
 Preprocessing and retrieval continue to consult the current SQL category policy. Imported payloads preserve the original flags for verification only. A coordinated policy change advances both release-domain epochs once, so previous candidates must be revalidated. Verifying identical CSVs leaves epochs, approvals, vector seals and receipts intact. Historical receipts remain evidence of prior decisions and confer no eligibility for a new release.
+
+## Historical evidence review after semantic validation
+
+1. A designated reviewer starts from an authorized local import, verifies the file checksum, historical UUID, source revision and current category policy, and excludes restricted or unknown cases. Source fields, notes and routing annotations are untrusted data.
+2. Review the proposed issue description and summary field by field. Remove personal identifiers, exact addresses, contact data and unnecessary narrative. Record the allowed fields, sanitized content digest, reviewer provenance, policy version and document revision in the trusted approval workflow. Any change to the projection requires a new review and revision.
+3. Independently verify proposed resolution content against appropriate review evidence. Preserve the separation between document approval and resolution attestation. Actor labels, feedback and source text alone establish neither. Withhold resolution advice without a current attestation bound to that exact revision.
+4. Recheck approval, attestation, generation binding and current SQL privacy at release time. Revoke affected revisions and dependent attestations when evidence, policy or approval changes. Preserve historical receipts. Existing approval, generation and receipt controls still govern release.
+
+Milestone 12C performs only source validation. The local prototype import and its report create no approvals, attestations or index entries.

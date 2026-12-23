@@ -1,4 +1,4 @@
-"""Atomic imports; the source contract remains provisional until guide verification.
+"""Atomic imports with legacy minimum fields or explicit HackFusion semantic validation.
 
 An identical batch is a no-op. Changed checksums and pre-existing identifiers are
 rejected for manual review; existing records are never updated or deleted.
@@ -6,7 +6,6 @@ rejected for manual review; existing records are never updated or deleted.
 
 import csv
 import hashlib
-import io
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +15,13 @@ from sqlalchemy.orm import Session
 from app.core.errors import DomainError
 from app.models import Category, Department, HistoricalGrievance, ImportRun
 from app.models.core import CategoryPolicyWrite
+from app.services.dataset_semantics import (
+    EXPECTED_COUNTS,
+    HEADERS,
+    ValidationReport,
+    csv_stream,
+    validate_sources,
+)
 from app.services.release_locks import advance_domains, lock_domains
 
 DATASET_CONTRACT = {
@@ -29,16 +35,7 @@ DATASET_CONTRACT = {
     ),
     "mock_grievance_history": ("grievance_id", "category_id", "department_id"),
 }
-EXPECTED_COUNTS = {
-    "department_directory": 20,
-    "grievance_category_master": 30,
-    "mock_grievance_history": 800,
-}
-ID_FIELDS = {
-    "department_directory": "department_id",
-    "grievance_category_master": "category_id",
-    "mock_grievance_history": "grievance_id",
-}
+ID_FIELDS = {name: fields[0] for name, fields in HEADERS.items()}
 
 
 @dataclass(frozen=True)
@@ -57,12 +54,9 @@ def _bool(value: str, field: str) -> bool:
     raise DomainError("dataset_value_invalid", f"{field} must be boolean", 422)
 
 
-def _rows(path: Path, name: str) -> tuple[list[dict[str, str]], str]:
-    if not path.is_file():
-        raise DomainError("dataset_missing", f"Required dataset is missing: {path}", 422)
-    raw = path.read_bytes()
+def _rows(raw: bytes, name: str) -> tuple[list[dict[str, str]], str]:
     try:
-        reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True)
+        reader = csv.DictReader(csv_stream(raw), strict=True)
         headers = reader.fieldnames or []
         if len(headers) != len(set(headers)) or not set(DATASET_CONTRACT[name]).issubset(headers):
             raise DomainError(
@@ -108,14 +102,41 @@ class OfficialDatasetImporter:
     def __init__(self, session: Session, paths: dict[str, Path]) -> None:
         self.session, self.paths = session, paths
 
-    def import_all(self) -> list[ImportResult]:
+    def _require_fresh_session(self) -> None:
         if self.session.in_transaction():
             raise DomainError(
                 "dataset_transaction_active",
                 "Importer requires a transaction-free session; finish caller work first",
                 409,
             )
-        data = {name: _rows(self.paths[name], name) for name in DATASET_CONTRACT}
+
+    def _read_sources(self) -> dict[str, bytes]:
+        sources = {}
+        for name in DATASET_CONTRACT:
+            path = self.paths.get(name)
+            if path is None or not path.is_file():
+                raise DomainError("dataset_missing", f"Required dataset is missing: {name}", 422)
+            sources[name] = path.read_bytes()
+        return sources
+
+    def import_hackfusion(self) -> tuple[ValidationReport, list[ImportResult]]:
+        """Fixed-batch v1. Blocking findings return zero results before any transaction."""
+        self._require_fresh_session()
+        if self.paths.keys() - DATASET_CONTRACT.keys():
+            raise DomainError("unexpected_dataset", "Unexpected dataset in strict batch", 422)
+        sources = self._read_sources()
+        report = validate_sources(sources, fixed_batch=True)
+        if report.outcome == "blocked":
+            return report, []
+        return report, self._import_sources(sources)
+
+    def import_all(self) -> list[ImportResult]:
+        """Compatibility entry point for the original minimum-header contract."""
+        self._require_fresh_session()
+        return self._import_sources(self._read_sources())
+
+    def _import_sources(self, sources: dict[str, bytes]) -> list[ImportResult]:
+        data = {name: _rows(raw, name) for name, raw in sources.items()}
         departments = {row["department_id"] for row in data["department_directory"][0]}
         categories = {row["category_id"] for row in data["grievance_category_master"][0]}
         for row in data["grievance_category_master"][0]:

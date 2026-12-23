@@ -47,4 +47,5 @@ See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages 
 - [x] Verify Milestone 6 publication and connect the isolated fictional HTTP route to the transactional finalizer.
 - [x] Verify Milestone 13 publication at e0dc6e9.
 - [x] Milestone 12B verified the 20/30/800 import, no-op, policy tightening and rollback. See [dataset setup](docs/DATASET_SETUP.md#milestone-12b-controlled-trial).
-- [ ] Review semantic validation and historical evidence eligibility. Genuine PostgreSQL, model and activation gates remain open.
+- [x] Implement the HackFusion v1 semantic validator and verify strict import using fictional fixtures.
+- [ ] Review historical evidence eligibility, sanitized projections, resolution attestations and revocation. Genuine PostgreSQL, model and activation gates remain open.
