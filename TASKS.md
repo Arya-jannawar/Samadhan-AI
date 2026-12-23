@@ -37,4 +37,6 @@ See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages 
 ## Phase 4 import verification
 
 - [x] Separate original CSV privacy flags from current category policy in identical-import verification. Preserve release epochs and retained evidence on a verified rerun.
-- [ ] Owner review and publication of milestone 8, followed by PostgreSQL privilege and maintenance design.
+- [x] Verify Milestone 8 publication on `samadhan-rebuild` at `342b61c`.
+- [x] Document Milestone 6 writer permissions, maintenance and recovery, and the PostgreSQL acceptance matrix in the [database security design](docs/DATABASE_SECURITY.md).
+- [ ] Owner review and publication of the Milestone 6 design. Function implementation, PostgreSQL enforcement tests and release activation require separate approval.

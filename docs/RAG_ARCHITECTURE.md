@@ -53,3 +53,5 @@ Before production, separate maintenance and runtime database identities, remove 
 ## Internal release transaction (4H.2B)
 
 Candidate preparation and finalization use separate sessions. The fictional finalizer acquires shared locks in the coordinated writer order, repeats staff authorization and privacy checks, and persists the restricted decision before returning supporting IDs. The HTTP path stays disconnected. See the [finalization protocol and 4H.2C test plan](RAG_RETRIEVAL.md#internal-transactional-finalization-4h2b).
+
+The proposed deployment gives generation publication and receipt finalization separate credentials. Candidate preparation can read approved projections; only a locked finalization operation can append a decision. Maintenance must drain outstanding responses and fence the primary before repairs or restore. PostgreSQL enforcement and fault testing remain pending. See the [database privilege and maintenance design](DATABASE_SECURITY.md).

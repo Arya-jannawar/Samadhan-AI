@@ -119,3 +119,7 @@ From baseline `7645da37`, revision `b3c742a8d190` adds write-once vector artifac
 Milestone 7 was published at `19c5010a2d7c73bbdd82dc81e1c3f6e6cafdb390`. Revision `e91a62f347bc` retains coordinated category-policy writes for verification against complete imported source payloads. Authentic dataset validation, PostgreSQL execution, privilege enforcement, and production activation remain pending.
 
 Fictional SQLite validation passed 37 importer tests in 52.89 seconds and 110 release, privacy, authorization, artifact and migration regressions in 107.73 seconds. The full suite passed 365 tests in 309.78 seconds, with one Windows symlink-creation skip and the existing Starlette TestClient warning. This adds 13 passing cases to the accepted baseline. Ruff and whitespace checks passed.
+
+## Phase 4 milestone 6 — database privilege and maintenance design
+
+Milestone 8 was verified on the published branch at `342b61c27510c8f9c901a35ddaf11c7cf38a8abd`. The [database security design](DATABASE_SECURITY.md) is ready for owner review. It covers writer permissions, isolated credentials, audit and receipt retention, and fenced maintenance and recovery. No SQL grants, functions, migrations or application changes were applied. The prior regression baseline remains 365 passed and one skipped; this documentation-only milestone did not rerun pytest. The migration head remains `e91a62f347bc`. PostgreSQL enforcement and concurrency tests are planned. Production release stays disabled.
