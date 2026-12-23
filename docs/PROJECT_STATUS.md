@@ -68,4 +68,14 @@ Fictional multilingual end-to-end and registration tests reported 14 passed. An 
 
 The previous implementation retained changed locality and taluka answers as active, allowing stale preview information and suppression of questions after a field was cleared. Revision `d19b4c82e713` preserves superseded answer history while current queries use only active rows. Draft edits, supersession, version increments and mandatory audit share a transaction. The defect was reproduced with two failing tests before correction. Focused security/importer validation passed 159 tests; final reconciliation, migration and expired-preview checks passed 13; two consecutive complete runs each passed 221 tests with one existing TestClient deprecation warning. Isolated SQLite upgrade, schema checks, disposable downgrade and re-upgrade passed. Downgrade refuses to discard supersession semantics. PostgreSQL and authentic dataset validation remain pending.
 
-Before Phase 4 historical RAG, obtain owner approval and independent review, validate the authentic dataset guide and imports, verify PostgreSQL behavior, and design access controls, privacy filtering and the provider/external-processing boundary. Do not treat this foundation as production-ready or as semantic classification or LLM extraction.
+## Qualified Phase 3 acceptance
+
+The owner accepted Phase 3 for continued development at `868fe84f8a32d3c242ec80aeb79e006f30ee98ac` on `samadhan-rebuild`, with Alembic revision `d19b4c82e713`. Independent review verified the remote HEAD, combined commit inventory and relevant clarification, registration and migration source. The reported engineering baseline was two consecutive full runs of 221 passing tests. The independent review did not run the suite locally.
+
+Production deployment remains outside this acceptance. PostgreSQL runtime verification, authentic dataset validation, genuine LLM integration and production security hardening remain pending.
+
+## Phase 4A shared foundation
+
+The shared contracts and fictional adapter define the boundary between data preparation and retrieval. See [RAG architecture](RAG_ARCHITECTURE.md), [shared contracts](RAG_CONTRACTS.md), [team workflow](TEAM_WORKFLOW.md) and [Phase 4 acceptance](PHASE4_TASKS.md). Parallel implementation starts after owner review, manual commit and publication of the shared baseline to both developers. Real grievance-data external processing remains disabled.
+
+Phase 4A engineering validation passed the 221 existing tests and four new contract tests in separate runs. Both runs reported the existing Starlette TestClient deprecation warning.

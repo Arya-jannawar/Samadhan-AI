@@ -1,5 +1,7 @@
 # Phase 3 implementation
 
+Phase 3 is accepted for continued development at `868fe84f8a32d3c242ec80aeb79e006f30ee98ac`. See [project status](docs/PROJECT_STATUS.md#qualified-phase-3-acceptance) and the [Phase 4 acceptance checklist](docs/PHASE4_TASKS.md).
+
 - [x] 3B — Authenticated draft intake and owner-scoped mutations. Focused and security regressions: 84 passed (one TestClient warning).
 - [x] 3C — Conservative validated local extraction without external processing; 63 focused and regression tests passed (one TestClient warning).
 - [x] 3D — Conservative candidate classification and fail-closed safety. Classification/privacy regressions: 92 passed; owner isolation/authorization: 16 passed (one TestClient warning each).
