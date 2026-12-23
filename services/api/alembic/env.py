@@ -2,7 +2,6 @@ import app.models  # noqa: F401
 from alembic import context
 from app.core.config import settings
 from app.db.base import Base
-from app.db.session import create_db_engine
 
 target_metadata = Base.metadata
 
@@ -13,6 +12,8 @@ if context.is_offline_mode():
     with context.begin_transaction():
         context.run_migrations()
 else:
+    from app.db.session import create_db_engine
+
     engine = create_db_engine(settings.database_url)
     with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)

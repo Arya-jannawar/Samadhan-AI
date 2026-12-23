@@ -27,3 +27,9 @@ See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages 
 
 - [x] Implement SQLite immutable vector generations, standard-library and NumPy exact scoring, and a seeded storage benchmark.
 - [ ] Review the SQLite implementation and measurements before owner-managed publication. Real E5 inference, authentic data and the PostgreSQL release protocol remain pending.
+
+## Phase 4H
+
+- [x] Add disabled release-domain and receipt foundations, strict candidate validation and action-specific RAG outcome auditing.
+- [ ] Coordinate writers, implement PostgreSQL finalization and exercise both commit orderings with independent transactions. See [release architecture](docs/RAG_ARCHITECTURE.md#release-boundary-4h1).
+- [ ] Obtain owner approval before runtime activation.

@@ -9,21 +9,21 @@ from sqlalchemy.orm import Session
 from app.core.logging import request_correlation_id
 from app.models import AuditEvent
 
-ACTION_CODES = {
-    "authorization.check",
-    "privacy.provider_access",
-    "protected.mutation",
-    "protected.replay",
-}
-REASON_CODES = {
-    "permission_granted",
-    "permission_denied",
-    "policy_permitted",
-    "policy_denied",
-    "payload_disallowed",
-    "mutation_completed",
-    "request_replayed",
-}
+RAG_OUTCOMES = frozenset(
+    {
+        ("advisory", "verified_resolution_evidence"),
+        ("insufficient_evidence", "projection_unapproved"),
+        ("insufficient_evidence", "no_eligible_history"),
+        ("insufficient_evidence", "resolution_unverified"),
+        ("unavailable", "domain_not_ready"),
+        ("unavailable", "generation_incompatible"),
+        ("unavailable", "authority_unavailable"),
+        ("unavailable", "adapter_unavailable"),
+        ("unavailable", "consistency_retry_exhausted"),
+        ("denied", "resource_unavailable"),
+    }
+)
+
 TARGET_TYPES = {"category", "grievance", "grievance_draft", "system"}
 
 
@@ -72,14 +72,16 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
         raise ValueError("Invalid audit actor")
     if item.model_id is not None or item.confidence is not None:
         raise ValueError("AI audit metadata requires a future trusted AI integration")
-    if (
-        item.action not in ACTION_CODES
-        or item.target_type not in TARGET_TYPES
-        or item.outcome not in {"allowed", "denied", "succeeded"}
-        or item.reason_code not in REASON_CODES
+    if item.target_type not in TARGET_TYPES:
+        raise ValueError("Invalid audit target type")
+    if item.action == "rag.recommendation" and (
+        item.actor_type != "HUMAN"
+        or item.target_type != "grievance"
+        or (item.target_id == "unresolved") != (item.outcome == "denied")
     ):
-        raise ValueError("Invalid audit classification")
+        raise ValueError("Invalid recommendation audit")
     valid = {
+        "rag.recommendation": RAG_OUTCOMES,
         "authorization.check": {("allowed", "permission_granted"), ("denied", "permission_denied")},
         "privacy.provider_access": {
             ("allowed", "policy_permitted"),
@@ -90,14 +92,14 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
         "protected.mutation": {("succeeded", "mutation_completed")},
         "protected.replay": {("succeeded", "request_replayed")},
     }
-    if (item.outcome, item.reason_code) not in valid[item.action]:
+    if (item.outcome, item.reason_code) not in valid.get(item.action, ()):
         raise ValueError("Inconsistent audit outcome")
     if item.target_id != "unresolved" and not _uuid(item.target_id):
         raise ValueError("Invalid audit target")
     correlation = (
         item.correlation_id if item.correlation_id is not None else request_correlation_id.get()
     )
-    if correlation is not None and not _uuid(correlation):
+    if (item.action == "rag.recommendation" or correlation is not None) and not _uuid(correlation):
         raise ValueError("Invalid correlation identifier")
     event = AuditEvent(
         actor_type=item.actor_type,

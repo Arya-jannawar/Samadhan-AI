@@ -74,3 +74,16 @@ All draft and grievance requests authenticate and check current permissions and 
 New registrations remain in human review with no automatic routing or closure. Snapshot and current policy must both be considered by future external processing; a later restriction wins. Review and officer endpoints, audit database immutability, token revocation, rate limits, PostgreSQL concurrency verification and production security controls remain outstanding. SQLite's write serialization and test results do not establish PostgreSQL isolation guarantees.
 
 Draft editing and clarification supersession share the protected mutation transaction and mandatory audit. Superseded confidential answers are retained in the database and must receive the same access controls, retention policy and protection as active answers; they are not returned in the current preview. A draft version change invalidates older previews for new registration. Expired signed previews remain usable only for a previously completed, currently authorized idempotent retry. No real grievance data is sent to external providers.
+
+## Historical recommendation audit
+
+Action `rag.recommendation` requires a human actor UUID, correlation UUID and grievance target. Denials use `unresolved`. Enforce the following pairs only.
+
+| Outcome | Allowed reasons |
+| --- | --- |
+| advisory | verified_resolution_evidence |
+| insufficient_evidence | projection_unapproved, no_eligible_history, resolution_unverified |
+| unavailable | domain_not_ready, generation_incompatible, authority_unavailable, adapter_unavailable, consistency_retry_exhausted |
+| denied | resource_unavailable |
+
+Retain opaque IDs, versions, digests and ordering in access-restricted receipts only. Exclude raw text, emails, provider errors, paths, scores, secrets and embeddings. Ordinary diagnostics must never serialize the candidate, receipt or validation inputs. Preserve prior audit events. Disable direct untrusted writes to authority and receipt tables; this milestone supplies neither tamper-proof storage nor a production release protocol.

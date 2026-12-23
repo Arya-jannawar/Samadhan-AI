@@ -8,7 +8,7 @@ from app.core.email import normalize_email
 from app.core.errors import DomainError
 from app.core.logging import request_correlation_id
 from app.core.passwords import hash_password, verify_password
-from app.models import Role, User, UserRole
+from app.models import ActorAuthorizationVersion, Role, User, UserRole
 from app.schemas.auth import RegisterRequest
 
 logger = logging.getLogger("app.auth")
@@ -35,6 +35,7 @@ def register_user(session: Session, request: RegisterRequest) -> User:
             )
             session.add(user)
             session.flush()
+            session.add(ActorAuthorizationVersion(actor_id=user.id, version=1))
             session.add(UserRole(user_id=user.id, role_id=citizen.id, scope_type="global"))
             session.flush()
     except IntegrityError:

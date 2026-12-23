@@ -6,6 +6,12 @@
 | 4B preprocessing | Trusted manifest, complete SQL roster, field projection, digest and current privacy checks exercised with fictional records. | Validate original guide, authentic import and reviewed projection/revocation lifecycle. |
 | 4C embeddings | E5 query and passage boundaries and failure validation tested with fictional encoders. | Approve dependency lock and genuine model artifacts, verify real CPU output and resource use offline. |
 | 4D vector index | Real SQLite generations exercised with fictional vectors and exact scoring. The optional Chroma API calls use a mock. | Review SQLite measurements, filesystem durability and deployment ACLs. Validate real Chroma separately if selected. |
-| 4E-4G retrieval and recommendations | Sealed generation and digest checked before advisory release. SQL scope and privacy rechecked. Fixture API tests exercise audit append and commit failures. | Approve query projection authority, audit taxonomy, concurrency strategy, PostgreSQL validation, evaluation and route activation. |
+| 4E-4G retrieval and recommendations | Sealed generation and digest checked before advisory release. SQL scope and privacy rechecked. Fixture API tests exercise audit append and commit failures. | Approve query projection authority, coordinated writer implementation, PostgreSQL validation, evaluation and route activation. |
 
 Arya owns all rows. Activate only after owner review of the [data pipeline](RAG_DATA_PIPELINE.md) and [retrieval acceptance](RAG_RETRIEVAL.md). Fixture tests establish behavior without measuring authentic retrieval quality.
+
+## Release consistency acceptance
+
+- 4H.1 provides the audit taxonomy, internal candidate, disabled schema, transaction-scoped receipt validation and SQLite migration/failure tests.
+- 4H.2 must coordinate all writers, implement locking and unique-decision reconciliation, and test revocation, reassignment, policy changes, attestation/projection changes, generation replacement, deadlocks, timeouts and commit failure on real PostgreSQL.
+- Genuine E5 behavior, outbound-denied security validation and production approval are separate gates. Keep the router unmounted.

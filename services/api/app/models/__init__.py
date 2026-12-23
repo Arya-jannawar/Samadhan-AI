@@ -9,8 +9,26 @@ from app.models.core import (
 )
 from app.models.grievance import GrievanceDraft, GrievanceStatusEvent
 from app.models.identity import Permission, Role, RolePermission, User, UserRole
+from app.models.rag_release import (
+    ActorAuthorizationVersion,
+    HistoricalApprovalRevision,
+    QueryProjectionRevision,
+    ReceiptEvidence,
+    ReleaseDomain,
+    ReleaseGeneration,
+    ReleaseReceipt,
+    ResolutionAttestation,
+)
 
 __all__ = [
+    "ActorAuthorizationVersion",
+    "HistoricalApprovalRevision",
+    "QueryProjectionRevision",
+    "ReceiptEvidence",
+    "ReleaseDomain",
+    "ReleaseGeneration",
+    "ReleaseReceipt",
+    "ResolutionAttestation",
     "AuditEvent",
     "Category",
     "ClarificationAnswer",

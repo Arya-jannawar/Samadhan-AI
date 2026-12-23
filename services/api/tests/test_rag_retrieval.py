@@ -342,7 +342,16 @@ def test_route_scope_cache_audit_and_audit_failure(auth_context, monkeypatch):
     assert response.headers["cache-control"] == "no-store"
     with Session(engine) as db:
         events = list(db.scalars(select(AuditEvent).order_by(AuditEvent.created_at)))
-        assert [(event.outcome, event.target_id) for event in events] == [
+        assert [
+            (event.outcome, event.reason_code)
+            for event in events
+            if event.action == "rag.recommendation"
+        ] == [("denied", "resource_unavailable"), ("unavailable", "domain_not_ready")]
+        assert [
+            (event.outcome, event.target_id)
+            for event in events
+            if event.action == "authorization.check"
+        ] == [
             ("denied", "unresolved"),
             ("allowed", data.grievance.id),
         ]
@@ -386,6 +395,17 @@ def test_route_scope_cache_audit_and_audit_failure(auth_context, monkeypatch):
         audit_count = db.scalar(select(func.count()).select_from(AuditEvent))
         version = db.get(Grievance, data.grievance.id).version
 
+    def fail_flush(*_):
+        raise RuntimeError("Private flush failure")
+
+    event.listen(Session, "before_flush", fail_flush)
+    try:
+        response = client.post(path, json={}, headers=allowed)
+    finally:
+        event.remove(Session, "before_flush", fail_flush)
+    assert response.status_code == 500 and "supporting_ids" not in response.json()
+    assert "Private flush failure" not in response.text
+
     def fail_commit(_session):
         raise RuntimeError("Private audit commit error")
 
@@ -398,5 +418,17 @@ def test_route_scope_cache_audit_and_audit_failure(auth_context, monkeypatch):
     assert "supporting_ids" not in response.json()
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(AuditEvent)) == audit_count
+        grievance = db.get(Grievance, data.grievance.id)
+        assert (grievance.status, grievance.version) == ("routed", version)
+
+    # A post-commit acknowledgement failure must not release or repeat the result.
+    event.listen(Session, "after_commit", fail_commit)
+    try:
+        response = client.post(path, json={}, headers=allowed)
+    finally:
+        event.remove(Session, "after_commit", fail_commit)
+    assert response.status_code == 500 and "supporting_ids" not in response.json()
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(AuditEvent)) == audit_count + 2
         grievance = db.get(Grievance, data.grievance.id)
         assert (grievance.status, grievance.version) == ("routed", version)
