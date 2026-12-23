@@ -87,3 +87,7 @@ Action `rag.recommendation` requires a human actor UUID, correlation UUID and gr
 | denied | resource_unavailable |
 
 Retain opaque IDs, versions, digests and ordering in access-restricted receipts only. Exclude raw text, emails, provider errors, paths, scores, secrets and embeddings. Ordinary diagnostics must never serialize the candidate, receipt or validation inputs. Preserve prior audit events. Disable direct untrusted writes to authority and receipt tables; this milestone supplies neither tamper-proof storage nor a production release protocol.
+
+## Coordinated release maintenance
+
+The writer services are trusted internal operations. Calling them requires separate administrative authorization. Restrict direct database and artifact writes, including migration and restore credentials. For unsupported writers, drain and disable release before maintenance, then reconcile retained decisions, revisions and active generations. Keep both release domains disabled and the router unmounted. See the [writer and privilege inventory](RAG_ARCHITECTURE.md#coordinated-release-writers-4h2a).

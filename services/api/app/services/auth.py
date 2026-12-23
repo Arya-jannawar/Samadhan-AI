@@ -10,6 +10,7 @@ from app.core.logging import request_correlation_id
 from app.core.passwords import hash_password, verify_password
 from app.models import ActorAuthorizationVersion, Role, User, UserRole
 from app.schemas.auth import RegisterRequest
+from app.services.release_locks import lock_domains
 
 logger = logging.getLogger("app.auth")
 
@@ -25,6 +26,7 @@ def register_user(session: Session, request: RegisterRequest) -> User:
     password_hash = hash_password(request.password)
     try:
         with session.begin():
+            lock_domains(session, shared=True)
             citizen = session.scalar(
                 select(Role).where(Role.code == "citizen", Role.scope_type == "global")
             )

@@ -27,6 +27,7 @@ from app.services.grievance_lifecycle import validate_transition
 from app.services.grievance_resource import load_owned_grievance
 from app.services.preview_token import issue_preview, validate_preview
 from app.services.protected_mutation import ProtectedNoop, execute_protected_mutation
+from app.services.release_locks import actor_version, advance_domains, lock_domains, lock_rows
 
 
 def preview(session: Session, actor_id: str, draft_id: str, config: Settings) -> PreviewView:
@@ -70,12 +71,16 @@ def confirm(
     session: Session, actor_id: str, draft_id: str, version: int, token: str, config: Settings
 ) -> GrievanceView:
     preview_expired = validate_preview(token, actor_id, draft_id, version, config)
+    domains = []
 
     def load(db):
-        draft = db.get(GrievanceDraft, draft_id)
-        if draft is None:
+        nonlocal domains
+        domains = lock_domains(db)
+        actor_version(db, actor_id, shared=True)
+        drafts = lock_rows(db, GrievanceDraft, GrievanceDraft.id == draft_id)
+        if not drafts:
             raise inaccessible()
-        return draft
+        return drafts[0]
 
     def check(db, draft):
         require_read(db, actor_id, draft.owner_id)
@@ -101,9 +106,10 @@ def confirm(
         # authoritative classification may be snapshotted; no routing is inferred.
         category = None
         if draft.classification_state == "classified" and draft.proposed_category_id:
-            category = db.scalar(
-                select(Category).where(Category.id == draft.proposed_category_id).with_for_update()
+            categories = lock_rows(
+                db, Category, Category.id == draft.proposed_category_id, shared=True
             )
+            category = categories[0] if categories else None
         updated = db.execute(
             update(GrievanceDraft)
             .where(
@@ -167,6 +173,7 @@ def confirm(
             )
         )
         db.flush()
+        advance_domains(db, domains)
         return GrievanceView.model_validate(grievance)
 
     def attempt():

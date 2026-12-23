@@ -92,10 +92,13 @@ def counts(session):
 
 
 def test_success_idempotent_and_sources_preserved(fictional):
+    from app.models import ReleaseDomain
+
     session, paths, data, _ = fictional
     hashes = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in paths.items()}
     result = importer.OfficialDatasetImporter(session, paths).import_all()
     assert all(item.imported and item.record_count == 2 for item in result)
+    assert list(session.scalars(select(ReleaseDomain.epoch))) == [2, 2]
     assert counts(session) == (2, 2, 2, 3, 0)
     history = session.scalar(
         select(HistoricalGrievance).where(HistoricalGrievance.external_id == "H1")
@@ -107,6 +110,7 @@ def test_success_idempotent_and_sources_preserved(fictional):
     assert not any(
         item.imported for item in importer.OfficialDatasetImporter(session, paths).import_all()
     )
+    assert list(session.scalars(select(ReleaseDomain.epoch))) == [2, 2]
     assert counts(session) == (2, 2, 2, 3, 0)
     assert {
         name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in paths.items()

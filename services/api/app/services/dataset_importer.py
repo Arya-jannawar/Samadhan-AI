@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import DomainError
 from app.models import Category, Department, HistoricalGrievance, ImportRun
+from app.services.release_locks import advance_domains, lock_domains
 
 DATASET_CONTRACT = {
     "department_directory": ("department_id", "department_name"),
@@ -131,6 +132,7 @@ class OfficialDatasetImporter:
                     422,
                 )
         with self.session.begin():
+            domains = lock_domains(self.session)
             existing = list(self.session.scalars(select(ImportRun)))
             if existing:
                 checksums = {(run.dataset_name, run.checksum) for run in existing}
@@ -202,6 +204,7 @@ class OfficialDatasetImporter:
                     )
                 )
             self.session.flush()
+            advance_domains(self.session, domains)
         return [ImportResult(name, True, len(rows)) for name, (rows, _) in data.items()]
 
     def _verify_existing(self, data: dict) -> None:

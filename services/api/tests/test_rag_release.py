@@ -333,3 +333,31 @@ def test_mismatched_candidate_never_appends_decision(authority):
         append_receipt(db, decision_id=c.decision_id, audit=advisory, candidate=c, searched=hits)
     assert db.scalar(select(func.count()).select_from(AuditEvent)) == before
     assert db.get(ReleaseReceipt, str(c.decision_id)) is None
+
+
+def test_withdrawal_preserves_retained_receipt(authority):
+    from app.rag.release_authority import revoke_revision
+
+    db, candidate, searched = authority
+    audit = audit_input(
+        candidate.actor_id, candidate.grievance_id, "advisory", "verified_resolution_evidence"
+    )
+    append_receipt(
+        db, decision_id=candidate.decision_id, audit=audit, candidate=candidate, searched=searched
+    )
+    db.commit()
+    selected = candidate.evidence[0]
+    with db.begin():
+        revoke_revision(
+            db,
+            "fictional_fixture",
+            candidate.domain_epoch,
+            HistoricalApprovalRevision,
+            selected.document_revision,
+        )
+    with db.begin():
+        child = db.get(ReceiptEvidence, (str(candidate.decision_id), 1))
+        assert child.document_revision == str(selected.document_revision)
+        assert child.attestation_revision == str(selected.attestation_revision)
+        assert child.digest == selected.sanitized_digest
+        assert db.get(ResolutionAttestation, child.attestation_revision).status == "revoked"
