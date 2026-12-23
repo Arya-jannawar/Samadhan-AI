@@ -1,4 +1,4 @@
-"""Internal fictional release workflow. No router or production backend calls this service."""
+"""Transactional release for the isolated fictional workflow."""
 
 from dataclasses import dataclass
 from uuid import UUID
@@ -34,7 +34,7 @@ from app.rag.preparation import (
 from app.rag.recommendations import verified_recommendation
 from app.rag.release import ReceiptMismatch, ReleaseCandidate, append_receipt
 from app.rag.safety import staff_scope
-from app.services.audit import AuditInput
+from app.services.audit import AuditInput, append_audit
 from app.services.release_locks import lock_domains, lock_rows
 
 MAX_ATTEMPTS = 2
@@ -84,10 +84,10 @@ def _locked_outcome(db, request, prepared):
         return DENIED
     if prepared == DENIED:
         return DENIED
-    if not versions:
-        return UNAVAILABLE
     if domain.status != "enabled":
         return Withheld("unavailable", "domain_not_ready")
+    if not versions:
+        return UNAVAILABLE
     if isinstance(prepared, Withheld):
         return prepared
     c = prepared.candidate
@@ -246,12 +246,14 @@ def _known_abort(exc):
 
 def finalize(
     sessions: sessionmaker[Session],
-    backend: IntegratedRecommendations,
+    backend: IntegratedRecommendations | None,
     request: Decision,
     top_k: int,
+    *,
+    require_authorization_audit: bool = False,
 ) -> RecommendationResult:
     """Caller supplies a fresh-session primary factory and a single decision/correlation identity."""
-    if backend.spec.dataset != "fictional_fixture" or any(
+    if any(
         type(v) is not UUID
         for v in (request.id, request.actor, request.grievance, request.correlation)
     ):
@@ -259,8 +261,11 @@ def finalize(
     for attempt in range(MAX_ATTEMPTS + 1):
         pending = None
         body_error = None
+        recording = False
         try:
-            if attempt == MAX_ATTEMPTS:
+            if backend is None or backend.spec.dataset != "fictional_fixture":
+                prepared = Withheld("unavailable", "domain_not_ready")
+            elif attempt == MAX_ATTEMPTS:
                 prepared = STALE  # Final evidence-free audit only.
             else:
                 with sessions() as reader:
@@ -278,6 +283,24 @@ def finalize(
                 try:
                     outcome = _locked_outcome(db, request, prepared)
                     response = _result(outcome)
+                    recording = True
+                    if require_authorization_audit:
+                        allowed = outcome != DENIED
+                        append_audit(
+                            db,
+                            AuditInput(
+                                actor_type="HUMAN",
+                                actor_id=str(request.actor),
+                                action="authorization.check",
+                                target_type="grievance",
+                                target_id=str(request.grievance) if allowed else "unresolved",
+                                outcome="allowed" if allowed else "denied",
+                                reason_code="permission_granted"
+                                if allowed
+                                else "permission_denied",
+                                correlation_id=str(request.correlation),
+                            ),
+                        )
                     pending = _record(db, request, outcome)
                 except Exception as exc:
                     body_error = exc
@@ -290,6 +313,8 @@ def finalize(
                     reconcile_decision(sessions, request.id, *pending)
                 except Exception:
                     pass  # Primary unreachable; status remains unknown, no replay.
+                if require_authorization_audit:
+                    raise RuntimeError("Decision commitment unavailable") from None
                 return _result(UNAVAILABLE)
             # If unwinding replaced a body exception, rollback was not confirmed.
             if body_error is not None and body_error is not exc:
@@ -303,6 +328,8 @@ def finalize(
             }
             if isinstance(exc, StaleCandidate) or revision_changed or _known_abort(exc):
                 continue
+            if recording and require_authorization_audit:
+                raise RuntimeError("Decision recording unavailable") from None
             return _result(UNAVAILABLE)
         if outcome == DENIED:
             raise DomainError("resource_unavailable", "Resource unavailable", 404)

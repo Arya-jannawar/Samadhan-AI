@@ -59,3 +59,17 @@ Confirmation is idempotent for the same authenticated owner and previewed versio
 Editing a locality or taluka supersedes its active clarification answer if the value changes or the field is explicitly cleared. Changing complaint text supersedes the onset answer. Superseded answers remain stored as history, but are excluded from current questions and preview. Unrelated answers, including explicit unknowns, remain active. Clearing a field also clears a prior unknown for that field and permits its question to be asked again. Every successful edit increments the version, so a preview token issued before the edit cannot confirm the revised draft.
 
 A fictional abbreviated registration response is `{"id":"00000000-0000-4000-8000-000000000001","reference":"SAM-FICTIONAL","status":"awaiting_human_review","complaint_text":"Fictional water issue","language":"en","human_review_required":true,"version":1}`. Actual responses also include the documented optional location and timestamp fields; the placeholder reference is illustrative, not a generated value.
+
+## Historical recommendations (fictional integration app only)
+
+`POST /api/v1/grievances/{grievance_id}/recommendations` takes a UUID, bearer token and JSON object such as `{"top_k": 2}`. An empty object requests five records. The sole field accepts integers from 1 through 50. The server selects the actor, persisted scope, approved projection, model, dataset, generation, decision UUID and correlation UUID. The production app does not register this route.
+
+| HTTP | Response |
+| --- | --- |
+| 200 | Advisory with ordered opaque historical IDs, allowlisted suggestion/summary, deterministic provenance, limitations and mandatory human review; or insufficient evidence with empty supporting IDs. |
+| 401 / 422 | Missing, invalid or inactive identity / invalid UUID or request. Validation responses omit submitted values. |
+| 404 | Uniform resource denial for missing, inaccessible, unconfirmed, restricted or review-required grievances. |
+| 503 | Safe unavailable result, including disabled domain, incompatible or corrupt generation, adapter failure or exhausted consistency retries. |
+| 500 | Generic error on failed audit/receipt persistence or uncertain commit acknowledgement. No evidence is delivered. |
+
+Responses use `Cache-Control: no-store`, `Pragma: no-cache` and the server-generated `X-Correlation-ID`. No score, text, citizen identifier, decision UUID or private receipt metadata is returned. A new HTTP request is a new decision.

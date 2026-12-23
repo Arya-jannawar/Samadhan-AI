@@ -123,3 +123,9 @@ Fictional SQLite validation passed 37 importer tests in 52.89 seconds and 110 re
 ## Phase 4 milestone 6 — database privilege and maintenance design
 
 Milestone 8 was verified on the published branch at `342b61c27510c8f9c901a35ddaf11c7cf38a8abd`. The [database security design](DATABASE_SECURITY.md) is ready for owner review. It covers writer permissions, isolated credentials, audit and receipt retention, and fenced maintenance and recovery. No SQL grants, functions, migrations or application changes were applied. The prior regression baseline remains 365 passed and one skipped; this documentation-only milestone did not rerun pytest. The migration head remains `e91a62f347bc`. PostgreSQL enforcement and concurrency tests are planned. Production release stays disabled.
+
+## Phase 4 milestone 13 — dependency-independent integration
+
+Published Milestone 6 baseline `1ea7aa61b355b87f7cd80a157599d1403a575147`. The isolated test API uses the revisioned preparation and receipt finalizer. Production configuration supplies no recommendation backend and the application does not include the router. Schema head remains `e91a62f347bc`.
+
+Validation on the isolated fictional app passed 17 HTTP tests in 23.54 seconds. Security, import, artifact, finalization and migration regressions passed 203 tests in 231.68 seconds. The full suite passed 381 tests in 356.23 seconds, with one Windows symlink-creation skip and one existing Starlette TestClient deprecation warning. The earlier HTTP regression moved into the dedicated suite; net increase over the accepted baseline is 16 passing tests. Ruff and whitespace checks passed.

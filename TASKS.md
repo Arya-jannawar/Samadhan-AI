@@ -40,3 +40,8 @@ See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages 
 - [x] Verify Milestone 8 publication on `samadhan-rebuild` at `342b61c`.
 - [x] Document Milestone 6 writer permissions, maintenance and recovery, and the PostgreSQL acceptance matrix in the [database security design](docs/DATABASE_SECURITY.md).
 - [ ] Owner review and publication of the Milestone 6 design. Function implementation, PostgreSQL enforcement tests and release activation require separate approval.
+
+## Phase 4 recommendation integration
+
+- [x] Verify Milestone 6 publication and connect the isolated fictional HTTP route to the transactional finalizer.
+- [ ] Owner review and publication of Milestone 13. Genuine PostgreSQL, model, data and activation gates remain open.

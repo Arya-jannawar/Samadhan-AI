@@ -128,9 +128,10 @@ def prepare(
         raise StaleCandidate
     if type(top_k) is not int or not 1 <= top_k <= MAX_TOP_K:
         return Withheld("unavailable", "adapter_unavailable")
+
     # The projection validator hashes exactly this normalized string. E5 adds its query prefix.
-    try:
-        query = VectorQuery(
+    def approved_query() -> VectorQuery:
+        return VectorQuery(
             embedding=validate_vector(
                 backend.embedder.embed_query(p.sanitized_text), spec.model.dimensions
             ),
@@ -139,8 +140,10 @@ def prepare(
             ),
             top_k=top_k,
         )
+
+    try:
         raw_search = backend.store.search_published(
-            spec, query, trusted_sha256=seal.artifact_sha256
+            spec, approved_query, trusted_sha256=seal.artifact_sha256
         )
         searched = GenerationSearch.model_validate(raw_search.model_dump())
         if (

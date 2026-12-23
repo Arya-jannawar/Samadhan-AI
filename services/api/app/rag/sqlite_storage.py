@@ -164,8 +164,8 @@ class SQLiteGenerationStorage:
             os.fsync(output.fileno())
         return digest
 
-    def search_image(
-        self, path: Path, generation: Generation, query: VectorQuery
+    def search_database(
+        self, db: sqlite3.Connection, generation: Generation, query: VectorQuery
     ) -> tuple[SealedHit, ...]:
         spec = generation.spec
         query = VectorQuery.model_validate(query.model_dump(warnings=False))
@@ -176,29 +176,28 @@ class SQLiteGenerationStorage:
             sql += " AND category=?"
             params.append(str(query.filters.category_id))
         heap = []
-        with verified_database(path, generation) as db:
-            cursor = db.execute(sql, params)
-            while batch := cursor.fetchmany(BATCH):
-                scores = _scores([r[5] for r in batch], unit, self._scorer)
-                for row, score in zip(batch, scores, strict=True):
-                    identifier = _uuid(row[0])
-                    hit = SealedHit(
-                        historical_id=identifier,
-                        metadata=ApprovedMetadata(
-                            department_id=_uuid(row[1]), category_id=_uuid(row[2])
-                        ),
-                        provenance=SourceProvenance(
-                            dataset=spec.dataset,
-                            dataset_version=spec.dataset_version,
-                            policy_version=spec.policy_version,
-                            document_revision=_uuid(row[3]),
-                        ),
-                        sanitized_digest=row[4],
-                        similarity=score,
-                    )
-                    entry = (score, -identifier.int, hit)
-                    if len(heap) < query.top_k:
-                        heapq.heappush(heap, entry)
-                    elif entry[:2] > heap[0][:2]:
-                        heapq.heapreplace(heap, entry)
+        cursor = db.execute(sql, params)
+        while batch := cursor.fetchmany(BATCH):
+            scores = _scores([r[5] for r in batch], unit, self._scorer)
+            for row, score in zip(batch, scores, strict=True):
+                identifier = _uuid(row[0])
+                hit = SealedHit(
+                    historical_id=identifier,
+                    metadata=ApprovedMetadata(
+                        department_id=_uuid(row[1]), category_id=_uuid(row[2])
+                    ),
+                    provenance=SourceProvenance(
+                        dataset=spec.dataset,
+                        dataset_version=spec.dataset_version,
+                        policy_version=spec.policy_version,
+                        document_revision=_uuid(row[3]),
+                    ),
+                    sanitized_digest=row[4],
+                    similarity=score,
+                )
+                entry = (score, -identifier.int, hit)
+                if len(heap) < query.top_k:
+                    heapq.heappush(heap, entry)
+                elif entry[:2] > heap[0][:2]:
+                    heapq.heapreplace(heap, entry)
         return tuple(entry[2] for entry in sorted(heap, reverse=True))

@@ -8,7 +8,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.errors import DomainError
-from app.models import HistoricalGrievance
+from app.models import GrievanceDraft, HistoricalGrievance
 from app.rag.contracts import ApprovedMetadata, RetrievedEvidence, SourceProvenance, VectorHit
 from app.services.authorization import authorize
 from app.services.grievance_resource import load_authorizable_grievance
@@ -38,6 +38,9 @@ def staff_scope(session: Session, actor_id: str, grievance_id: UUID) -> StaffSco
     denied = DomainError("resource_unavailable", "Resource unavailable", 404)
     grievance = load_authorizable_grievance(session, str(grievance_id))
     if grievance is None:
+        raise denied
+    draft = session.get(GrievanceDraft, grievance.source_draft_id)
+    if draft is None or draft.confirmed_by_id != grievance.owner_id or draft.confirmed_at is None:
         raise denied
     try:
         scope = StaffScope(

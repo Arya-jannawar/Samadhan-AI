@@ -26,7 +26,7 @@ SQLite is the preferred local vector backend. The sealed indexer supplies comple
 
 ## Release boundary (4H.1)
 
-Search and recommendation generation remain internal. A release candidate captures the decision UUID, actor and grievance versions, domain epoch, projection revision/digest, actual generation UUID and ordered attested rows. The receipt service validates those values in a caller-owned transaction. It returns no business result and takes no PostgreSQL locks. Official requests to the unmounted recommendation handler remain unavailable until the finalizer exists. SQLite's immutable generation protects vector storage only.
+Search and recommendation generation remain internal. A release candidate captures the decision UUID, actor and grievance versions, domain epoch, projection revision/digest, actual generation UUID and ordered attested rows. The receipt service validates those values in a caller-owned transaction. It returns no business result and takes no PostgreSQL locks. Official HTTP release remains disabled pending deployment validation. SQLite's immutable generation protects vector storage only.
 
 ### Coordinated release writers (4H.2A)
 
@@ -48,10 +48,14 @@ Acquire all affected release domain rows first, ordered by immutable primary key
 
 Before production, separate maintenance and runtime database identities, remove unrestricted table DML from untrusted clients and restrict manifest, artifact and backup writes to reviewed principals. For unsupported changes: disable release at every entry point, drain in-flight decisions and writers, perform approved maintenance, verify retained provenance and rebuild or invalidate all affected versions and generations before any separately approved restart. Application checks alone cannot enforce this procedure.
 
-4H.2B still needs projection-to-search binding, authoritative finalization with fresh authorization, SQL locks and transactional audit/receipt, independent reconciliation of ambiguous commits, and evidence suppression on failure. Exercise both transaction orderings of every writer versus finalization on independent PostgreSQL connections, including lock timeout, deadlock, rollback, absent children and concurrent cross-domain changes. Domain enablement, router mounting and production evidence release remain prohibited.
+4H.2B implements projection-to-search binding, authorization rechecks and transactional audit/receipt finalization in the fictional workflow. PostgreSQL lock behavior and ambiguous commit recovery still require genuine runtime validation. Exercise both transaction orderings of every writer versus finalization on independent PostgreSQL connections, including lock timeout, deadlock, rollback, absent children and concurrent cross-domain changes. Domain enablement, router mounting and production evidence release remain prohibited.
 
 ## Internal release transaction (4H.2B)
 
 Candidate preparation and finalization use separate sessions. The fictional finalizer acquires shared locks in the coordinated writer order, repeats staff authorization and privacy checks, and persists the restricted decision before returning supporting IDs. The HTTP path stays disconnected. See the [finalization protocol and 4H.2C test plan](RAG_RETRIEVAL.md#internal-transactional-finalization-4h2b).
 
 The proposed deployment gives generation publication and receipt finalization separate credentials. Candidate preparation can read approved projections; only a locked finalization operation can append a decision. Maintenance must drain outstanding responses and fence the primary before repairs or restore. PostgreSQL enforcement and fault testing remain pending. See the [database privilege and maintenance design](DATABASE_SECURITY.md).
+
+## Milestone 13 internal HTTP integration
+
+The test-only HTTP composition now runs the 4H.2B primary-session finalizer. Authorization and receipt persistence share its final transaction. The audit-only HTTP advisory path has been removed. Authentication and finalization use separate sessions; SQL remains on the trusted primary. The production router remains unmounted.

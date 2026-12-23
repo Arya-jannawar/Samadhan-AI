@@ -193,7 +193,11 @@ class LocalVectorStore:
         return IndexHealth(status="ready", spec=current.spec)
 
     def search_published(
-        self, spec: IndexSpec, query: VectorQuery, *, trusted_sha256: str | None = None
+        self,
+        spec: IndexSpec,
+        query: VectorQuery | Callable[[], VectorQuery],
+        *,
+        trusted_sha256: str | None = None,
     ) -> GenerationSearch:
         try:
             generation = self.current()
@@ -201,8 +205,7 @@ class LocalVectorStore:
                 raise RAGError("not_ready")
             if generation.spec != spec:
                 raise RAGError("incompatible_index")
-            validate_vector(query.embedding, spec.model.dimensions)
-            from app.rag.sqlite_storage import SQLiteGenerationStorage
+            from app.rag.sqlite_storage import SQLiteGenerationStorage, verified_database
 
             if trusted_sha256 is not None and (
                 generation.artifact_sha256 != trusted_sha256
@@ -210,8 +213,13 @@ class LocalVectorStore:
             ):
                 raise RAGError("incompatible_index")
             if isinstance(self._storage, SQLiteGenerationStorage):
-                hits = self._storage.search_image(self._directory(generation), generation, query)
+                with verified_database(self._directory(generation), generation) as snapshot:
+                    query = query() if callable(query) else query
+                    hits = self._storage.search_database(snapshot, generation, query)
             else:
+                if callable(query):
+                    raise RAGError("incompatible_index")
+                validate_vector(query.embedding, spec.model.dimensions)
                 hits = self._storage.search(self._directory(generation), query)
             if (
                 type(hits) is not tuple

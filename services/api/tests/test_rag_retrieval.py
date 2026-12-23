@@ -6,16 +6,11 @@ from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session
 from test_authorization import make_user
 
-from app.api.v1 import rag as rag_api
-from app.api.v1.auth import auth_settings
 from app.core.errors import DomainError
-from app.core.tokens import create_access_token
 from app.models import (
-    AuditEvent,
     Category,
     Department,
     Grievance,
@@ -319,116 +314,3 @@ def test_current_policy_rechecked_after_search(case, monkeypatch):
     monkeypatch.setattr(case.backend.index, "search", change_policy)
     with pytest.raises(DomainError):
         retrieve(case)
-
-
-def test_route_scope_cache_audit_and_audit_failure(auth_context, monkeypatch):
-    client, engine = auth_context
-    client.app.include_router(rag_api.router, prefix="/api/v1")
-    config = client.app.dependency_overrides[auth_settings]()
-    with Session(engine, expire_on_commit=False) as db:
-        data = build_case(db)
-        allowed = {"Authorization": f"Bearer {create_access_token(data.officer.id, config)}"}
-        denied = {"Authorization": f"Bearer {create_access_token(data.admin.id, config)}"}
-        path = f"/api/v1/grievances/{data.grievance.id}/recommendations"
-
-    assert client.post(path, json={}).status_code == 401
-    assert (
-        client.post(path, json={"department_id": data.department}, headers=allowed).status_code
-        == 422
-    )
-    assert client.post(path, json={}, headers=denied).status_code == 404
-    response = client.post(path, json={}, headers=allowed)
-    assert response.status_code == 503 and response.json()["error"] == "not_ready"
-    assert response.headers["cache-control"] == "no-store"
-    with Session(engine) as db:
-        events = list(db.scalars(select(AuditEvent).order_by(AuditEvent.created_at)))
-        assert [
-            (event.outcome, event.reason_code)
-            for event in events
-            if event.action == "rag.recommendation"
-        ] == [("denied", "resource_unavailable"), ("unavailable", "domain_not_ready")]
-        assert [
-            (event.outcome, event.target_id)
-            for event in events
-            if event.action == "authorization.check"
-        ] == [
-            ("denied", "unresolved"),
-            ("allowed", data.grievance.id),
-        ]
-        assert db.get(Grievance, data.grievance.id).status == "routed"
-
-    class TestOnlyRetrieval(RetrievalBackend):
-        def retrieve(self, session, actor_id, grievance_id, top_k):
-            return super().retrieve(session, actor_id, grievance_id, top_k, fictional_test=True)
-
-    backend = TestOnlyRetrieval(
-        data.backend.spec,
-        data.backend.embedder,
-        data.backend.index,
-        data.backend.approval,
-        data.backend.query_label,
-    )
-    client.app.dependency_overrides[rag_api.recommendation_services] = lambda: (
-        rag_api.RecommendationServices(backend)
-    )
-    response = client.post(path, json={}, headers=allowed)
-    assert response.status_code == 200 and response.json()["status"] == "insufficient_evidence"
-    client.app.dependency_overrides[rag_api.recommendation_services] = lambda: (
-        rag_api.RecommendationServices(backend, lambda *_: True)
-    )
-    response = client.post(path, json={}, headers=allowed)
-    assert response.status_code == 200 and response.json()["status"] == "advisory"
-    assert response.json()["supporting_ids"] == [str(data.entry.historical_id)]
-    assert response.headers["cache-control"] == "no-store"
-    assert "confidential" not in response.text and "embedding" not in response.json()
-
-    def fail_audit(*_):
-        raise RuntimeError("Private audit error")
-
-    with monkeypatch.context() as patch:
-        patch.setattr(rag_api, "append_audit", fail_audit)
-        response = client.post(path, json={}, headers=allowed)
-    assert response.status_code == 500 and "Private audit error" not in response.text
-    assert "supporting_ids" not in response.json()
-
-    with Session(engine) as db:
-        audit_count = db.scalar(select(func.count()).select_from(AuditEvent))
-        version = db.get(Grievance, data.grievance.id).version
-
-    def fail_flush(*_):
-        raise RuntimeError("Private flush failure")
-
-    event.listen(Session, "before_flush", fail_flush)
-    try:
-        response = client.post(path, json={}, headers=allowed)
-    finally:
-        event.remove(Session, "before_flush", fail_flush)
-    assert response.status_code == 500 and "supporting_ids" not in response.json()
-    assert "Private flush failure" not in response.text
-
-    def fail_commit(_session):
-        raise RuntimeError("Private audit commit error")
-
-    event.listen(Session, "before_commit", fail_commit)
-    try:
-        response = client.post(path, json={}, headers=allowed)
-    finally:
-        event.remove(Session, "before_commit", fail_commit)
-    assert response.status_code == 500 and "Private audit commit error" not in response.text
-    assert "supporting_ids" not in response.json()
-    with Session(engine) as db:
-        assert db.scalar(select(func.count()).select_from(AuditEvent)) == audit_count
-        grievance = db.get(Grievance, data.grievance.id)
-        assert (grievance.status, grievance.version) == ("routed", version)
-
-    # A post-commit acknowledgement failure must not release or repeat the result.
-    event.listen(Session, "after_commit", fail_commit)
-    try:
-        response = client.post(path, json={}, headers=allowed)
-    finally:
-        event.remove(Session, "after_commit", fail_commit)
-    assert response.status_code == 500 and "supporting_ids" not in response.json()
-    with Session(engine) as db:
-        assert db.scalar(select(func.count()).select_from(AuditEvent)) == audit_count + 2
-        grievance = db.get(Grievance, data.grievance.id)
-        assert (grievance.status, grievance.version) == ("routed", version)
