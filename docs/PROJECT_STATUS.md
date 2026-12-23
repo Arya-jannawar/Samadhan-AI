@@ -113,3 +113,9 @@ Local validation passed all 30 dedicated finalization tests. Related regressions
 ## Phase 4 milestone 7 — awaiting owner review
 
 From baseline `7645da37`, revision `b3c742a8d190` adds write-once vector artifact and approval-manifest checksums to the existing SQL generation authority. Disposable SQLite validation covered upgrade, schema comparison, downgrade, re-upgrade, retention protection and legacy records. The integrity and release regression selection passed 101 tests with one skip. The full suite passed 352 tests with one Windows symlink-creation skip and one existing TestClient deprecation warning. Ruff passed. PostgreSQL execution, deployment access controls, genuine E5, authentic data, and production release remain pending. Milestone 8 requires publication and owner confirmation of the new HEAD.
+
+## Phase 4 milestone 8 — import verification
+
+Milestone 7 was published at `19c5010a2d7c73bbdd82dc81e1c3f6e6cafdb390`. Revision `e91a62f347bc` retains coordinated category-policy writes for verification against complete imported source payloads. Authentic dataset validation, PostgreSQL execution, privilege enforcement, and production activation remain pending.
+
+Fictional SQLite validation passed 37 importer tests in 52.89 seconds and 110 release, privacy, authorization, artifact and migration regressions in 107.73 seconds. The full suite passed 365 tests in 309.78 seconds, with one Windows symlink-creation skip and the existing Starlette TestClient warning. This adds 13 passing cases to the accepted baseline. Ruff and whitespace checks passed.

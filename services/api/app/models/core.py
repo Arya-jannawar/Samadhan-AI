@@ -57,6 +57,15 @@ class Category(Base):
     )
 
 
+class CategoryPolicyWrite(Base):
+    """Latest coordinated change, used only to verify imports."""
+
+    __tablename__ = "category_policy_writes"
+    category_id: Mapped[str] = mapped_column(ForeignKey("categories.id"), primary_key=True)
+    sensitive: Mapped[bool] = mapped_column(Boolean(create_constraint=True), nullable=False)
+    identity_hiding: Mapped[bool] = mapped_column(Boolean(create_constraint=True), nullable=False)
+
+
 class HistoricalGrievance(Base):
     __tablename__ = "historical_grievances"
     __table_args__ = (UniqueConstraint("external_id", name="uq_historical_external_id"),)

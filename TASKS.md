@@ -33,3 +33,8 @@ See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages 
 - [x] Add disabled release-domain and receipt foundations, strict candidate validation and action-specific RAG outcome auditing.
 - [ ] Coordinate writers, implement PostgreSQL finalization and exercise both commit orderings with independent transactions. See [release architecture](docs/RAG_ARCHITECTURE.md#release-boundary-4h1).
 - [ ] Obtain owner approval before runtime activation.
+
+## Phase 4 import verification
+
+- [x] Separate original CSV privacy flags from current category policy in identical-import verification. Preserve release epochs and retained evidence on a verified rerun.
+- [ ] Owner review and publication of milestone 8, followed by PostgreSQL privilege and maintenance design.

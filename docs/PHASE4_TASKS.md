@@ -23,7 +23,7 @@ Arya owns all rows. Activate only after owner review of the [data pipeline](RAG_
 | 1 resource preflight | Blocked pending owner confirmation of freed resources. |
 | PostgreSQL lab, migrations, concurrency and transaction failures | Deferred until a genuine disposable PostgreSQL lab is available. |
 | 6 database security | Privilege design deferred. Genuine privilege enforcement remains unverified. |
-| 7 immutable vector artifacts | SQLite implementation and additive migration prepared for owner review. See [integrity and retention](RAG_DATA_PIPELINE.md#sqlite-artifact-integrity-and-retention). |
-| 8 import integrity and mutable policy | Awaiting milestone 7 publication and owner confirmation of the new HEAD. |
+| 7 immutable vector artifacts | Published at `19c5010`. See [integrity and retention](RAG_DATA_PIPELINE.md#sqlite-artifact-integrity-and-retention). |
+| 8 import integrity and mutable policy | Original payloads and coordinated privacy changes verified separately. Awaiting manual review and publication. See [dataset setup](DATASET_SETUP.md#identical-imports-after-a-policy-change). |
 | E5, offline isolation, multilingual evaluation and authentic datasets | Pending genuine runtimes, isolation and approved data. |
 | 13 recommendation integration and final acceptance | Deferred. Production domains remain disabled and the recommendation router remains unmounted. |

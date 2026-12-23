@@ -14,6 +14,7 @@ from app.models import (
     User,
     UserRole,
 )
+from app.models.core import CategoryPolicyWrite
 from app.services.authorization import ROLE_PERMISSIONS
 from app.services.release_locks import actor_version, advance_domains, lock_domains, lock_rows
 
@@ -105,6 +106,12 @@ def set_category_privacy(db, category_id, *, sensitive: bool, identity_hiding: b
     row = rows[0]
     if (row.is_sensitive, row.is_identity_hiding) != (sensitive, identity_hiding):
         row.is_sensitive, row.is_identity_hiding = sensitive, identity_hiding
+        # The locked category serializes this verification record with the policy update.
+        write = db.get(CategoryPolicyWrite, category_id, populate_existing=True)
+        if write is None:
+            write = CategoryPolicyWrite(category_id=category_id)
+            db.add(write)
+        write.sensitive, write.identity_hiding = sensitive, identity_hiding
         advance_domains(db, domains)
         db.flush()
 

@@ -10,11 +10,12 @@ import io
 from dataclasses import dataclass
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import Integer, select, type_coerce
 from sqlalchemy.orm import Session
 
 from app.core.errors import DomainError
 from app.models import Category, Department, HistoricalGrievance, ImportRun
+from app.models.core import CategoryPolicyWrite
 from app.services.release_locks import advance_domains, lock_domains
 
 DATASET_CONTRACT = {
@@ -133,7 +134,9 @@ class OfficialDatasetImporter:
                 )
         with self.session.begin():
             domains = lock_domains(self.session)
-            existing = list(self.session.scalars(select(ImportRun)))
+            existing = list(
+                self.session.scalars(select(ImportRun).execution_options(populate_existing=True))
+            )
             if existing:
                 checksums = {(run.dataset_name, run.checksum) for run in existing}
                 if len(existing) != len(data) or checksums != {
@@ -218,7 +221,11 @@ class OfficialDatasetImporter:
         for name, model in models.items():
             rows = data[name][0]
             ids = [row[ID_FIELDS[name]] for row in rows]
-            records = self.session.scalars(select(model).where(model.external_id.in_(ids))).all()
+            records = self.session.scalars(
+                select(model)
+                .where(model.external_id.in_(ids))
+                .execution_options(populate_existing=True)
+            ).all()
             stored[name] = {record.external_id: record for record in records}
             if len(records) != len(rows) or any(
                 stored[name][row[ID_FIELDS[name]]].source_payload != row
@@ -232,6 +239,23 @@ class OfficialDatasetImporter:
                 )
         departments = stored["department_directory"]
         categories = stored["grievance_category_master"]
+        # Read raw operational values: SQLite can contain non-boolean integers
+        # that SQLAlchemy's Boolean result processor would otherwise coerce to True.
+        policy_rows = self.session.execute(
+            select(
+                Category.external_id,
+                type_coerce(Category.is_sensitive, Integer),
+                type_coerce(Category.is_identity_hiding, Integer),
+                CategoryPolicyWrite.sensitive,
+                CategoryPolicyWrite.identity_hiding,
+            )
+            .outerjoin(CategoryPolicyWrite, CategoryPolicyWrite.category_id == Category.id)
+            .where(Category.external_id.in_(categories))
+        )
+        policies = {
+            key: (sensitive, hidden, written_sensitive, written_hidden)
+            for key, sensitive, hidden, written_sensitive, written_hidden in policy_rows
+        }
         for row in data["department_directory"][0]:
             if departments[row["department_id"]].name != row["department_name"]:
                 raise DomainError(
@@ -241,12 +265,21 @@ class OfficialDatasetImporter:
                 )
         for row in data["grievance_category_master"][0]:
             record = categories[row["category_id"]]
+            sensitive, hidden, written_sensitive, written_hidden = policies[row["category_id"]]
+            # The original flags have already been checked by exact source_payload equality.
+            expected_policy = (
+                (
+                    _bool(row["sensitive"], "sensitive"),
+                    _bool(row["identity_hiding"], "identity_hiding"),
+                )
+                if written_sensitive is None
+                else (written_sensitive, written_hidden)
+            )
             if (
                 record.name != row["category"]
                 or record.responsible_department_id
                 != departments[row["responsible_department_id"]].id
-                or record.is_sensitive != _bool(row["sensitive"], "sensitive")
-                or record.is_identity_hiding != _bool(row["identity_hiding"], "identity_hiding")
+                or (sensitive, hidden) != expected_policy
             ):
                 raise DomainError(
                     "dataset_integrity_mismatch",
