@@ -18,7 +18,7 @@
 
 ## Test and deployment strategy
 
-Backend uses pytest and HTTPX: unit tests for policy/state transitions, repository integration tests against SQLite, and contract/API tests. Frontend uses Vitest and React Testing Library, then an end-to-end smoke suite once both applications exist. CI runs formatting/type checks, tests, dependency/security scanning and secret scanning. Docker Compose will run API, PostgreSQL, optional Chroma/Redis and UIs; SQLite remains test/local-only. No test result is claimed until executed.
+Backend uses pytest and HTTPX: unit tests for policy/state transitions, repository integration tests against SQLite, and contract/API tests. Frontend uses Vitest and React Testing Library, then an end-to-end smoke suite once both applications exist. PR #2 implements Ruff and pytest on Ubuntu with Python 3.11. Formatting, type checks, dependency scanning and secret scanning remain planned. The kickoff proposes Next.js for the portals; earlier plans reference Vite. Confirm the frontend choice before scaffolding either portal and reuse the FastAPI contracts. Docker Compose will run API, PostgreSQL, optional Chroma/Redis and UIs; SQLite remains test/local-only. No test result is claimed until executed.
 
 ## Inputs needed before Phase 1
 

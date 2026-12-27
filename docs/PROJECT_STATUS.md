@@ -18,7 +18,7 @@ Milestone 12B subsequently validated the owner-authorized import on SQLite. Post
 
 ## Deferred review findings
 
-Readiness checks connectivity and migration heads. API error bodies are safer but not fully unified. Structured logging intentionally omits raw messages and needs a safe, useful event vocabulary. Official CSV schema is provisional; PostgreSQL execution is unverified. No GitHub Actions CI pipeline is configured. These remain open engineering and operational concerns, not completed features.
+Readiness checks connectivity and migration heads. API error bodies are safer but not fully unified. Structured logging intentionally omits raw messages and needs a safe, useful event vocabulary. Official CSV schema is provisional; PostgreSQL execution is unverified. At that checkpoint there was no CI pipeline. PR #2 subsequently added backend validation for pull requests targeting samadhan-rebuild and manual dispatch. These remain open engineering and operational concerns, not completed features.
 
 ## Phase 2A schema foundation
 
@@ -165,3 +165,7 @@ The published 12D baseline was 3061b02fd2c06337c48f0759f4e92e9026a88eaf on samad
 The combined serial pytest run completed with **435 passed, 1 skipped, 0 failed in 812.17 s**. Windows symlink creation was unavailable and Starlette reported the existing TestClient/httpx deprecation. The focused reviewer and acceptance modules passed six tests in 68.81 s. The opt-in evaluation wiring smoke passed separately with a fictional encoder in 27.17 s. It produced no measured E5 quality result. Disposable SQLite validated upgrade, schema comparison, empty downgrade and re-upgrade. A separate populated in-memory downgrade was refused and preserved its mandate and migration head. An earlier file-backed ad hoc probe encountered a Windows temporary-file cleanup lock. PostgreSQL compilation covered only the new migration delta. No PostgreSQL database connection or change to an existing database was part of acceptance.
 
 The independent review workflow remains unavailable for actual historical evidence pending operator authorization and two separate human authorities. No authentic data was imported in this execution. Historic 12B counts describe a controlled import, not eligibility. Both production release domains remain disabled by default; recommendations remain unmounted. The acceptance matrix in PHASE4_TASKS.md and lab procedures in DATABASE_SECURITY.md and RAG_DATA_PIPELINE.md distinguish fictional verification from runtime, human and deployment gates.
+
+## Team integration validation
+
+Merge 0fcabbc incorporates the historical RAG implementation and PR #2 (backend CI and the HackFusion kickoff). The combined local run with the reviewed checkout hardening passed 435 tests in 422.50 s, with one Windows symlink skip and one Starlette deprecation warning. Twelve focused checks passed in 43.85 s. SQLite upgrade, downgrade, re-upgrade, schema checks and retained-authority downgrade protection passed. Hosted Ubuntu CI and the genuine runtime and human review gates in PHASE4_TASKS.md remain separate. The production recommendation route is unmounted.

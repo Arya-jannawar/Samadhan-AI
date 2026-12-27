@@ -20,7 +20,7 @@ They are synthetic. Do not publish personal data or make actual department dispa
 
 ## Product and engineering constraints
 
-- One developer, one week; prioritize a demonstrable, secure MVP, not unsupported production-readiness claims.
+- Team contributions go through pull requests reviewed by Arya. For the one-week demo, prioritize a demonstrable, secure MVP, not unsupported production-readiness claims.
 - Hybrid: TypeScript for Next.js portals and Python for FastAPI, LangGraph and AI components.
 - One existing authoritative FastAPI backend; do **not** create a second competing Express API.
 - OpenAI/Gemini model-provider abstraction, disabled for sensitive/unsanitized data until authorization and privacy controls are verified.
@@ -40,10 +40,10 @@ The repository already documents Phase 3 registration and Phase 4 RAG foundation
 ### Day 1: source integrity and executable baseline
 
 1. From a full checkout, run `python -m pytest`, `python -m ruff check services/api`, and Alembic migration checks on disposable SQLite; log the actual results.
-2. Confirm official CSV bytes against the approved hashes above; run existing strict semantic validator and importer on a disposable database with no prior live data.
-3. Establish disposable PostgreSQL and run the existing Alembic chain. Test complete 20/30/800 import, unchanged rerun, rollback and FK integrity under PostgreSQL.
+2. Use fictional fixtures in CI. Milestone 12B already validated controlled SQLite ingestion; any further authentic import requires separate owner authorization.
+3. After separate lab and data authorization, establish disposable PostgreSQL and run the existing Alembic chain. Test complete 20/30/800 import, unchanged rerun, rollback and FK integrity under PostgreSQL.
 4. Review existing endpoints and services before adding any new route. Keep privacy/release gates off.
-5. Add a small CI matrix for Python lint/test and schema/import fixtures when local baseline passes.
+5. Use the existing PR #2 backend workflow for Ruff and the full pytest suite, including SQLite migration and fictional import fixtures. Hosted Ubuntu results and genuine PostgreSQL validation are separate acceptance gates.
 
 **Definition of done:** baseline evidence, reviewed dataset import, PostgreSQL migration log and no premature retrieval activation.
 
