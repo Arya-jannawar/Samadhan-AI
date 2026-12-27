@@ -141,3 +141,19 @@ Milestone 12B is published at 482cddbde6d019844dc8708446b5af5e9ad38414. The stri
 This milestone used fictional test records. The earlier controlled SQLite trial remains the ingestion evidence for the owner-authorized source. Migration head remains e91a62f347bc. PostgreSQL, genuine offline E5, reviewed historical evidence, production privileges and deployment acceptance remain pending. The production recommendation router and release domains remain disabled.
 
 Validation passed on disposable fictional inputs. The 44 dedicated tests took 1.74 seconds. The 122 existing focused regressions took 136.85 seconds. The full suite passed 425 tests in 339.68 seconds, with one Windows symlink-creation skip, zero failures and the existing Starlette TestClient deprecation warning. This adds 44 passing tests to the accepted baseline. Ruff and tracked and untracked whitespace checks passed.
+
+## Milestone 12D historical evidence review rehearsal
+
+Verified the published 12C commit 86e113b8a202dad3e359e932cda58d2f3ba9307e and Alembic head e91a62f347bc. This milestone changes tests and documentation only. All inputs and decisions in the rehearsal were fictional.
+
+| Lifecycle check | Evidence and boundary |
+| --- | --- |
+| Import to review | The dedicated lifecycle test strictly imports fictional Resolved and Closed records, verifies the history checksum and checks the proposed sanitized field projection. An otherwise complete fictional manifest cannot publish approval in a database with import metadata. Both domains stay disabled there. |
+| Projection, scope and generation | Existing pipeline, retrieval, generation-writer and artifact-integrity tests cover SQL scope and policy, partial manifests, wrong domains, sealed vector bytes and generation replacement. The finalization fixture uses a separate import-free database, simulated trusted approvals, a fictional encoder and a test-only ready domain. |
+| Release | Existing finalization and HTTP tests exercise actor scope, acknowledged audit and ordered evidence receipts, rollback on persistence failure and suppression of unsupported evidence. No official release path was exercised. |
+| Withdrawal and replacement | The dedicated lifecycle tests exercise the coordinated writer after an acknowledged advisory. A new decision at the current epoch omits only the withdrawn document or attestation, despite the old vector generation. Ordered evidence from the first decision survives. Replacing a revision retires its attestation. A stale revision and a subsequent category restriction both prevent a new attestation. |
+| Reviewer mandate | The writers trust the caller. Neither a logged-in reviewer with a current mandate nor an atomic reviewer decision record is required by those helpers. The test simulates review and does not prove denial for an unauthorized reviewer. |
+
+The [owner review procedure](RAG_DATA_PIPELINE.md#owner-procedure-for-a-future-authorized-historical-review) covers screening, sanitized fields, corroboration, provenance, revocation and aggregate reporting. The next decision is whether to authorize the [reviewer permission and audit design](SECURITY.md#reviewer-authority-gap). PostgreSQL enforcement, genuine human review and production activation remain pending.
+
+The four dedicated lifecycle tests passed in 31.55 seconds. The existing targeted suites passed 233 tests in 436.80 seconds, with one Windows symlink-creation skip and zero failures. Each invocation emitted the existing Starlette TestClient deprecation warning. Ruff and whitespace checks passed. The recorded full-suite baseline remains 425 passed, one skipped and zero failed.

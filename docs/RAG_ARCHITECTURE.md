@@ -59,3 +59,7 @@ The proposed deployment gives generation publication and receipt finalization se
 ## Milestone 13 internal HTTP integration
 
 The test-only HTTP composition now runs the 4H.2B primary-session finalizer. Authorization and receipt persistence share its final transaction. The audit-only HTTP advisory path has been removed. Authentication and finalization use separate sessions; SQL remains on the trusted primary. The production router remains unmounted.
+
+## Historical import and fictional release isolation
+
+A complete import binds its source checksum and roster in SQL. A fictional approval snapshot is rejected when import metadata exists. Official snapshots require matching completed import metadata and are excluded by the current recommendation finalizer. Separate rehearsals therefore cover strict import and simulated release. The positive release fixture supplies a simulated enabled fictional domain in a disposable database. It exercises the release transaction without establishing a supported activation procedure. See the [review procedure](RAG_DATA_PIPELINE.md#owner-procedure-for-a-future-authorized-historical-review) and [reviewer authorization gap](SECURITY.md#reviewer-authority-gap).

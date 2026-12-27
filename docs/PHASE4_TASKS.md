@@ -27,6 +27,7 @@ Arya owns all rows. Activate only after owner review of the [data pipeline](RAG_
 | 8 import integrity and mutable policy | Published at `342b61c`. Original payloads and coordinated privacy changes verified separately. See [dataset setup](DATASET_SETUP.md#identical-imports-after-a-policy-change). |
 | 12A/12B dataset reconciliation and import | Owner-authorized SQLite import and source checksum verification passed. Sanitized projections and historical evidence review remain pending. |
 | E5, offline isolation and multilingual evaluation | Pending genuine runtimes, isolation and reviewed evaluation inputs. |
-| 12C reusable semantic validation | Local v1 strict import and fictional regression coverage prepared for owner review. Human approvals and resolution attestations remain separate. |
+| 12C reusable semantic validation | Published at 86e113b. Local v1 strict import and fictional regression coverage verified. Human approvals and resolution attestations remain separate. |
+| 12D historical evidence review | Fictional import isolation, coordinated withdrawal and revision replacement rehearsed. Authenticated reviewer provenance and genuine PostgreSQL enforcement remain pending. |
 | 13 recommendation integration | Dependency-independent fictional HTTP pipeline published at e0dc6e9. Production domains remain disabled and the production router remains unmounted. |
 | Final Phase 4 acceptance | Pending genuine runtime, database, data and deployment validation. |
