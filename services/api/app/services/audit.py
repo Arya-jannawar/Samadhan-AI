@@ -80,7 +80,18 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
         or (item.target_id == "unresolved") != (item.outcome == "denied")
     ):
         raise ValueError("Invalid recommendation audit")
+    if item.action.startswith("duplicates.") and (
+        item.actor_type != "HUMAN" or item.target_type != "grievance"
+        or not _uuid(item.target_id) or not _uuid(item.correlation_id)
+    ):
+        raise ValueError("Invalid duplicate audit")
     valid = {
+        "duplicates.detect": {("succeeded", "assessment_completed")},
+        "duplicates.withdraw_group": {("succeeded","incorrect_link"),("succeeded","new_information")},
+        "duplicates.group": {("succeeded", "same_incident")},
+        "duplicates.accept": {("succeeded", "same_incident")},
+        "duplicates.reject": {("succeeded", "different_incident"), ("succeeded", "insufficient_support")},
+        "duplicates.withdraw": {("succeeded", "incorrect_link"), ("succeeded", "new_information")},
         "rag.recommendation": RAG_OUTCOMES,
         "authorization.check": {("allowed", "permission_granted"), ("denied", "permission_denied")},
         "privacy.provider_access": {

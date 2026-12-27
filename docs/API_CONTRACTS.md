@@ -23,7 +23,7 @@ Handled domain errors use JSON fields `type`, `title`, `status`, `detail`, and `
 
 ## Planned contracts — not implemented
 
-Feedback, disputes, officer queues, review decisions, general status changes, duplicate decisions, and admin department/category/SLA/audit routes remain proposed. Appropriate authorization guards, row-level scope, idempotency keys, pagination and policy enforcement must be integrated before those routes are exposed. See [architecture](ARCHITECTURE.md) and [agent workflows](AGENT_WORKFLOWS.md).
+Feedback, disputes, officer queues, review decisions, general status changes, and admin department/category/SLA/audit routes remain proposed. Appropriate authorization guards, row-level scope, idempotency keys, pagination and policy enforcement must be integrated before those routes are exposed. See [architecture](ARCHITECTURE.md) and [agent workflows](AGENT_WORKFLOWS.md).
 
 Future protected endpoints must derive ownership and department scope through a server-side resource loader and apply the appropriate guard. Missing or invalid authentication is 401; an authenticated user denied by a guard receives 403. Resource loaders should use a consistent 404 policy for nonexistent or protected resources where revealing existence would be sensitive. No debug authorization routes are exposed.
 
@@ -77,3 +77,18 @@ Responses use `Cache-Control: no-store`, `Pragma: no-cache` and the server-gener
 ## Internal review integration
 
 Reviewer operations are internal Python services. No route accepts reviewer IDs, manifest paths, model choices, database URLs or activation instructions. The recommendation router can be mounted by the isolated test application using server-owned composition. Its existing authenticated HTTP statuses, uniform resource denial, no-store responses, correlation and mandatory human review also apply to the future official composition. Production leaves the router unmounted.
+
+## Phase 5 duplicate routes (isolated composition only)
+
+All paths are relative to /api/v1. Require an authenticated current staff account. Clients supply neither scope nor actor identity. Successful responses use Cache-Control: no-store.
+
+| Method and route | Input | Result |
+| --- | --- | --- |
+| POST /grievances/{id}/duplicate-candidates | top_k, 1–20 (default 5) | Ranked candidates, insufficient_information, or unavailable (503). Each candidate includes the pair ID, other grievance ID, review version, scoring policy, components and reasons. |
+| GET /grievances/{id}/duplicate-candidates | limit 1–20, offset 0–10000 | Current eligible pending proposals in score order. |
+| POST /duplicate-pairs/{id}/review | version; decision accept or reject; typed reason | Both explicitly reviewed members, relationship state and new version. |
+| POST /duplicate-groups | Three to eight distinct grievance IDs and current versions; reason same_incident | Creates an explicitly reviewed roster after every member pair has been accepted. |
+| GET /duplicate-groups/{id} | None | Members of a currently visible accepted pair or explicit larger roster. |
+| POST /duplicate-groups/{id}/withdraw | version; reason incorrect_link or new_information | Withdrawn pair or explicit roster. Roster withdrawal preserves independent pair decisions. |
+
+Accept uses same_incident. Reject uses different_incident or insufficient_support. Missing or invalid tokens yield 401. Missing and inaccessible resources share 404. An otherwise authorized reader without review authority receives 403. Stale or conflicting actions return 409; invalid request fields return 422. Adapter, transaction or audit failure cannot create a successful decision.

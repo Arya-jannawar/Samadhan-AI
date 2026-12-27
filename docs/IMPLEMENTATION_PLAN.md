@@ -27,3 +27,7 @@ The three official CSV files and their dataset guide must be made available at t
 ## Phase 4 acceptance gates
 
 The [Phase 4 acceptance matrix](PHASE4_TASKS.md) tracks the imported fictional reviewer lifecycle, disabled official integration, PostgreSQL lab, genuine model, network isolation and human evaluation separately. Phase 5 work can be isolated behind fictional contracts only after a separate owner decision. No production evidence dependency may be assumed while these gates are open.
+
+## Duplicate workflow handoff
+
+Phase 5 supplies a single backend implementation for future staff portals. Reuse its scoped API and explicit review lifecycle. Preserve each grievance and its deadline in future SLA work. Any future orchestration must route proposals to authorized human review. See [Phase 5](PHASE5_DUPLICATES.md).

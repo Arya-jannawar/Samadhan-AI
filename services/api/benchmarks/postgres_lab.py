@@ -22,7 +22,8 @@ from app.rag.storage_paths import safe_path
 ROOT = Path(r"D:\Samadhan-PG-Lab")
 DBNAME = "samadhan_phase4_lab"
 PRIOR = "e91a62f347bc"
-HEAD = "0d74c4a21f88"
+REVIEW_HEAD = "0d74c4a21f88"
+HEAD = "174bb971a05d"
 REPO = Path(__file__).resolve().parents[3]
 
 
@@ -107,7 +108,7 @@ def migrations(conn):
     if inspect(conn).get_table_names(schema="public"):
         raise ValueError("Empty lab database required")
     conn.rollback()
-    for rev in (PRIOR, HEAD):
+    for rev in (PRIOR, REVIEW_HEAD, HEAD):
         command.upgrade(cfg, rev)
         assert conn.scalar(text("SELECT version_num FROM alembic_version")) == rev
         conn.commit()
@@ -222,6 +223,12 @@ if __name__ == "__main__":
                 "rag_release_domains",
                 "rag_review_mandates",
                 "rag_review_sources",
+                "duplicate_group_withdrawals",
+                "duplicate_groups",
+                "duplicate_group_members",
+                "duplicate_pairs",
+                "duplicate_review_mandates",
+                "duplicate_decisions",
                 "rag_review_decisions",
                 "rag_historical_approvals",
                 "rag_resolution_attestations",
@@ -269,6 +276,12 @@ if __name__ == "__main__":
                 "samadhan_probe_preparer",
             ):
                 for table in (
+                    "duplicate_group_withdrawals",
+                    "duplicate_groups",
+                    "duplicate_group_members",
+                    "duplicate_pairs",
+                    "duplicate_review_mandates",
+                    "duplicate_decisions",
                     "rag_review_decisions",
                     "rag_historical_approvals",
                     "rag_review_sources",

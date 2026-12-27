@@ -60,3 +60,8 @@ See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages 
 - [ ] Run the isolated PostgreSQL deployment, privilege, concurrency, failure and recovery lanes. Verify actual role separation for every supported operation.
 - [ ] Approve dependency remediation, acquire verified artifacts, enforce outbound denial and run genuine E5 with independently adjudicated labels.
 - [ ] Authorize controlled official ingestion with review witnesses, two-person review, advisory integration acceptance and separate production deployment review. See [the acceptance matrix](docs/PHASE4_TASKS.md).
+
+## Phase 5 duplicate review
+
+- [x] Implement and exercise isolated live-grievance matching, scoped mandates, explicit pair groups, retained decisions and transactional audit.
+- [ ] Review the working changes and migration. Before activation, validate PostgreSQL enforcement, purpose-specific projection approvals and independently labelled multilingual results. Keep production routing disabled.

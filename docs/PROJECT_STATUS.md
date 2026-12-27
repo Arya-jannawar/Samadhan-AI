@@ -169,3 +169,9 @@ The independent review workflow remains unavailable for actual historical eviden
 ## Team integration validation
 
 Merge 0fcabbc incorporates the historical RAG implementation and PR #2 (backend CI and the HackFusion kickoff). The combined local run with the reviewed checkout hardening passed 435 tests in 422.50 s, with one Windows symlink skip and one Starlette deprecation warning. Twelve focused checks passed in 43.85 s. SQLite upgrade, downgrade, re-upgrade, schema checks and retained-authority downgrade protection passed. Hosted Ubuntu CI and the genuine runtime and human review gates in PHASE4_TASKS.md remain separate. The production recommendation route is unmounted.
+
+## Phase 5 candidate
+
+Built on published 3a7dda7 with PRs #1 and #2 integrated. Migration 174bb971a05d adds pair assessments, department mandates, explicit group membership and retained decisions. The Phase 5 router remains unmounted. PostgreSQL, actual projection authority, offline E5, independent evaluation and production acceptance remain open. See the [Phase 5 checklist](PHASE5_DUPLICATES.md).
+
+Phase 5 local acceptance used fictional fixtures and disposable SQLite databases. The final full suite completed with 448 passed, 1 skipped and 0 failed in 2563.20 seconds. The skip was Windows symlink creation; the existing Starlette TestClient deprecation warning remains. The focused duplicate, authorization, privacy/audit and migration run passed 67 tests in 76.93 seconds. The new schema round-trip verified six empty tables, foreign keys, eight retention triggers and schema parity after re-upgrade. Populated downgrade protection passed. Ruff and tracked/untracked whitespace checks passed. Genuine PostgreSQL and ML validation remain pending.

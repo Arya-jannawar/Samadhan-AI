@@ -71,7 +71,7 @@ Audit insertion requires an active caller-owned transaction and flushes without 
 
 For upgrades use `python -m alembic upgrade head`; schema downgrades are destructive and must be confined to disposable databases. PostgreSQL migration execution is not yet validated.
 
-Planned tables include review tasks, recommendations, duplicate candidates, feedback, disputes, SLA policies, agent traces and notifications. Citizen confirmation is implemented; officer lifecycle transitions remain unimplemented.
+Planned tables include review tasks, recommendations, feedback, disputes, SLA policies, agent traces and notifications. Citizen confirmation is implemented; officer lifecycle transitions remain unimplemented.
 
 
 ## Phase 3A: drafts, live grievances and status events
@@ -152,3 +152,7 @@ erDiagram
 ```
 
 Draft writes use a fresh transaction and atomic version predicate. Confirmation changes the draft, inserts one grievance and one initial status event, and appends an audit event in the same transaction. The source-draft uniqueness constraint is a second barrier against duplicates; reference collisions are retried through database conflict handling. A retry of an already completed confirmation adds an audit event but not a second grievance or status event. Current Phase 3 registrations are in `awaiting_human_review`; candidate classification is not promoted or automatically routed. Current policy and any legitimate authoritative snapshots must both be restrictive when either is unknown or restrictive. SQLite tests do not prove PostgreSQL locking behavior.
+
+## Phase 5 duplicate review
+
+Migration 174bb971a05d adds scoped mandates, unique grievance pairs, audited decisions, explicit groups and version-bound memberships. All links point to live grievances. See [Phase 5 relationships and retention](PHASE5_DUPLICATES.md#storage-and-review).
