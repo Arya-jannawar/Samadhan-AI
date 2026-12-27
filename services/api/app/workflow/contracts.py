@@ -127,6 +127,8 @@ ToolId = Literal[
 
 
 class Event(Safe):
+    execution: Literal["local", "provider_configured", "human"] = "local"
+    reason: Gate | None = None
     run: UUID
     correlation: UUID
     node: Node

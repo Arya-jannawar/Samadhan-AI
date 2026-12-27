@@ -49,3 +49,7 @@ Citizen intake and tracking now have a local UI. Phase 9 needs owner-approved re
 ## Phase 9 case management
 
 Review the isolated Phase 9 candidate and its fictional citizen-to-officer-to-citizen path. Operational authority, database privileges, PostgreSQL concurrency and independent deployment approval precede any activation. [Acceptance gates](PHASE9_OFFICER_PORTAL.md)
+
+## Phase 11 offline verification
+
+Freeze and adjudicate the held-out roster before requesting individual text, audio and embedding pilots. Durable saver installation and PostgreSQL provisioning each require a separate decision. [Gates and budgets](PHASE11_EVALUATION_AND_OBSERVABILITY.md#approval-register)

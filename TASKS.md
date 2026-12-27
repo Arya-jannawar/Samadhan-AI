@@ -86,3 +86,7 @@ Review the citizen portal for publication. Native-speaker and assistive-technolo
 ## Phase 9 case management
 
 Review the isolated officer workspace, scoped mandates, resolution/dispute flows and retained migration for publication. Operational mandate issuance, PostgreSQL validation, accessibility review and deployment remain open. [Phase 9 handoff](docs/PHASE9_OFFICER_PORTAL.md)
+
+## Phase 11 offline verification
+
+Owner decisions still open include independently adjudicated inputs, separately scoped provider pilots, the SQLite saver and PostgreSQL laboratory. See the [acceptance register](docs/PHASE11_EVALUATION_AND_OBSERVABILITY.md#approval-register).

@@ -1,0 +1,212 @@
+{
+  "scope": "offline_fictional_engineering",
+  "date_local": "2026-12-28",
+  "branch": "samadhan-rebuild",
+  "base_commit": "7fdcdc2b7a412eea49b6b58cd9e5d3d3a5e473bd",
+  "snapshot": "unstaged working tree",
+  "frontend": {
+    "officer": {
+      "passed": 13
+    },
+    "citizen": {
+      "passed": 24
+    },
+    "both_passed": [
+      "typecheck",
+      "lint",
+      "vitest",
+      "production build"
+    ]
+  },
+  "sqlite": {
+    "head": "b1ae729cf830",
+    "round_trip": [
+      "upgrade head",
+      "check",
+      "downgrade base",
+      "upgrade head",
+      "check"
+    ]
+  },
+  "standard_openapi_paths": 17,
+  "ruff": "pass",
+  "pip_check": "pass",
+  "graph_rebuild_memory": "pass",
+  "edge": [
+    "fictional citizen lifecycle",
+    "queue at three viewport widths",
+    "empty timeline",
+    "populated separate fixture with genuine local workflow",
+    "correlation match and miss",
+    "Keyboard skip link and visible focus on both portals",
+    "Reduced-motion emulation"
+  ],
+  "pending": [
+    "independent multilingual adjudication",
+    "assistive-technology and device acceptance",
+    "live model and audio evaluation",
+    "genuine E5",
+    "durable SQLite saver, restart and multiprocess acceptance",
+    "external tracing",
+    "PostgreSQL lab",
+    "hosted CI",
+    "deployment approval"
+  ],
+  "evidence_sha256": {
+    "agent-trace.png": "897d02304463803c83c540e1b1e4905d3bc836d42ec38c96c8f65b3f4ff1b49f",
+    "application-performance.json": "a1fe353c0bddabbeb8d1e09b5fe82047e3ef79300b18dffeda8770dd9d5b33d6",
+    "approval-inputs.json": "3c44722cf4bc3f49841d07dd1dffe23db83ecbbf7994b601fcc3db783b0385af",
+    "changed-files.json": "3616823918ec3f681d8b84a74ce468061aa86f677ff2349a4b267ad7f94461e2",
+    "evaluation.json": "d88fef282d851cb04940dab60e57b0c4f618a40b75822a15b0b7e7809f75b77a",
+    "fictional-inventory.json": "07c1820591db0f0b634385b1a66c711830ba6ceeddbbd18021a39fce3e21e900",
+    "master-requirements.json": "f3198c04ef95360b31240ce4859c9d3e530a01772ddf2f5c94163e528f4779d5",
+    "performance.json": "6949bad841c7050e5c1f18d4dbcf0f4632e55a01b9663f5802899d99091034b1",
+    "review-worksheet.json": "b9d6856867fefee34c748682f0b89cd88d0ef5eaf6ba26cd58d42fe938b11a10",
+    "trace-performance.json": "319637bd49f223b514c6e127c5eb93a16eb0b044bcc03834dda57ea1400bd751"
+  },
+  "first_delivery_backend": {
+    "collected": 534,
+    "passed": 531,
+    "skipped": 3,
+    "failed": 0,
+    "warnings": 68,
+    "grouping": "test_*.py sorted by filename, zero-based index modulo four",
+    "groups": [
+      {
+        "index": 0,
+        "passed": 98,
+        "skipped": 0,
+        "seconds": 333.95
+      },
+      {
+        "index": 1,
+        "passed": 165,
+        "skipped": 0,
+        "seconds": 278.25
+      },
+      {
+        "index": 2,
+        "passed": 117,
+        "skipped": 1,
+        "seconds": 225.35
+      },
+      {
+        "index": 3,
+        "passed": 151,
+        "skipped": 2,
+        "seconds": 133.25
+      }
+    ],
+    "skip_reasons": [
+      "Windows symlink creation unavailable",
+      "two optional NumPy tests"
+    ]
+  },
+  "npm_audit": {
+    "citizen_vulnerabilities": 0,
+    "officer_vulnerabilities": 0
+  },
+  "git": {
+    "branch": "samadhan-rebuild",
+    "initial_and_final_head": "7fdcdc2b7a412eea49b6b58cd9e5d3d3a5e473bd",
+    "live_remote_observed_at_preflight": "7fdcdc2b7a412eea49b6b58cd9e5d3d3a5e473bd",
+    "index_sha256_before_and_after": "63f61709c6eb030611fc1dbe51033d2e7ab17407efde81a0022cb6f11cb96bd3",
+    "staged_paths": [],
+    "context_sha256_preserved": "0e3d64f575d67c1c38d6a7d9411d959c72713c8f254f1cb0b7e9c75f1cf18659",
+    "open_prs_to_target_at_review": 0
+  },
+  "focused_tests_passed": 7,
+  "external_model_requests": 0,
+  "prior_two_group_regression": {
+    "python": "3.11.9",
+    "collected": 539,
+    "first_pass": {
+      "passed": 535,
+      "skipped": 3,
+      "failed": 0,
+      "setup_errors": 1,
+      "warnings": 68
+    },
+    "grouping": "Filename-sorted test modules, alternating indices, separate disposable roots",
+    "groups": [
+      {
+        "index": 0,
+        "passed": 287,
+        "skipped": 2,
+        "seconds": 783.17,
+        "warnings": 49
+      },
+      {
+        "index": 1,
+        "passed": 248,
+        "skipped": 1,
+        "setup_errors": 1,
+        "seconds": 612.42,
+        "warnings": 19
+      }
+    ],
+    "setup_error": "test_clarification.py::test_invalid_question_answer_and_state: subprocess alembic upgrade head returned exit 1. Preserved disposable DB at revision 439d4e1f51a7 passed SQLite integrity_check. Cause unconfirmed.",
+    "module_retry": {
+      "module": "services/api/tests/test_clarification.py",
+      "passed": 4,
+      "seconds": 19.82,
+      "fresh_temp_db": true
+    },
+    "distinct_final_outcomes": {
+      "passed": 536,
+      "skipped": 3,
+      "still_failing": 0
+    },
+    "skip_reasons": [
+      "Two optional NumPy tests, NumPy absent",
+      "One symlink test, Windows symlink creation unavailable"
+    ]
+  },
+  "backend": {
+    "python": "3.11.9",
+    "pytest": "8.4.2",
+    "mode": "one unfiltered pytest invocation; no retries, shards or overlapping counts",
+    "command": "python -m pytest -p no:cacheprovider --basetemp <fresh-fixtures> --junitxml <temporary-results.xml> --tb=short -ra",
+    "collected": 539,
+    "passed": 536,
+    "skipped": 3,
+    "failures": 0,
+    "setup_errors": 0,
+    "warnings": 68,
+    "seconds": 1232.88,
+    "junit_sha256": "43081d749f5e69c9c15b37f24c35fa1246f2cebb16414e055e3b78293c843e0a",
+    "case_roster_sha256": "1d0c1a236689d01fa4250bc5e55fe2e9c0bebee15eb75ee82b74df3fe73ad437",
+    "skips": [
+      {
+        "test": "services.api.tests.test_rag_pipeline::test_symlink_rejected_where_supported",
+        "reason": "Symlink creation unavailable in this Windows session"
+      },
+      {
+        "test": "services.api.tests.test_sqlite_storage::test_filtered_exact_search[numpy]",
+        "reason": "could not import 'numpy': No module named 'numpy'"
+      },
+      {
+        "test": "services.api.tests.test_sqlite_storage::test_mixed_query_parity_across_batches",
+        "reason": "could not import 'numpy': No module named 'numpy'"
+      }
+    ],
+    "implementation_source_sha256": "ce2c1b03eac4e231b27717b2e3960e67aeaa73bd0e2f5d6200c446b5251b5875",
+    "source_file_count": 216,
+    "default_openapi_paths": 17,
+    "ruff": "passed",
+    "pip_check": "passed"
+  },
+  "prior_reconciliation_fingerprints": {
+    "initial": "193dcad9e3aa441c908fda11918101a9692e3585c6dd90c3dc2f3623e172a424",
+    "before_regression": "68e954234d231fd2238385f0bce75d54f0f0a536ff533f2724af427266630982",
+    "after_regression": "68e954234d231fd2238385f0bce75d54f0f0a536ff533f2724af427266630982",
+    "files_in_final_digest": 216,
+    "method": "Sorted git ls-files -co --exclude-standard paths for .py .ts .tsx .css .yml .toml. SHA256 compact JSON array of [path, SHA256(binary file contents)]."
+  },
+  "fingerprints": {
+    "final_review_during_run": "ce2c1b03eac4e231b27717b2e3960e67aeaa73bd0e2f5d6200c446b5251b5875",
+    "final_review_after_run": "ce2c1b03eac4e231b27717b2e3960e67aeaa73bd0e2f5d6200c446b5251b5875",
+    "files_in_final_digest": 216,
+    "method": "Sorted git ls-files -co --exclude-standard paths for .py .ts .tsx .css .yml .toml. SHA256 compact JSON array of [path, SHA256(binary file contents)]."
+  }
+}

@@ -405,3 +405,10 @@ p {
   border: 1px solid var(--line);
   border-radius: 6px;
 }
+
+.case-trace {
+  padding-inline-start: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.case-trace li + li { margin-block-start: 1rem; }
+.case-trace p { margin-block: 0.25rem; }

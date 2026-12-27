@@ -365,3 +365,29 @@ def workflow_events(
     return [event for event in events if node is None or event.node == node][
         offset : offset + limit
     ]
+
+
+@router.get("/departments/{dep}/cases/{gid}/trace", response_model=list[Event])
+def case_trace(
+    dep: UUID,
+    gid: UUID,
+    actor: Actor,
+    sessions: Sessions,
+    engine: Engine,
+    correlation: UUID | None = None,
+):
+    def require_visibility():
+        with cases.transaction(sessions) as db:
+            if not authorize(db, actor.id, "audit.read").allowed:
+                raise DomainError("forbidden", "Audit permission required", 403)
+            query = cases.visible(db, actor.id, str(dep)).where(Grievance.id == str(gid))
+            if db.scalar(query) is None:
+                raise cases.hidden()
+
+    require_visibility()
+    # A busy graph can hold its lock across a SQL write. Release the read transaction
+    # before selecting events and validate a nonempty snapshot again before disclosure.
+    events = engine.case_events(gid, dep, correlation)
+    if events:
+        require_visibility()
+    return events

@@ -1,5 +1,6 @@
 """Single-process, bounded human-interruption registry for isolated composition."""
 
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from threading import RLock
@@ -33,6 +34,7 @@ class Entry:
     revision: int = 1
     ticket: UUID | None = None
     result: str | None = None
+    source_department: str | None = None
     events: list[Event] = field(default_factory=list)
 
 
@@ -44,10 +46,29 @@ class WorkflowRuntime:
         self.clock = clock
         self.lock = RLock()
         self.entries = {}
+        self.dropped_events = 0
+        self.event_counts = Counter()
         self.graph, self.saver = build(tools, self._event)
 
     def _event(self, event):
-        self.entries[event.run].events.append(event)
+        try:
+            row = self.entries[event.run]
+            row.events.append(event)
+            self.event_counts[event.node, event.outcome] += 1
+        except Exception:
+            # Business services own their transactional audits. A lost trace is diagnostic.
+            self.dropped_events += 1
+
+    def telemetry(self):
+        """Process-local aggregate for offline inspection. No case or actor identifiers."""
+        with self.lock:
+            return {
+                "dropped_events": self.dropped_events,
+                "counts": [
+                    {"node": node, "outcome": outcome, "count": count}
+                    for (node, outcome), count in sorted(self.event_counts.items())
+                ],
+            }
 
     def _prune(self):
         for key, entry in list(self.entries.items()):
@@ -61,6 +82,10 @@ class WorkflowRuntime:
         if row is None or row.state["actor"] != str(actor):
             raise inaccessible()
         facts = self.tools.facts(row.state)
+        if row.source_department and row.state["kind"] == "grievance" and (
+            row.source_department != facts.get("department")
+        ):
+            raise inaccessible()
         if row.state.get("gate") in ("clarification", "confirmation") and (
             not facts["approved_policy"]
             or facts["resource_version"] != row.state["resource_version"]
@@ -130,8 +155,8 @@ class WorkflowRuntime:
                 decisions=0,
                 retry=0,
             )
-            self.tools.facts(state)
-            row = Entry(state, self.clock() + 900)
+            facts = self.tools.facts(state)
+            row = Entry(state, self.clock() + 900, source_department=facts.get("department"))
             self.entries[key] = row
             return self._invoke(row, state)
 
@@ -142,6 +167,21 @@ class WorkflowRuntime:
     def events(self, actor, key):
         with self.lock:
             return tuple(self._access(actor, key).events)
+
+    def case_events(self, resource, department, correlation):
+        """Caller holds current case and audit authority. Never include draft runs."""
+        with self.lock:
+            self._prune()
+            events = (
+                event
+                for entry in self.entries.values()
+                if entry.source_department == str(department)
+                and entry.state["kind"] == "grievance"
+                and entry.state["resource"] == str(resource)
+                for event in entry.events
+                if correlation is None or event.correlation == correlation
+            )
+            return sorted(events, key=lambda event: event.started)[-100:]
 
     def resume(self, actor, key, request):
         with self.lock:
@@ -180,18 +220,42 @@ class WorkflowRuntime:
                     row.revision += 1
                     row.ticket = None
                     s.update(outcome="reconcile", gate=None, error="transaction_uncertain")
+                    self._event(
+                        Event(
+                            run=key,
+                            correlation=s["correlation"],
+                            node="human",
+                            execution="human",
+                            reason=gate,
+                            started=started,
+                            finished=datetime.now(UTC),
+                            handoff="end",
+                            outcome="reconcile",
+                            error="transaction_uncertain",
+                            retry=s["retry"],
+                        )
+                    )
                     return self._status(row)
             row.revision += 1
             row.ticket = None
+            decision_finished = datetime.now(UTC)
             result = self._invoke(row, Command(resume=request.decision))
             self._event(
                 Event(
                     run=key,
                     correlation=s["correlation"],
                     node="human",
+                    execution="human",
+                    reason=gate,
                     started=started,
-                    finished=datetime.now(UTC),
-                    handoff=row.state["node"] if row.ticket else "end",
+                    finished=decision_finished,
+                    handoff=(
+                        "finish"
+                        if request.decision == "cancel" or gate == "escalation_review"
+                        else "sla"
+                        if gate == "duplicate_review"
+                        else "privacy"
+                    ),
                     outcome=result.outcome,
                     retry=s["retry"],
                     tool={

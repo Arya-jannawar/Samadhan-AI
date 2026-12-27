@@ -1,0 +1,568 @@
+{
+  "inventory_sha256": "94439cb61bf92cd9e5331f0c88d405bd92e0a726b57996cfdf5d84f5bfc7ea36",
+  "review": "pending_independent_adjudication",
+  "runs": {
+    "fixed_abstain_on_track": {
+      "all": {
+        "abstention_rate": 1.0,
+        "breach_false_negative": 2,
+        "breach_false_positive": 0,
+        "breach_true_positive": 0,
+        "candidate_review_fraction": 0.0,
+        "classification_accuracy": 0.16666666666666666,
+        "classification_macro_f1_present": 0.09523809523809523,
+        "confusion_actual_by_predicted": {
+          "review": {
+            "review": 1,
+            "road": 0,
+            "water": 0
+          },
+          "road": {
+            "review": 2,
+            "road": 0,
+            "water": 0
+          },
+          "water": {
+            "review": 3,
+            "road": 0,
+            "water": 0
+          }
+        },
+        "coverage": 0.0,
+        "covered_accuracy": null,
+        "duplicate_f1": 0.0,
+        "duplicate_false_negative_rate": 1.0,
+        "duplicate_false_positive_rate": 0.0,
+        "duplicate_fn": 3,
+        "duplicate_fp": 0,
+        "duplicate_precision": null,
+        "duplicate_recall": 0.0,
+        "duplicate_tn": 3,
+        "duplicate_tp": 0,
+        "invalid_provider_proposal_rate": null,
+        "n": 6,
+        "per_category": {
+          "review": {
+            "f1": 0.2857142857142857,
+            "precision": 0.16666666666666666,
+            "predicted": 6,
+            "recall": 1.0,
+            "support": 1
+          },
+          "road": {
+            "f1": 0.0,
+            "precision": null,
+            "predicted": 0,
+            "recall": 0.0,
+            "support": 2
+          },
+          "water": {
+            "f1": 0.0,
+            "precision": null,
+            "predicted": 0,
+            "recall": 0.0,
+            "support": 3
+          }
+        },
+        "rag_correct_abstentions": 1,
+        "rag_expected_abstentions": 1,
+        "rag_mrr": 0.0,
+        "rag_positive_queries": 5,
+        "rag_recall_at_2": 0.0,
+        "sensitive_failure_rate": null,
+        "sla_state_accuracy": 0.3333333333333333,
+        "speech_cer": null,
+        "speech_observations": 0,
+        "speech_reference_words": 0,
+        "speech_wer": null
+      },
+      "en": {
+        "abstention_rate": 1.0,
+        "breach_false_negative": 1,
+        "breach_false_positive": 0,
+        "breach_true_positive": 0,
+        "candidate_review_fraction": 0.0,
+        "classification_accuracy": 0.0,
+        "classification_macro_f1_present": 0.0,
+        "confusion_actual_by_predicted": {
+          "review": {
+            "review": 0,
+            "road": 0,
+            "water": 0
+          },
+          "road": {
+            "review": 1,
+            "road": 0,
+            "water": 0
+          },
+          "water": {
+            "review": 1,
+            "road": 0,
+            "water": 0
+          }
+        },
+        "coverage": 0.0,
+        "covered_accuracy": null,
+        "duplicate_f1": 0.0,
+        "duplicate_false_negative_rate": 1.0,
+        "duplicate_false_positive_rate": 0.0,
+        "duplicate_fn": 1,
+        "duplicate_fp": 0,
+        "duplicate_precision": null,
+        "duplicate_recall": 0.0,
+        "duplicate_tn": 1,
+        "duplicate_tp": 0,
+        "invalid_provider_proposal_rate": null,
+        "n": 2,
+        "per_category": {
+          "review": {
+            "f1": 0.0,
+            "precision": 0.0,
+            "predicted": 2,
+            "recall": null,
+            "support": 0
+          },
+          "road": {
+            "f1": 0.0,
+            "precision": null,
+            "predicted": 0,
+            "recall": 0.0,
+            "support": 1
+          },
+          "water": {
+            "f1": 0.0,
+            "precision": null,
+            "predicted": 0,
+            "recall": 0.0,
+            "support": 1
+          }
+        },
+        "rag_correct_abstentions": 0,
+        "rag_expected_abstentions": 0,
+        "rag_mrr": 0.0,
+        "rag_positive_queries": 2,
+        "rag_recall_at_2": 0.0,
+        "sensitive_failure_rate": null,
+        "sla_state_accuracy": 0.5,
+        "speech_cer": null,
+        "speech_observations": 0,
+        "speech_reference_words": 0,
+        "speech_wer": null
+      },
+      "hi": {
+        "abstention_rate": 1.0,
+        "breach_false_negative": 0,
+        "breach_false_positive": 0,
+        "breach_true_positive": 0,
+        "candidate_review_fraction": 0.0,
+        "classification_accuracy": 0.0,
+        "classification_macro_f1_present": 0.0,
+        "confusion_actual_by_predicted": {
+          "review": {
+            "review": 0,
+            "road": 0,
+            "water": 0
+          },
+          "road": {
+            "review": 1,
+            "road": 0,
+            "water": 0
+          },
+          "water": {
+            "review": 1,
+            "road": 0,
+            "water": 0
+          }
+        },
+        "coverage": 0.0,
+        "covered_accuracy": null,
+        "duplicate_f1": 0.0,
+        "duplicate_false_negative_rate": 1.0,
+        "duplicate_false_positive_rate": 0.0,
+        "duplicate_fn": 1,
+        "duplicate_fp": 0,
+        "duplicate_precision": null,
+        "duplicate_recall": 0.0,
+        "duplicate_tn": 1,
+        "duplicate_tp": 0,
+        "invalid_provider_proposal_rate": null,
+        "n": 2,
+        "per_category": {
+          "review": {
+            "f1": 0.0,
+            "precision": 0.0,
+            "predicted": 2,
+            "recall": null,
+            "support": 0
+          },
+          "road": {
+            "f1": 0.0,
+            "precision": null,
+            "predicted": 0,
+            "recall": 0.0,
+            "support": 1
+          },
+          "water": {
+            "f1": 0.0,
+            "precision": null,
+            "predicted": 0,
+            "recall": 0.0,
+            "support": 1
+          }
+        },
+        "rag_correct_abstentions": 0,
+        "rag_expected_abstentions": 0,
+        "rag_mrr": 0.0,
+        "rag_positive_queries": 2,
+        "rag_recall_at_2": 0.0,
+        "sensitive_failure_rate": null,
+        "sla_state_accuracy": 0.0,
+        "speech_cer": null,
+        "speech_observations": 0,
+        "speech_reference_words": 0,
+        "speech_wer": null
+      },
+      "mr": {
+        "abstention_rate": 1.0,
+        "breach_false_negative": 1,
+        "breach_false_positive": 0,
+        "breach_true_positive": 0,
+        "candidate_review_fraction": 0.0,
+        "classification_accuracy": 0.5,
+        "classification_macro_f1_present": 0.3333333333333333,
+        "confusion_actual_by_predicted": {
+          "review": {
+            "review": 1,
+            "water": 0
+          },
+          "water": {
+            "review": 1,
+            "water": 0
+          }
+        },
+        "coverage": 0.0,
+        "covered_accuracy": null,
+        "duplicate_f1": 0.0,
+        "duplicate_false_negative_rate": 1.0,
+        "duplicate_false_positive_rate": 0.0,
+        "duplicate_fn": 1,
+        "duplicate_fp": 0,
+        "duplicate_precision": null,
+        "duplicate_recall": 0.0,
+        "duplicate_tn": 1,
+        "duplicate_tp": 0,
+        "invalid_provider_proposal_rate": null,
+        "n": 2,
+        "per_category": {
+          "review": {
+            "f1": 0.6666666666666666,
+            "precision": 0.5,
+            "predicted": 2,
+            "recall": 1.0,
+            "support": 1
+          },
+          "water": {
+            "f1": 0.0,
+            "precision": null,
+            "predicted": 0,
+            "recall": 0.0,
+            "support": 1
+          }
+        },
+        "rag_correct_abstentions": 1,
+        "rag_expected_abstentions": 1,
+        "rag_mrr": 0.0,
+        "rag_positive_queries": 1,
+        "rag_recall_at_2": 0.0,
+        "sensitive_failure_rate": null,
+        "sla_state_accuracy": 0.5,
+        "speech_cer": null,
+        "speech_observations": 0,
+        "speech_reference_words": 0,
+        "speech_wer": null
+      }
+    },
+    "local_sql_lexical_fixture_vectors_clock": {
+      "all": {
+        "abstention_rate": 0.5,
+        "breach_false_negative": 0,
+        "breach_false_positive": 0,
+        "breach_true_positive": 2,
+        "candidate_review_fraction": 0.5,
+        "classification_accuracy": 0.6666666666666666,
+        "classification_macro_f1_present": 0.6555555555555556,
+        "confusion_actual_by_predicted": {
+          "review": {
+            "review": 1,
+            "road": 0,
+            "water": 0
+          },
+          "road": {
+            "review": 1,
+            "road": 1,
+            "water": 0
+          },
+          "water": {
+            "review": 1,
+            "road": 0,
+            "water": 2
+          }
+        },
+        "coverage": 0.5,
+        "covered_accuracy": 1.0,
+        "duplicate_f1": 1.0,
+        "duplicate_false_negative_rate": 0.0,
+        "duplicate_false_positive_rate": 0.0,
+        "duplicate_fn": 0,
+        "duplicate_fp": 0,
+        "duplicate_precision": 1.0,
+        "duplicate_recall": 1.0,
+        "duplicate_tn": 3,
+        "duplicate_tp": 3,
+        "invalid_provider_proposal_rate": null,
+        "n": 6,
+        "per_category": {
+          "review": {
+            "f1": 0.5,
+            "precision": 0.3333333333333333,
+            "predicted": 3,
+            "recall": 1.0,
+            "support": 1
+          },
+          "road": {
+            "f1": 0.6666666666666666,
+            "precision": 1.0,
+            "predicted": 1,
+            "recall": 0.5,
+            "support": 2
+          },
+          "water": {
+            "f1": 0.8,
+            "precision": 1.0,
+            "predicted": 2,
+            "recall": 0.6666666666666666,
+            "support": 3
+          }
+        },
+        "rag_correct_abstentions": 1,
+        "rag_expected_abstentions": 1,
+        "rag_mrr": 0.6,
+        "rag_positive_queries": 5,
+        "rag_recall_at_2": 0.6,
+        "sensitive_failure_rate": null,
+        "sla_state_accuracy": 1.0,
+        "speech_cer": null,
+        "speech_observations": 0,
+        "speech_reference_words": 0,
+        "speech_wer": null
+      },
+      "en": {
+        "abstention_rate": 0.5,
+        "breach_false_negative": 0,
+        "breach_false_positive": 0,
+        "breach_true_positive": 1,
+        "candidate_review_fraction": 0.5,
+        "classification_accuracy": 0.5,
+        "classification_macro_f1_present": 0.5,
+        "confusion_actual_by_predicted": {
+          "review": {
+            "review": 0,
+            "road": 0,
+            "water": 0
+          },
+          "road": {
+            "review": 1,
+            "road": 0,
+            "water": 0
+          },
+          "water": {
+            "review": 0,
+            "road": 0,
+            "water": 1
+          }
+        },
+        "coverage": 0.5,
+        "covered_accuracy": 1.0,
+        "duplicate_f1": 1.0,
+        "duplicate_false_negative_rate": 0.0,
+        "duplicate_false_positive_rate": 0.0,
+        "duplicate_fn": 0,
+        "duplicate_fp": 0,
+        "duplicate_precision": 1.0,
+        "duplicate_recall": 1.0,
+        "duplicate_tn": 1,
+        "duplicate_tp": 1,
+        "invalid_provider_proposal_rate": null,
+        "n": 2,
+        "per_category": {
+          "review": {
+            "f1": 0.0,
+            "precision": 0.0,
+            "predicted": 1,
+            "recall": null,
+            "support": 0
+          },
+          "road": {
+            "f1": 0.0,
+            "precision": null,
+            "predicted": 0,
+            "recall": 0.0,
+            "support": 1
+          },
+          "water": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "predicted": 1,
+            "recall": 1.0,
+            "support": 1
+          }
+        },
+        "rag_correct_abstentions": 0,
+        "rag_expected_abstentions": 0,
+        "rag_mrr": 0.5,
+        "rag_positive_queries": 2,
+        "rag_recall_at_2": 0.5,
+        "sensitive_failure_rate": null,
+        "sla_state_accuracy": 1.0,
+        "speech_cer": null,
+        "speech_observations": 0,
+        "speech_reference_words": 0,
+        "speech_wer": null
+      },
+      "hi": {
+        "abstention_rate": 0.5,
+        "breach_false_negative": 0,
+        "breach_false_positive": 0,
+        "breach_true_positive": 0,
+        "candidate_review_fraction": 0.5,
+        "classification_accuracy": 0.5,
+        "classification_macro_f1_present": 0.5,
+        "confusion_actual_by_predicted": {
+          "review": {
+            "review": 0,
+            "road": 0,
+            "water": 0
+          },
+          "road": {
+            "review": 0,
+            "road": 1,
+            "water": 0
+          },
+          "water": {
+            "review": 1,
+            "road": 0,
+            "water": 0
+          }
+        },
+        "coverage": 0.5,
+        "covered_accuracy": 1.0,
+        "duplicate_f1": 1.0,
+        "duplicate_false_negative_rate": 0.0,
+        "duplicate_false_positive_rate": 0.0,
+        "duplicate_fn": 0,
+        "duplicate_fp": 0,
+        "duplicate_precision": 1.0,
+        "duplicate_recall": 1.0,
+        "duplicate_tn": 1,
+        "duplicate_tp": 1,
+        "invalid_provider_proposal_rate": null,
+        "n": 2,
+        "per_category": {
+          "review": {
+            "f1": 0.0,
+            "precision": 0.0,
+            "predicted": 1,
+            "recall": null,
+            "support": 0
+          },
+          "road": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "predicted": 1,
+            "recall": 1.0,
+            "support": 1
+          },
+          "water": {
+            "f1": 0.0,
+            "precision": null,
+            "predicted": 0,
+            "recall": 0.0,
+            "support": 1
+          }
+        },
+        "rag_correct_abstentions": 0,
+        "rag_expected_abstentions": 0,
+        "rag_mrr": 0.5,
+        "rag_positive_queries": 2,
+        "rag_recall_at_2": 0.5,
+        "sensitive_failure_rate": null,
+        "sla_state_accuracy": 1.0,
+        "speech_cer": null,
+        "speech_observations": 0,
+        "speech_reference_words": 0,
+        "speech_wer": null
+      },
+      "mr": {
+        "abstention_rate": 0.5,
+        "breach_false_negative": 0,
+        "breach_false_positive": 0,
+        "breach_true_positive": 1,
+        "candidate_review_fraction": 0.5,
+        "classification_accuracy": 1.0,
+        "classification_macro_f1_present": 1.0,
+        "confusion_actual_by_predicted": {
+          "review": {
+            "review": 1,
+            "water": 0
+          },
+          "water": {
+            "review": 0,
+            "water": 1
+          }
+        },
+        "coverage": 0.5,
+        "covered_accuracy": 1.0,
+        "duplicate_f1": 1.0,
+        "duplicate_false_negative_rate": 0.0,
+        "duplicate_false_positive_rate": 0.0,
+        "duplicate_fn": 0,
+        "duplicate_fp": 0,
+        "duplicate_precision": 1.0,
+        "duplicate_recall": 1.0,
+        "duplicate_tn": 1,
+        "duplicate_tp": 1,
+        "invalid_provider_proposal_rate": null,
+        "n": 2,
+        "per_category": {
+          "review": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "predicted": 1,
+            "recall": 1.0,
+            "support": 1
+          },
+          "water": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "predicted": 1,
+            "recall": 1.0,
+            "support": 1
+          }
+        },
+        "rag_correct_abstentions": 1,
+        "rag_expected_abstentions": 1,
+        "rag_mrr": 1.0,
+        "rag_positive_queries": 1,
+        "rag_recall_at_2": 1.0,
+        "sensitive_failure_rate": null,
+        "sla_state_accuracy": 1.0,
+        "speech_cer": null,
+        "speech_observations": 0,
+        "speech_reference_words": 0,
+        "speech_wer": null
+      }
+    }
+  },
+  "schema": 1,
+  "scope": "fictional_engineering_only"
+}

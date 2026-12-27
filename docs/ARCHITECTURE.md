@@ -91,3 +91,7 @@ A Vite SPA uses a same-origin proxy, runtime-validated DTOs and an in-memory aut
 ## Phase 9 case management
 
 The Vite officer workspace uses the existing FastAPI authentication and decision services. A distinct loopback factory composes case management, RAG, duplicate, SLA and ephemeral workflow routes. The citizen portal consumes the isolated resolution contract through an explicit flag. [Architecture and routes](PHASE9_OFFICER_PORTAL.md)
+
+## Phase 11 offline verification
+
+The isolated benchmark projects typed workflow events into an OTLP payload entirely in memory. Local SQL audit records retain authority. [Trace design and approval boundary](PHASE11_EVALUATION_AND_OBSERVABILITY.md#langfuse-integration-decision)

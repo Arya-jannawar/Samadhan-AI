@@ -273,7 +273,7 @@ function Desk() {
                   <Route
                     path="/cases/:id"
                     element={
-                      <CasePage key={dep.id} dep={dep.id} manage={dep.assign} />
+                      <CasePage key={dep.id} dep={dep.id} manage={dep.assign} audit={q.data?.audit} />
                     }
                   />
                 )}{" "}
@@ -302,7 +302,7 @@ export default function App() {
   return (
     <Language.Provider value={lang}>
       <a className="skip" href="#main">
-        Skip to content
+        {lang === "hi" ? "मुख्य भाग पर जाएँ" : lang === "mr" ? "मुख्य मजकुरावर जा" : "Skip to content"}
       </a>
       <label className="lang">
         <Globe size={15} />

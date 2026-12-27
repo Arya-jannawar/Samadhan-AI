@@ -26,7 +26,10 @@ from app.rag.vector_store import LocalVectorStore, VectorRow
 
 
 def run(root, count, scorer):
-    import psutil  # Optional benchmark instrumentation only.
+    try:
+        import psutil
+    except ImportError:
+        psutil = None
 
     rng = random.Random(421)
     spec = IndexSpec(
@@ -120,7 +123,7 @@ def run(root, count, scorer):
         second = replacement.result()
         replace = perf_counter() - t
     assert store.search_published(spec, query).generation == second
-    mem = psutil.Process().memory_info()
+    mem = psutil.Process().memory_info() if psutil is not None else None
     return dict(
         rows=count,
         scorer=scorer,

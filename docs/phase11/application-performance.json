@@ -1,0 +1,52 @@
+{
+  "os": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.9",
+  "concurrency": 1,
+  "warmups": 1,
+  "repetitions": 20,
+  "timings": {
+    "asgi_live": {
+      "median_ms": 7.5121,
+      "p95_ms": 8.8965,
+      "cpu_ms_including_warmup": 187.5,
+      "failures": 0
+    },
+    "sqlite_index_lookup": {
+      "median_ms": 0.0063,
+      "p95_ms": 0.0085,
+      "cpu_ms_including_warmup": 0.0,
+      "failures": 0
+    },
+    "privacy_to_interrupt_cleanup": {
+      "median_ms": 6.8035,
+      "p95_ms": 9.095,
+      "cpu_ms_including_warmup": 156.25,
+      "failures": 0
+    },
+    "duplicate_pair": {
+      "median_ms": 0.02325,
+      "p95_ms": 0.0382,
+      "cpu_ms_including_warmup": 0.0,
+      "failures": 0
+    },
+    "sla_clock": {
+      "median_ms": 0.01745,
+      "p95_ms": 0.0278,
+      "cpu_ms_including_warmup": 0.0,
+      "failures": 0
+    }
+  },
+  "bundles": {
+    "citizen": {
+      "js_css_bytes": 509802,
+      "gzip_bytes": 157105
+    },
+    "officer": {
+      "js_css_bytes": 467507,
+      "gzip_bytes": 143104
+    }
+  },
+  "wall_seconds": 0.5896167000028072,
+  "process_cpu_seconds": 0.515625,
+  "peak_process_working_set_bytes": 187645952
+}

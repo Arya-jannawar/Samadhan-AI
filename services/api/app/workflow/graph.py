@@ -19,7 +19,7 @@ def done(outcome):
     return dict(node="finish", gate=None, outcome=outcome)
 
 
-def build(tools, emit: EventSink):
+def build(tools, emit: EventSink, *, saver=None):
     def privacy(s):
         f = tools.facts(s)
         if f.get("registered"):
@@ -146,10 +146,18 @@ def build(tools, emit: EventSink):
                     run=s["run"],
                     correlation=s["correlation"],
                     node=name,
+                    reason=output.get("gate"),
+                    execution=(
+                        "provider_configured"
+                        if name in {"intake", "classification"} and tools.provider is not None
+                        else "local"
+                    ),
                     started=start,
                     tool={
                         "privacy": "current_scope",
-                        "intake": "structured_extraction" if tools.provider is not None else "local_extraction",
+                        "intake": "structured_extraction"
+                        if tools.provider is not None
+                        else "local_extraction",
                         "classification": "category_check",
                         "rag": "recommendation_receipt",
                         "duplicate": "duplicate_detection",
@@ -193,5 +201,6 @@ def build(tools, emit: EventSink):
     graph.add_node("finish", lambda _: {})
     graph.add_edge("finish", END)
     graph.add_edge(START, "privacy")
-    saver = InMemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=[]))
+    if saver is None:
+        saver = InMemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=[]))
     return graph.compile(checkpointer=saver), saver

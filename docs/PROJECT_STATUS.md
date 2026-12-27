@@ -195,3 +195,7 @@ Phase 8 implements the local citizen portal against authenticated FastAPI contra
 Phase 8 is published at `6dd0bb7846d414ea9ee0d14ea77a57409be7402c`. Phase 9 adds a loopback-only case workspace, read-only administration and citizen resolution feedback for owner review. See [Phase 9 evidence and acceptance boundaries](PHASE9_OFFICER_PORTAL.md).
 
 Local validation completed with 486 backend tests passed and 3 skipped, 16 citizen tests passed and 8 officer tests passed. Edge exercised the complete fictional resolution and citizen acceptance path. Owner publication and external runtime acceptance remain open.
+
+## Phase 11 offline verification
+
+The offline candidate has completed local portal, backend and migration validation. Genuine provider quality, hosted CI and durable restart acceptance remain pending. [Phase 11 decision and evidence](PHASE11_EVALUATION_AND_OBSERVABILITY.md)

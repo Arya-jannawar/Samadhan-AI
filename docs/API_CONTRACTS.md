@@ -110,3 +110,7 @@ The portal consumes the existing auth, draft, clarification, versioned preview/c
 ## Phase 9 case management
 
 The isolated `/api/v1/casework` family provides current scopes, bounded department queues, case detail, versioned human decisions, citizen resolutions, administrative projections and authorized workflow events. The normal application retains its existing route inventory. [Route and transition reference](PHASE9_OFFICER_PORTAL.md)
+
+## Phase 11 offline verification
+
+The ordinary production OpenAPI inventory contains 17 paths. The trace view consumes only isolated officer casework events under the existing audit and scope checks. [Phase 11 contract verification](PHASE11_ASSURANCE.md#officer-agent-trace-dashboard)

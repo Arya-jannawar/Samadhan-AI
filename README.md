@@ -8,6 +8,8 @@ Civic complaints can be difficult to submit, route and track across departments.
 
 ## Current status
 
+The [Phase 11 offline assurance report](docs/PHASE11_ASSURANCE.md) covers the isolated officer case timeline, fictional multilingual evaluation, local telemetry, benchmark results and remaining approval gates.
+
 The isolated Phase 10 lab connects the React portals, LangGraph, SQLite and FastAPI for human-reviewed actions and simulated delivery. Microphone recordings stay on the device. Groq is disabled. See the [Phase 10 report](docs/PHASE10_VOICE_AND_ACTIONS.md) for verified scope, startup and outstanding approvals.
 
 The FastAPI backend supports opt-in authentication, scoped authorization, privacy controls, citizen intake and confirmed registration. Phase 4 implements historical retrieval, immutable SQLite vector generations, authenticated historical review and transactional advisory receipts. The complete release path runs with fictional fixtures. The controlled HackFusion ingestion was validated separately. Actual historical review, PostgreSQL enforcement, offline multilingual E5 evaluation and deployment acceptance remain pending. Production release domains are disabled and the recommendation router is unmounted.
@@ -84,3 +86,7 @@ The citizen portal supports English, Hindi and Marathi intake, explicit confirma
 ## Phase 9 case management
 
 The officer workspace and citizen resolution panel run against a disposable authenticated FastAPI lab. See the [Phase 9 case management guide](docs/PHASE9_OFFICER_PORTAL.md) for the three-terminal setup, permission matrix and browser captures.
+
+## Phase 11 offline verification
+
+The [Phase 11 final review](docs/PHASE11_FINAL_REVIEW.md) contains the regression evidence, publication review and seven approval decisions. The [requirements reconciliation](docs/PHASE11_EVALUATION_AND_OBSERVABILITY.md) links the measured fixture results.

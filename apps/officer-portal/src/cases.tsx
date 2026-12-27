@@ -1,4 +1,5 @@
 import { Automation } from "./automation";
+import { CaseTrace } from "./trace";
 import { z } from "zod";
 import { useContext, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -188,7 +189,7 @@ export function Queue({ dep }: { dep: string }) {
     </>
   );
 }
-export function CasePage({ dep, manage }: { dep: string; manage: boolean }) {
+export function CasePage({ dep, manage, audit }: { dep: string; manage: boolean; audit?: boolean }) {
   const { id } = useParams(),
     base = "/casework/departments/" + dep,
     url = base + "/cases/" + encodeURIComponent(id ?? ""),
@@ -272,6 +273,9 @@ export function CasePage({ dep, manage }: { dep: string; manage: boolean }) {
               more={q.data.history.length === 25 || q.data.events.length === 25}
             />
           </Panel>
+          {audit && import.meta.env.VITE_PHASE11_LAB === "true" && (
+            <CaseTrace key={url} path={url} />
+          )}
           {import.meta.env.VITE_PHASE10_LAB === "true" && (
             <Automation
               dep={dep}

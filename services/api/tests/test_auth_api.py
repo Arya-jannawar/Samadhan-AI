@@ -42,7 +42,6 @@ def auth_context(tmp_path):
         cwd=Path(__file__).resolve().parents[3],
         env=env,
         check=True,
-        capture_output=True,
     )
     engine = create_db_engine(url)
     config = Settings(

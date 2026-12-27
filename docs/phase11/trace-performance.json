@@ -1,0 +1,19 @@
+﻿{
+  "events_per_run": 32,
+  "runs": 128,
+  "samples_per_selector": 100,
+  "timings": {
+    "case": {
+      "median_ms": 0.3701,
+      "p95_ms": 0.5122
+    },
+    "correlation": {
+      "median_ms": 0.4621,
+      "p95_ms": 0.8754
+    },
+    "no_match": {
+      "median_ms": 0.37870000000000004,
+      "p95_ms": 0.4923
+    }
+  }
+}

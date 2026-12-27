@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "purpose": "fictional reviewer worksheet",
+  "reviewer_code": null,
+  "category_choices": [
+    "water",
+    "road",
+    "review"
+  ],
+  "evidence_documents": {
+    "en": [
+      "Water",
+      "Road"
+    ],
+    "hi": [
+      "पानी",
+      "सड़क"
+    ],
+    "mr": [
+      "पाणी",
+      "रस्ता"
+    ]
+  },
+  "evidence_order": [
+    "water",
+    "road"
+  ],
+  "deadline_hours": 24,
+  "items": [
+    {
+      "id": "en-1",
+      "language": "en",
+      "fictional_statement": "Water pipe leaks",
+      "fixture_pair_same_place": true,
+      "fixture_vectors": "parallel",
+      "elapsed_hours": 3,
+      "category_label": null,
+      "relevant_document_ids": null,
+      "pair_label": null,
+      "deadline_state": null,
+      "language_comments": null,
+      "audio_status": "no_approved_clip",
+      "verbatim_transcript": null
+    },
+    {
+      "id": "en-2",
+      "language": "en",
+      "fictional_statement": "Broken pavement",
+      "fixture_pair_same_place": true,
+      "fixture_vectors": "orthogonal",
+      "elapsed_hours": 25,
+      "category_label": null,
+      "relevant_document_ids": null,
+      "pair_label": null,
+      "deadline_state": null,
+      "language_comments": null,
+      "audio_status": "no_approved_clip",
+      "verbatim_transcript": null
+    },
+    {
+      "id": "hi-1",
+      "language": "hi",
+      "fictional_statement": "सड़क पर गड्ढा है",
+      "fixture_pair_same_place": false,
+      "fixture_vectors": "parallel",
+      "elapsed_hours": 20,
+      "category_label": null,
+      "relevant_document_ids": null,
+      "pair_label": null,
+      "deadline_state": null,
+      "language_comments": null,
+      "audio_status": "no_approved_clip",
+      "verbatim_transcript": null
+    },
+    {
+      "id": "hi-2",
+      "language": "hi",
+      "fictional_statement": "नल से रिसाव है",
+      "fixture_pair_same_place": true,
+      "fixture_vectors": "parallel",
+      "elapsed_hours": 24,
+      "category_label": null,
+      "relevant_document_ids": null,
+      "pair_label": null,
+      "deadline_state": null,
+      "language_comments": null,
+      "audio_status": "no_approved_clip",
+      "verbatim_transcript": null
+    },
+    {
+      "id": "mr-1",
+      "language": "mr",
+      "fictional_statement": "पाणी गळत आहे",
+      "fixture_pair_same_place": true,
+      "fixture_vectors": "parallel",
+      "elapsed_hours": 30,
+      "category_label": null,
+      "relevant_document_ids": null,
+      "pair_label": null,
+      "deadline_state": null,
+      "language_comments": null,
+      "audio_status": "no_approved_clip",
+      "verbatim_transcript": null
+    },
+    {
+      "id": "mr-2",
+      "language": "mr",
+      "fictional_statement": "मदत हवी आहे",
+      "fixture_pair_same_place": false,
+      "fixture_vectors": "orthogonal",
+      "elapsed_hours": 0,
+      "category_label": null,
+      "relevant_document_ids": null,
+      "pair_label": null,
+      "deadline_state": null,
+      "language_comments": null,
+      "audio_status": "no_approved_clip",
+      "verbatim_transcript": null
+    }
+  ]
+}

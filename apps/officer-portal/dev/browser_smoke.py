@@ -34,6 +34,7 @@ env = dict(
     SAMADHAN_OFFICER_LAB=str(tmp),
     VITE_CASEWORK_ENABLED="true",
     VITE_PHASE10_LAB="true",
+    VITE_PHASE11_LAB="true",
     SAMADHAN_DATABASE_URL="sqlite:///" + (tmp / "fictional.sqlite").as_posix(),
     SAMADHAN_AUTH_ENABLED="true",
     SAMADHAN_JWT_SECRET=base64.b64encode(secrets.token_bytes(48)).decode(),
@@ -183,7 +184,21 @@ try:
             text,
         )
 
+    def accessibility_probe():
+        wait(lambda: js('!!document.querySelector("a.skip")'), "skip navigation")
+        cmd("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"reduce"}])
+        assert js('matchMedia("(prefers-reduced-motion: reduce)").matches')
+        # Some routed pages focus main on mount. Start a fresh keyboard traversal.
+        js('document.querySelector("a.skip").focus()')
+        cmd("Input.dispatchKeyEvent", type="keyDown", key="Tab", windowsVirtualKeyCode=9)
+        cmd("Input.dispatchKeyEvent", type="keyUp", key="Tab", windowsVirtualKeyCode=9)
+        assert js('document.activeElement !== document.body && document.activeElement !== document.querySelector("a.skip")')
+        assert js('getComputedStyle(document.activeElement).outlineStyle !== "none"')
+        target = js('document.querySelector("a.skip").hash')
+        assert js('!!document.querySelector('+json.dumps(target)+')')
+
     cmd("Page.navigate", url="http://127.0.0.1:5173/")
+    accessibility_probe()
     click("Sign in")
     click("Create account")
     heading("Create account")
@@ -222,7 +237,7 @@ try:
         [
             python,
             "-c",
-            "from fictional_authority import setup,grant; import sys; setup(sys.stdin.readline().strip()); grant(sys.argv[1])",
+            "from fictional_authority import setup,grant,enable_fictional_auditor; import sys; setup(sys.stdin.readline().strip()); grant(sys.argv[1]); enable_fictional_auditor()",
             reference,
         ],
         input=staff_password + "\n",
@@ -232,6 +247,7 @@ try:
     )
     cmd("Page.navigate", url="http://127.0.0.1:5174/")
     heading("Staff sign in")
+    accessibility_probe()
     field("[name=email]", "officer@phase9.example.com")
     field("[name=password]", staff_password)
     click("Sign in")
@@ -262,6 +278,9 @@ try:
     )
     click(reference)
     heading("Record a human decision")
+    heading("Local case timeline")
+    wait(lambda: js('document.body.innerText.includes("No recorded events")'), "trace empty state")
+    click("Refresh timeline")
 
     def select_option(index, value):
         selector = 'document.querySelectorAll("main form select")[' + str(index) + "]"
@@ -311,8 +330,49 @@ try:
         lambda: js('document.querySelector("main .pill")?.textContent') == "Closed",
         "citizen acceptance",
     )
+    # The citizen journey above retains its unknown policy snapshots. Exercise a
+    # second, explicitly ordinary synthetic case through the existing graph API.
+    trace_gid = subprocess.check_output(
+        [python, "-c", "from fictional_authority import seed_trace_smoke_case; print(seed_trace_smoke_case())"],
+        env=fixture_env, text=True,
+    ).strip()
+
+    def local_post(path, body, token=None):
+        headers = {"Content-Type": "application/json"}
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        req = urllib.request.Request("http://127.0.0.1:8000/api/v1/" + path,
+                                     data=json.dumps(body).encode(), headers=headers)
+        with urllib.request.urlopen(req, timeout=15) as response:
+            return json.load(response), response.headers["X-Correlation-ID"]
+
+    staff_token, _ = local_post("auth/login", {"email": "officer@phase9.example.com", "password": staff_password})
+    trace_run, correlation = local_post("workflows", {"kind":"grievance", "resource":trace_gid},
+                                        staff_token["access_token"])
+    cmd("Page.navigate", url="http://127.0.0.1:5174/")
+    heading("Staff sign in")
+    field("[name=email]", "officer@phase9.example.com")
+    field("[name=password]", staff_password)
+    click("Sign in")
+    click("PHASE11-TRACE-FIXTURE")
+    heading("Local case timeline")
+    wait(lambda: js('document.querySelector(".case-trace")?.innerText.includes('
+                    + json.dumps(trace_run["run"]) + ')'), "real graph run")
+    selector = 'input[aria-invalid]'
+    field(selector, correlation)
+    click("Filter")
+    wait(lambda: js('document.querySelector(".case-trace")?.innerText.includes("current_scope")'),
+         "scoped privacy event")
+    js('document.querySelector(".case-trace").scrollIntoView({block:"center"})')
+    (lab / "agent-trace.png").write_bytes(
+        base64.b64decode(cmd("Page.captureScreenshot", format="png")["data"])
+    )
+    js('document.querySelector("input[aria-invalid]").select()')
+    field(selector, "00000000-0000-4000-8000-000000000001")
+    click("Filter")
+    wait(lambda: js('document.body.innerText.includes("No recorded events")'), "unmatched correlation")
     print(
-        "PASS real citizen registration, confirmation, case-scoped route, assignment, investigation, resolution and citizen acceptance; three responsive captures"
+        "PASS fictional citizen lifecycle, three responsive captures, separate seeded case with real graph events and correlation filtering"
     )
 except Exception:
     if "js" in globals():

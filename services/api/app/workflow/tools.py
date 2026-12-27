@@ -48,7 +48,11 @@ class Tools:
         with self.sessions() as db:
             if s["kind"] == "grievance":
                 scope = staff_scope(db, actor, UUID(gid))
-                return dict(resource_version=scope.version, approved_policy=True)
+                return dict(
+                    resource_version=scope.version,
+                    approved_policy=True,
+                    department=str(scope.department_id),
+                )
             d = db.get(GrievanceDraft, gid)
             if d is None:
                 raise inaccessible()

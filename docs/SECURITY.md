@@ -145,3 +145,7 @@ The portal keeps the bearer and private query cache in memory, clears them on lo
 ## Phase 9 case management
 
 A named initial-review permission binds an actor, one grievance and one destination. Sensitive and identity-hiding checks are independent. SQLite case writes reserve the writer lock before reading grants, commit decisions with audit and advance release epochs. Administrators have no implicit case visibility. [Case security boundaries](PHASE9_OFFICER_PORTAL.md)
+
+## Phase 11 offline verification
+
+The [Phase 11 control assessment](SECURITY_ASSESSMENT.md) identifies tested authorization, audit and provider boundaries, along with remaining deployment and PostgreSQL checks.

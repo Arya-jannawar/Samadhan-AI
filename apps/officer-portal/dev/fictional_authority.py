@@ -1,6 +1,7 @@
 """Explicit local test setup. No HTTP grant endpoint or default password."""
 
 import argparse
+from datetime import UTC, datetime
 from getpass import getpass
 
 from officer_lab import lab_path
@@ -8,7 +9,15 @@ from sqlalchemy import select
 
 from app.core.passwords import hash_password
 from app.db.session import SessionLocal
-from app.models import ActorAuthorizationVersion, Category, Department, Grievance, Role, User
+from app.models import (
+    ActorAuthorizationVersion,
+    Category,
+    Department,
+    Grievance,
+    GrievanceDraft,
+    Role,
+    User,
+)
 from app.models.casework import CaseMandate
 from app.services.casework import HIDDEN, INITIAL, SENSITIVE
 from app.services.release_writers import set_role_assignment
@@ -68,13 +77,69 @@ def grant(reference):
             )
 
 
+def enable_fictional_auditor():
+    """Explicitly grant the existing global admin role only in the marked disposable lab."""
+    lab_path()
+    with SessionLocal.begin() as db:
+        actor = db.scalar(select(User.id).where(User.email == EMAIL))
+        role = db.scalar(select(Role.id).where(Role.code == "system_admin"))
+        if actor is None or role is None:
+            raise ValueError("Configure fictional staff first")
+        set_role_assignment(db, actor, role, None, granted=True)
+
+
+def seed_trace_smoke_case():
+    """Independent ordinary-case fixture for the browser test. Never relax an existing case."""
+    lab_path()
+    with SessionLocal.begin() as db:
+        owner = db.scalar(select(User.id).where(User.email == "browser@phase9.example.com"))
+        category = db.scalars(
+            select(Category).where(Category.external_id == "phase9-fixture")
+        ).one()
+        if (
+            owner is None
+            or category.is_sensitive is not False
+            or category.is_identity_hiding is not False
+        ):
+            raise ValueError("Expected reviewed fictional browser inputs")
+        draft = GrievanceDraft(
+            owner_id=owner,
+            confirmed_by_id=owner,
+            confirmed_at=datetime.now(UTC),
+            state="confirmed",
+            complaint_text="Fictional trace fixture",
+            language="en",
+        )
+        db.add(draft)
+        db.flush()
+        case = Grievance(
+            source_draft_id=draft.id,
+            reference="PHASE11-TRACE-FIXTURE",
+            owner_id=owner,
+            complaint_text=draft.complaint_text,
+            language="en",
+            status="routed",
+            department_id=category.responsible_department_id,
+            category_id=category.id,
+            sensitive_snapshot=False,
+            identity_hiding_snapshot=False,
+            human_review_required=False,
+        )
+        db.add(case)
+        db.flush()
+        return case.id
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     opts = parser.add_mutually_exclusive_group(required=True)
     opts.add_argument("--create-fictional-staff", action="store_true")
     opts.add_argument("--grant-fictional-case", metavar="REFERENCE")
+    opts.add_argument("--enable-fictional-auditor", action="store_true")
     args = parser.parse_args()
     if args.create_fictional_staff:
         setup(getpass("New fictional staff password: "))
+    elif args.enable_fictional_auditor:
+        enable_fictional_auditor()
     else:
         grant(args.grant_fictional_case)

@@ -1,0 +1,407 @@
+{
+  "base": "7fdcdc2b7a412eea49b6b58cd9e5d3d3a5e473bd",
+  "tracked_modified": [
+    ".github/workflows/backend-validation.yml",
+    "README.md",
+    "TASKS.md",
+    "apps/officer-portal/dev/browser_smoke.py",
+    "apps/officer-portal/dev/fictional_authority.py",
+    "apps/officer-portal/src/App.tsx",
+    "apps/officer-portal/src/cases.tsx",
+    "apps/officer-portal/src/style.css",
+    "apps/officer-portal/src/test/officer.test.tsx",
+    "docs/AGENT_WORKFLOWS.md",
+    "docs/API_CONTRACTS.md",
+    "docs/ARCHITECTURE.md",
+    "docs/DATABASE_DESIGN.md",
+    "docs/IMPLEMENTATION_PLAN.md",
+    "docs/LOCAL_SETUP.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/SECURITY.md",
+    "services/api/app/api/v1/casework.py",
+    "services/api/app/services/voice_provider.py",
+    "services/api/app/workflow/contracts.py",
+    "services/api/app/workflow/graph.py",
+    "services/api/app/workflow/runtime.py",
+    "services/api/app/workflow/tools.py",
+    "services/api/benchmarks/sqlite_vectors.py",
+    "services/api/tests/test_auth_api.py",
+    "services/api/tests/test_casework.py",
+    "services/api/tests/test_workflow.py"
+  ],
+  "untracked": [
+    "SAMADHAN_AI_COMPLETE_CONTEXT.md",
+    "apps/officer-portal/src/trace.tsx",
+    "docs/EVALUATION_METHODOLOGY.md",
+    "docs/PERFORMANCE_REPORT.md",
+    "docs/PHASE11_ASSURANCE.md",
+    "docs/PHASE11_EVALUATION_AND_OBSERVABILITY.md",
+    "docs/PHASE11_FINAL_REVIEW.md",
+    "docs/SECURITY_ASSESSMENT.md",
+    "docs/phase11/agent-trace.png",
+    "docs/phase11/application-performance.json",
+    "docs/phase11/approval-inputs.json",
+    "docs/phase11/changed-files.json",
+    "docs/phase11/evaluation.json",
+    "docs/phase11/fictional-inventory.json",
+    "docs/phase11/master-requirements.json",
+    "docs/phase11/performance.json",
+    "docs/phase11/review-worksheet.json",
+    "docs/phase11/trace-performance.json",
+    "docs/phase11/validation.json",
+    "services/api/benchmarks/checkpoint_rehearsal.py",
+    "services/api/benchmarks/phase11.py",
+    "services/api/benchmarks/phase11_performance.py",
+    "services/api/benchmarks/provider_evaluation.py",
+    "services/api/benchmarks/review_packet.py",
+    "services/api/benchmarks/reviewed_inventory.py",
+    "services/api/benchmarks/trace_latency.py",
+    "services/api/benchmarks/trace_projection.py",
+    "services/api/tests/test_phase11_evaluation.py",
+    "services/api/tests/test_phase11_reconciliation.py"
+  ],
+  "staged": [],
+  "publication_paths": [
+    ".github/workflows/backend-validation.yml",
+    "README.md",
+    "TASKS.md",
+    "apps/officer-portal/dev/browser_smoke.py",
+    "apps/officer-portal/dev/fictional_authority.py",
+    "apps/officer-portal/src/App.tsx",
+    "apps/officer-portal/src/cases.tsx",
+    "apps/officer-portal/src/style.css",
+    "apps/officer-portal/src/test/officer.test.tsx",
+    "apps/officer-portal/src/trace.tsx",
+    "docs/AGENT_WORKFLOWS.md",
+    "docs/API_CONTRACTS.md",
+    "docs/ARCHITECTURE.md",
+    "docs/DATABASE_DESIGN.md",
+    "docs/EVALUATION_METHODOLOGY.md",
+    "docs/IMPLEMENTATION_PLAN.md",
+    "docs/LOCAL_SETUP.md",
+    "docs/PERFORMANCE_REPORT.md",
+    "docs/PHASE11_ASSURANCE.md",
+    "docs/PHASE11_EVALUATION_AND_OBSERVABILITY.md",
+    "docs/PHASE11_FINAL_REVIEW.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/SECURITY.md",
+    "docs/SECURITY_ASSESSMENT.md",
+    "docs/phase11/agent-trace.png",
+    "docs/phase11/application-performance.json",
+    "docs/phase11/approval-inputs.json",
+    "docs/phase11/changed-files.json",
+    "docs/phase11/evaluation.json",
+    "docs/phase11/fictional-inventory.json",
+    "docs/phase11/master-requirements.json",
+    "docs/phase11/performance.json",
+    "docs/phase11/review-worksheet.json",
+    "docs/phase11/trace-performance.json",
+    "docs/phase11/validation.json",
+    "services/api/app/api/v1/casework.py",
+    "services/api/app/services/voice_provider.py",
+    "services/api/app/workflow/contracts.py",
+    "services/api/app/workflow/graph.py",
+    "services/api/app/workflow/runtime.py",
+    "services/api/app/workflow/tools.py",
+    "services/api/benchmarks/checkpoint_rehearsal.py",
+    "services/api/benchmarks/phase11.py",
+    "services/api/benchmarks/phase11_performance.py",
+    "services/api/benchmarks/provider_evaluation.py",
+    "services/api/benchmarks/review_packet.py",
+    "services/api/benchmarks/reviewed_inventory.py",
+    "services/api/benchmarks/sqlite_vectors.py",
+    "services/api/benchmarks/trace_latency.py",
+    "services/api/benchmarks/trace_projection.py",
+    "services/api/tests/test_auth_api.py",
+    "services/api/tests/test_casework.py",
+    "services/api/tests/test_phase11_evaluation.py",
+    "services/api/tests/test_phase11_reconciliation.py",
+    "services/api/tests/test_workflow.py"
+  ],
+  "preserved_separate": [
+    "SAMADHAN_AI_COMPLETE_CONTEXT.md"
+  ],
+  "original_review_count": 53,
+  "review_additions": [
+    "docs/PHASE11_FINAL_REVIEW.md",
+    "services/api/tests/test_auth_api.py"
+  ],
+  "publication_authorized": false,
+  "review": [
+    {
+      "path": ".github/workflows/backend-validation.yml",
+      "scope": "original",
+      "finding": "Contents read only; pinned action SHAs. CI installs in ephemeral runners only. Remote execution and floating runner/container image resolution require approval."
+    },
+    {
+      "path": "README.md",
+      "scope": "original",
+      "finding": "Links to earlier assurance and final section reconciliation; project-level navigation."
+    },
+    {
+      "path": "TASKS.md",
+      "scope": "original",
+      "finding": "Records pending human review, model and database gates."
+    },
+    {
+      "path": "apps/officer-portal/dev/browser_smoke.py",
+      "scope": "original",
+      "finding": "Loopback browser/API journey, random temporary staff password, marked fictional cases; no operational identity."
+    },
+    {
+      "path": "apps/officer-portal/dev/fictional_authority.py",
+      "scope": "original",
+      "finding": "Admin grant requires explicit CLI switch and marked lab. This grants global admin in the lab; no route or default grant."
+    },
+    {
+      "path": "apps/officer-portal/src/App.tsx",
+      "scope": "original",
+      "finding": "Passes the current audit capability into the case page and localizes the skip link."
+    },
+    {
+      "path": "apps/officer-portal/src/cases.tsx",
+      "scope": "original",
+      "finding": "Trace component requires audit visibility and explicit Phase 11 build flag; key resets the mounted view on case URL change."
+    },
+    {
+      "path": "apps/officer-portal/src/style.css",
+      "scope": "original",
+      "finding": "Scoped case trace layout and wrapping rules; local presentation only."
+    },
+    {
+      "path": "apps/officer-portal/src/test/officer.test.tsx",
+      "scope": "original",
+      "finding": "Exercises invalid filter, stale-result suppression, malformed payload and lab flag/audit visibility. Mock-only login literal."
+    },
+    {
+      "path": "apps/officer-portal/src/trace.tsx",
+      "scope": "original",
+      "finding": "Strict event schema, UUID filter, 100-event limit, translated states and bounded rendering. Technical enum values remain untranslated."
+    },
+    {
+      "path": "docs/AGENT_WORKFLOWS.md",
+      "scope": "original",
+      "finding": "Connects local graph events to scoped officer review."
+    },
+    {
+      "path": "docs/API_CONTRACTS.md",
+      "scope": "original",
+      "finding": "Separates ordinary 17-path API from the isolated trace route."
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "scope": "original",
+      "finding": "Documents in-memory projection and authoritative SQL audit."
+    },
+    {
+      "path": "docs/DATABASE_DESIGN.md",
+      "scope": "original",
+      "finding": "Records unchanged Alembic head and proposed separate checkpoint store."
+    },
+    {
+      "path": "docs/EVALUATION_METHODOLOGY.md",
+      "scope": "original",
+      "finding": "Fixture denominators, data origin and independent evaluation/approval rules. New 30-case holdout has zero reviewed cases today."
+    },
+    {
+      "path": "docs/IMPLEMENTATION_PLAN.md",
+      "scope": "original",
+      "finding": "Defines prerequisites for independently scoped future pilots."
+    },
+    {
+      "path": "docs/LOCAL_SETUP.md",
+      "scope": "original",
+      "finding": "Fresh disposable credentials replace a static demo password; setup stays local."
+    },
+    {
+      "path": "docs/PERFORMANCE_REPORT.md",
+      "scope": "original",
+      "finding": "Local fixture sizes, timing methods, medians, P95s and concurrency are scoped. Historical values retained."
+    },
+    {
+      "path": "docs/PHASE11_ASSURANCE.md",
+      "scope": "original",
+      "finding": "Historical first delivery and reproduction recipe. Earlier counts preserved; superseding decision linked."
+    },
+    {
+      "path": "docs/PHASE11_EVALUATION_AND_OBSERVABILITY.md",
+      "scope": "original",
+      "finding": "Original 25-section reconciliation; previous regression retained as historical and newer final review linked."
+    },
+    {
+      "path": "docs/PHASE11_FINAL_REVIEW.md",
+      "scope": "review addition",
+      "finding": "Review addition. Records diagnosis, audit dispositions and seven individually bounded, unapproved pilots."
+    },
+    {
+      "path": "docs/PROJECT_STATUS.md",
+      "scope": "original",
+      "finding": "Scopes accepted work to offline verification and records pending integrations."
+    },
+    {
+      "path": "docs/SECURITY.md",
+      "scope": "original",
+      "finding": "References prototype authorization and isolation assessment."
+    },
+    {
+      "path": "docs/SECURITY_ASSESSMENT.md",
+      "scope": "original",
+      "finding": "Documents tested controls, bounded threats, browser coverage and outstanding deployment and database evidence."
+    },
+    {
+      "path": "docs/phase11/agent-trace.png",
+      "scope": "original",
+      "finding": "Visually inspected. Fictional case trace with opaque IDs, time and code values; no personal or credential content visible."
+    },
+    {
+      "path": "docs/phase11/application-performance.json",
+      "scope": "original",
+      "finding": "Measured in-process workload, bundle sizes and CPU/working-set values; benchmark loops stop on assertion failure."
+    },
+    {
+      "path": "docs/phase11/approval-inputs.json",
+      "scope": "original",
+      "finding": "Three exact fictional local strings and hashes; no external authorizations or audio files."
+    },
+    {
+      "path": "docs/phase11/changed-files.json",
+      "scope": "original",
+      "finding": "Original review membership retained; current tracked/untracked lists and context exclusion reconciled with local Git."
+    },
+    {
+      "path": "docs/phase11/evaluation.json",
+      "scope": "original",
+      "finding": "Exact parsed equality to a fresh offline report. Per-language counts and unavailable metrics preserved."
+    },
+    {
+      "path": "docs/phase11/fictional-inventory.json",
+      "scope": "original",
+      "finding": "Six documented engineering cases with developer expectations; no independent or operational records."
+    },
+    {
+      "path": "docs/phase11/master-requirements.json",
+      "scope": "original",
+      "finding": "Recounted 25 sections and 478 subrequirements. Proposal validation distinguished from actual service execution."
+    },
+    {
+      "path": "docs/phase11/performance.json",
+      "scope": "original",
+      "finding": "Earlier exact-search measurement, 800 rows, stdlib backend. Historical timings and unavailable peak memory identified."
+    },
+    {
+      "path": "docs/phase11/review-worksheet.json",
+      "scope": "original",
+      "finding": "Exact parsed equality to fresh blank worksheet; no human labels or approvals."
+    },
+    {
+      "path": "docs/phase11/trace-performance.json",
+      "scope": "original",
+      "finding": "Historical timings for bounded in-process selectors; excludes HTTP and authorization latency."
+    },
+    {
+      "path": "docs/phase11/validation.json",
+      "scope": "original",
+      "finding": "Historical results remain discrete; final independent pytest invocation recorded separately."
+    },
+    {
+      "path": "services/api/app/api/v1/casework.py",
+      "scope": "original",
+      "finding": "New read route checks audit permission and visible case/department, rechecks nonempty snapshots before release."
+    },
+    {
+      "path": "services/api/app/services/voice_provider.py",
+      "scope": "original",
+      "finding": "Request-local usage restricted to bounded integer fields; actual evaluation provider is unbound by default."
+    },
+    {
+      "path": "services/api/app/workflow/contracts.py",
+      "scope": "original",
+      "finding": "Execution mode and decision reason use enumerations; existing event defaults retained."
+    },
+    {
+      "path": "services/api/app/workflow/graph.py",
+      "scope": "original",
+      "finding": "Optional saver injection and local/configured execution classification; configured provider is not proof of inference."
+    },
+    {
+      "path": "services/api/app/workflow/runtime.py",
+      "scope": "original",
+      "finding": "Department-bound selection, registry pruning, sorted results, limit and safe failure diagnostics; process-local storage."
+    },
+    {
+      "path": "services/api/app/workflow/tools.py",
+      "scope": "original",
+      "finding": "Includes source department from current staff scope; no new authority or outbound tool."
+    },
+    {
+      "path": "services/api/benchmarks/checkpoint_rehearsal.py",
+      "scope": "original",
+      "finding": "Memory reconstruction demonstrated; SQLite branch imports optional saver only when explicitly selected."
+    },
+    {
+      "path": "services/api/benchmarks/phase11.py",
+      "scope": "original",
+      "finding": "Deterministic, by-language scorer and constant comparator; no provider discovery. Historic generic CER differs from speech pilot whitespace convention."
+    },
+    {
+      "path": "services/api/benchmarks/phase11_performance.py",
+      "scope": "original",
+      "finding": "One warmup and 20 timed calls, no live providers, graph tracing disabled. Requires prior portal builds."
+    },
+    {
+      "path": "services/api/benchmarks/provider_evaluation.py",
+      "scope": "original",
+      "finding": "Explicit injected single-case calls. Raw text/audio never enters public metrics. Genuine authorization and approved digest custody remain caller controls."
+    },
+    {
+      "path": "services/api/benchmarks/review_packet.py",
+      "scope": "original",
+      "finding": "Generates a label-free engineering worksheet; does not certify independent review."
+    },
+    {
+      "path": "services/api/benchmarks/reviewed_inventory.py",
+      "scope": "original",
+      "finding": "Checks digest, domain, reviewer codes and normalized overlap. Human identity and near-duplicates still need independent verification."
+    },
+    {
+      "path": "services/api/benchmarks/sqlite_vectors.py",
+      "scope": "original",
+      "finding": "Makes psutil optional for local benchmarking; records unavailable peak working set when absent. Search correctness checks are preserved."
+    },
+    {
+      "path": "services/api/benchmarks/trace_latency.py",
+      "scope": "original",
+      "finding": "Synthetic benchmark-only event population and bounded selector assertions; not a dashboard feed."
+    },
+    {
+      "path": "services/api/benchmarks/trace_projection.py",
+      "scope": "original",
+      "finding": "Pure OTLP envelope projection with no transport or credentials. Requires demo-ID remapping before any external exporter."
+    },
+    {
+      "path": "services/api/tests/test_auth_api.py",
+      "scope": "review addition",
+      "finding": "Review addition. Child Alembic output flows into pytest failure capture. check=True and assertions remain."
+    },
+    {
+      "path": "services/api/tests/test_casework.py",
+      "scope": "original",
+      "finding": "Adds scoped trace and authorization-revocation coverage using isolated local fixtures."
+    },
+    {
+      "path": "services/api/tests/test_phase11_evaluation.py",
+      "scope": "original",
+      "finding": "Tests deterministic comparator, missing observations and rejected malformed rosters."
+    },
+    {
+      "path": "services/api/tests/test_phase11_reconciliation.py",
+      "scope": "original",
+      "finding": "Offline contract, privacy, clip binding, holdout leakage and standard-origin tests."
+    },
+    {
+      "path": "services/api/tests/test_workflow.py",
+      "scope": "original",
+      "finding": "Adds local scope, event ordering, expiry, telemetry failure and reconciliation coverage."
+    }
+  ]
+}

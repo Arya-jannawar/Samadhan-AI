@@ -1,0 +1,30 @@
+{
+  "external_authorizations": [],
+  "text_pilot_candidates": [
+    {
+      "language": "en",
+      "local_projection_input": "Fictional water issue",
+      "sha256_utf8": "53a88ca6d2fcbf11199e3bd3157af78d66b865c9012a8af884aa2e5207520662",
+      "source": "services/api/app/services/voice_provider.py",
+      "permitted_external_payload": "structured allowlisted projection only if separately authorized"
+    },
+    {
+      "language": "hi",
+      "local_projection_input": "काल्पनिक पानी की समस्या",
+      "sha256_utf8": "9f76264d235f809636182afefa75b8ffbda15f2e7b1b37b59e68a002f7f856d1",
+      "source": "services/api/app/services/voice_provider.py",
+      "permitted_external_payload": "structured allowlisted projection only if separately authorized"
+    },
+    {
+      "language": "mr",
+      "local_projection_input": "काल्पनिक पाण्याची समस्या English",
+      "sha256_utf8": "12af21ea03a078ca579a8c3a12bb33d38f6b18ca0fea75c3ca50f69ecc77cfbd",
+      "source": "services/api/app/services/voice_provider.py",
+      "permitted_external_payload": "structured allowlisted projection only if separately authorized"
+    }
+  ],
+  "approved_audio_files": [],
+  "approved_independent_holdout": [],
+  "embedding_manifest_reference": "docs/RAG_DATA_PIPELINE.md",
+  "embedding_download_authorized": false
+}

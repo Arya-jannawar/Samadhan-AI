@@ -220,8 +220,11 @@ def test_fictional_rag_handoff_uses_existing_release_receipt(reviewed_case):
     c = reviewed_case
     backend, req, _, _ = prepare_release(c)
     r = WorkflowRuntime(Tools(c.sessions, c.config, rag=backend))
-    status = r.start(req.actor, Start(kind="grievance", resource=req.grievance), uuid4())
+    status = r.start(req.actor, Start(kind="grievance", resource=req.grievance), req.correlation)
     assert status.historical_outcome == "advisory"
+    events = r.case_events(req.grievance, r.entries[status.run].source_department, req.correlation)
+    assert events and events[0].node == "privacy"
+    assert all(event.run == status.run and event.finished >= event.started for event in events)
     with c.sessions() as db:
         receipt = db.get(ReleaseReceipt, r.entries[status.run].state["receipt"])
         assert receipt.audit_event_id
@@ -323,3 +326,80 @@ def test_isolated_api_and_expiry(setup):
     assert response.json()["outcome"] == "cancelled"
     r.clock = lambda: float("inf")
     assert client.get(path + "/" + run, headers=c.headers).status_code == 404
+
+
+def test_case_timeline_is_bounded_ordered_filtered_and_expires(setup):
+    from datetime import UTC, datetime, timedelta
+
+    from app.workflow.contracts import Event
+    from app.workflow.runtime import Entry
+
+    _, _, runtime, request = setup
+    now = datetime.now(UTC)
+    correlation = uuid4()
+    run = uuid4()
+    state = dict(kind="grievance", resource=str(request.resource))
+    dep = uuid4()
+    row = Entry(state, runtime.clock() + 900, source_department=str(dep))
+    runtime.entries[run] = row
+    for second in reversed(range(105)):
+        stamp = now + timedelta(seconds=second)
+        runtime._event(
+            Event(
+                run=run,
+                correlation=correlation,
+                node="privacy",
+                started=stamp,
+                finished=stamp,
+                handoff="human",
+                outcome="waiting",
+                retry=0,
+            )
+        )
+    for kind, key in [("draft", request.resource), ("grievance", uuid4())]:
+        runtime.entries[uuid4()] = Entry(
+            dict(kind=kind, resource=str(key)),
+            row.expires,
+            source_department=str(dep),
+            events=[row.events[0]],
+        )
+    results = runtime.case_events(request.resource, dep, correlation)
+    assert [e.started for e in results] == [now + timedelta(seconds=i) for i in range(5, 105)]
+    assert set(results[0].model_dump()) == {
+        "run",
+        "correlation",
+        "node",
+        "started",
+        "finished",
+        "handoff",
+        "outcome",
+        "retry",
+        "tool",
+        "reason",
+        "execution",
+        "error",
+    }
+    assert runtime.case_events(request.resource, dep, uuid4()) == []
+    assert runtime.case_events(request.resource, uuid4(), correlation) == []
+    row.expires = runtime.clock()
+    assert runtime.case_events(request.resource, dep, None) == []
+    runtime._event(results[0])
+    assert runtime.telemetry() == {
+        "dropped_events": 1,
+        "counts": [{"node": "privacy", "outcome": "waiting", "count": 105}],
+    }
+
+
+def test_diagnostic_storage_failure_preserves_graph_decision(setup):
+    c, _, runtime, request = setup
+    status = runtime.start(c.owner.id, request, uuid4())
+
+    class Unavailable:
+        def append(self, _event):
+            raise OSError("fictional diagnostic outage")
+
+    runtime.entries[status.run].events = Unavailable()
+    result = runtime.resume(c.owner.id, status.run, reply(status, "cancel"))
+    assert result.outcome == "cancelled" and not result.interrupt_id
+    assert runtime.telemetry()["dropped_events"] == 1
+    assert "outage" not in repr(runtime.telemetry())

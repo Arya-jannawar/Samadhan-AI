@@ -8,7 +8,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -20,3 +20,25 @@ jobs:
       - run: python -m pip check
       - run: python -m ruff check services/api
       - run: python -m pytest
+
+      - run: python -m services.api.benchmarks.checkpoint_rehearsal memory
+  portals:
+    runs-on: ubuntu-latest
+    container: node:24.11.1-bookworm
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        portal: [citizen-portal, officer-portal]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.portal }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: npm ci --legacy-peer-deps --ignore-scripts --engine-strict --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

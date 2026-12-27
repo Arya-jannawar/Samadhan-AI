@@ -53,14 +53,16 @@ Each newly generated key invalidates earlier tokens. For a persistent deployment
 After migrations and starting the configured API, use fictional example details:
 
 ```powershell
-$registration = @{ email = 'citizen@example.com'; password = 'fictional passphrase for demo'; display_name = 'Example Citizen' } | ConvertTo-Json
+$demoCredential = Get-Credential -UserName 'citizen@example.com' -Message 'Choose a fresh password for this disposable citizen'
+$registration = @{ email = $demoCredential.UserName; password = $demoCredential.GetNetworkCredential().Password; display_name = 'Example Citizen' } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/auth/register -ContentType 'application/json' -Body $registration
-$login = @{ email = 'citizen@example.com'; password = 'fictional passphrase for demo' } | ConvertTo-Json
+$login = @{ email = $demoCredential.UserName; password = $demoCredential.GetNetworkCredential().Password } | ConvertTo-Json
 $token = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/auth/login -ContentType 'application/json' -Body $login
 Invoke-RestMethod -Uri http://127.0.0.1:8000/api/v1/auth/me -Headers @{ Authorization = "Bearer $($token.access_token)" }
+Remove-Variable demoCredential, registration, login, token
 ```
 
-Do not use the fictional passphrase for a real account. Clear the session variables when finished; avoid printing tokens or storing credentials in command history. Email addresses are trimmed, validated and lowercased; internationalized domains are converted to ASCII, while internationalized local parts are rejected. Identity does not imply authorization. Rate limiting, email verification, password recovery and token revocation are not implemented.
+Use a fresh password for each disposable lab. Clear the session variables when finished; avoid printing tokens or storing credentials in command history. Email addresses are trimmed, validated and lowercased; internationalized domains are converted to ASCII, while internationalized local parts are rejected. Identity does not imply authorization. Rate limiting, email verification, password recovery and token revocation are not implemented.
 
 ## Python 3.11 regression environment
 
@@ -104,3 +106,7 @@ Start a disposable authenticated SQLite API on loopback port 8000 and the Vite p
 ## Phase 9 case management
 
 Use the [Phase 9 three-terminal setup](PHASE9_OFFICER_PORTAL.md) for the guarded fictional SQLite API on port 8000, citizen portal on 5173 and officer portal on 5174. The fixture CLI requires an explicit case reference to grant initial review.
+
+## Phase 11 offline verification
+
+For the isolated trace journey, follow the [fictional auditor setup](PHASE11_ASSURANCE.md#officer-agent-trace-dashboard). The [evaluation methodology](EVALUATION_METHODOLOGY.md) describes the offline scorer and separate provider approval gates.

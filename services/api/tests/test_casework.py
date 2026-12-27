@@ -370,3 +370,58 @@ def test_admin_projections_and_production_mounts(lab):
         s.c.get(endpoint + "audit?correlation=" + correlation, headers=s.staff).json()
         == audit.json()
     )
+
+
+def test_trace_requires_current_audit_department_and_privacy_grants(lab):
+    from uuid import UUID, uuid4
+
+    from app.api.v1 import workflows
+
+    s = lab
+    correlation = uuid4()
+    reads = []
+
+    class Timeline:
+        def case_events(self, resource, department, selected):
+            assert str(department) == s.dep
+            reads.append((resource, selected))
+            return []
+
+    s.c.app.dependency_overrides[workflows.runtime] = Timeline
+    url = s.case + "/trace"
+    assert s.c.get(url).status_code == 401
+    assert s.c.get(url, headers=s.staff).status_code == 403
+    with Session(s.db) as db, db.begin():
+        db.add(
+            UserRole(
+                user_id=s.actor,
+                role_id=db.scalar(select(Role.id).where(Role.code == "system_admin")),
+                scope_type="global",
+            )
+        )
+    assert s.c.get(url, headers=s.staff).status_code == 404
+    grant(s, service.INITIAL, service.SENSITIVE)
+    assert s.c.get(url, headers=s.staff).status_code == 404
+    grant(s, service.HIDDEN)
+    assert s.c.get(url.replace(s.dep, s.other_dep), headers=s.staff).status_code == 403
+    assert s.c.get(url + "?correlation=invalid", headers=s.staff).status_code == 422
+    assert reads == []
+    response = s.c.get(url, params={"correlation": str(correlation)}, headers=s.staff)
+    assert response.status_code == 200 and response.json() == []
+    assert response.headers["cache-control"] == "no-store"
+    assert reads == [(UUID(s.gid), correlation)]
+    with Session(s.db) as db, db.begin():
+        db.execute(delete(CaseMandate).where(CaseMandate.permission == service.HIDDEN))
+    assert s.c.get(url, headers=s.staff).status_code == 404
+    assert len(reads) == 1
+
+    grant(s, service.HIDDEN)
+
+    class RevokedDuringRead:
+        def case_events(self, resource, department, selected):
+            with Session(s.db) as db, db.begin():
+                db.execute(delete(CaseMandate).where(CaseMandate.permission == service.HIDDEN))
+            return [{"run": str(uuid4())}]
+
+    s.c.app.dependency_overrides[workflows.runtime] = RevokedDuringRead
+    assert s.c.get(url, headers=s.staff).status_code == 404

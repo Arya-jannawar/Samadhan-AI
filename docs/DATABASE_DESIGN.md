@@ -170,3 +170,7 @@ Phase 7 has no new SQL tables. The experimental checkpointer and interrupt regis
 ## Phase 9 case management
 
 Revision `c91e5a20d4f7` follows `24c6a19be803`. It adds case-specific permission rows and retained, versioned decisions linked to existing grievances, departments, categories, officers, audits and resolution revisions. Populated downgrade is guarded. [Phase 9 retention rules](PHASE9_OFFICER_PORTAL.md)
+
+## Phase 11 offline verification
+
+Phase 11 SQLite validation retains Alembic head b1ae729cf830. Durable graph storage remains a separately proposed private database. [Saver migration and recovery proposal](PHASE11_EVALUATION_AND_OBSERVABILITY.md#durable-saver-proposal)

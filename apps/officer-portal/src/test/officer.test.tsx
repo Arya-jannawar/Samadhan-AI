@@ -354,3 +354,53 @@ it("looks up the original request after a lost write response without resubmitti
   expect(button).toBeDisabled();
   expect(writes).toBe(1);
 });
+
+it("filters and refreshes the scoped timeline, suppressing invalid payloads", async () => {
+  vi.stubEnv("VITE_PHASE11_LAB", "true");
+  let broken = false;
+  mock(path => {
+    if (path.endsWith("/access")) return {
+      departments: [{id: dep, name: "Fixture", assign: true}], audit: true, admin: false
+    };
+    if (path.includes("/trace")) {
+      if (!path.endsWith("?correlation="+dep)) return [];
+      return [{run: gid, correlation: dep, node: "privacy", handoff: "human", reason: null,
+        started: "2026-01-01T00:00:00Z", finished: "2026-01-01T00:00:00.125Z",
+        execution: "local", outcome: "waiting", retry: 0, tool: "current_scope",
+        error: broken ? "private diagnostic" : null}];
+    }
+  });
+  await login();
+  page("/cases/"+gid);
+  expect(await screen.findByText("No recorded events")).toBeVisible();
+  const input = screen.getByLabelText("Correlation ID");
+  fireEvent.change(input, {target: {value:"invalid"}});
+  expect(screen.getByRole("button",{name:"Filter"})).toBeDisabled();
+  fireEvent.change(input, {target: {value:dep}});
+  fireEvent.click(screen.getByRole("button",{name:"Filter"}));
+  expect(await screen.findByText(/125 ms/)).toBeVisible();
+  broken = true;
+  fireEvent.click(screen.getByRole("button",{name:"Refresh timeline"}));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Timeline unavailable");
+  expect(screen.queryByText(/125 ms|private diagnostic/)).toBeNull();
+  fireEvent.change(screen.getByLabelText("Language"),{target:{value:"mr"}});
+  expect(screen.getByRole("button",{name:"घटनाक्रम पुन्हा पाहा"})).toBeVisible();
+});
+
+it.each([["true", false], ["false", true]])(
+  "keeps trace private for lab flag %s and audit permission %s", async (flag, audit) => {
+    vi.stubEnv("VITE_PHASE11_LAB", String(flag));
+    let reads = 0;
+    mock(path => {
+      if (path.endsWith("/access")) return {
+        departments: [{id: dep, name: "Fixture", assign: false}], audit, admin: false,
+      };
+      if (path.includes("/trace")) { reads++; return []; }
+    });
+    await login();
+    page("/cases/" + gid);
+    expect(await screen.findByText(text)).toBeVisible();
+    expect(screen.queryByRole("heading", {name:"Local case timeline"})).toBeNull();
+    expect(reads).toBe(0);
+  }
+);

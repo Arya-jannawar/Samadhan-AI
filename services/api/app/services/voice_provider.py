@@ -4,6 +4,7 @@ import io
 import json
 import os
 import struct
+from contextvars import ContextVar
 from typing import Literal, Protocol
 from uuid import UUID
 
@@ -71,6 +72,11 @@ class GroqLabProvider:
     def __init__(self, *, credential: SecretStr | None = None, transport=None):
         self._credential = credential
         self._transport = transport
+        self._usage = ContextVar("evaluation_token_counts", default=None)
+
+    @property
+    def last_usage(self):
+        return self._usage.get()
 
     @property
     def available(self) -> bool:
@@ -84,6 +90,7 @@ class GroqLabProvider:
         return self._transport
 
     def _request(self, path, **kwargs):
+        self._usage.set(None)
         if path not in ("chat/completions", "audio/transcriptions"):
             raise ProviderUnavailable("unsupported_operation")
         if not self.available:
@@ -121,7 +128,15 @@ class GroqLabProvider:
                         if len(body) + len(chunk) > 32768:
                             raise ProviderUnavailable("invalid_response")
                         body.extend(chunk)
-            return json.loads(body)
+            result = json.loads(body)
+            if isinstance(result, dict) and isinstance(result.get("usage"), dict):
+                counts = {
+                    k: result["usage"][k]
+                    for k in ("prompt_tokens", "completion_tokens")
+                    if type(result["usage"].get(k)) is int and 0 <= result["usage"][k] <= 131072
+                }
+                self._usage.set(counts or None)
+            return result
         except httpx.TimeoutException:
             raise ProviderUnavailable("provider_unavailable") from None
         except (httpx.HTTPError, UnicodeError, ValueError, RecursionError):

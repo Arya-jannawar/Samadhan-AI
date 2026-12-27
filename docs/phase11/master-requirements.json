@@ -1,0 +1,3183 @@
+{
+  "source_sha256": "d1dd9ba4bcba1f70b838d0ce5ac5daada5cb5a73bef99d34408b2585b331df33",
+  "interpretation": "Status applies to the original instruction under its recorded context. Validated evaluation metrics refer only to the documented fixture scope. Proposal, review and restraint requirements concern preparation or compliance. They do not imply approved execution.",
+  "sections": [
+    {
+      "section": 1,
+      "title": "Repository and resource preflight",
+      "status": "Implemented and validated",
+      "evidence": "Live ref, contributor review, Git state, resources, guides, prior lab plans and fingerprints.",
+      "requirements": [
+        {
+          "id": "1.1",
+          "context": "Verify:",
+          "requirement": "Current branch and HEAD.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.2",
+          "context": "Verify:",
+          "requirement": "Live remote HEAD.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.3",
+          "context": "Verify:",
+          "requirement": "Working tree and index.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.4",
+          "context": "Verify:",
+          "requirement": "New contributor pull requests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.5",
+          "context": "Verify:",
+          "requirement": "Existing Phase 10 acceptance record.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.6",
+          "context": "Verify:",
+          "requirement": "Current dependency versions.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.7",
+          "context": "Verify:",
+          "requirement": "Existing API contracts.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.8",
+          "context": "Verify:",
+          "requirement": "Official HackFusion problem statement and dataset guide.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.9",
+          "context": "Verify:",
+          "requirement": "Available CPU, RAM and disk resources.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.10",
+          "context": "Verify:",
+          "requirement": "Existing evaluation and observability modules.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.11",
+          "context": null,
+          "requirement": "Record initial repository fingerprints.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.12",
+          "context": null,
+          "requirement": "Inspect previously blocked PostgreSQL and E5 laboratory plans without starting them.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.13",
+          "context": null,
+          "requirement": "Do not repeat resource-intensive laboratory preflights until Arya confirms that the previously identified resource constraints have been addressed.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.14",
+          "context": null,
+          "requirement": "Stop for owner-managed synchronization if remote changes are missing locally.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "1.15",
+          "context": null,
+          "requirement": "Do not rebuild completed phases.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/PHASE11_EVALUATION_AND_OBSERVABILITY.md",
+        "docs/phase11/validation.json"
+      ]
+    },
+    {
+      "section": 2,
+      "title": "External provider approval proposal",
+      "status": "Implemented and validated",
+      "evidence": "Separate model, cost, rate, data and privacy budgets. Account controls require owner confirmation.",
+      "requirements": [
+        {
+          "id": "2.1",
+          "context": "Review current official Groq documentation for:",
+          "requirement": "openai/gpt-oss-20b.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.2",
+          "context": "Review current official Groq documentation for:",
+          "requirement": "whisper-large-v3-turbo.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.3",
+          "context": "Review current official Groq documentation for:",
+          "requirement": "Structured JSON output.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.4",
+          "context": "Review current official Groq documentation for:",
+          "requirement": "Supported languages.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "2.5",
+          "context": "Review current official Groq documentation for:",
+          "requirement": "Rate limits.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.6",
+          "context": "Review current official Groq documentation for:",
+          "requirement": "Free-tier restrictions.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.7",
+          "context": "Review current official Groq documentation for:",
+          "requirement": "Pricing.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.8",
+          "context": "Review current official Groq documentation for:",
+          "requirement": "Data retention.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.9",
+          "context": "Review current official Groq documentation for:",
+          "requirement": "Privacy controls.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.10",
+          "context": "Prepare a bounded genuine evaluation proposal specifying:",
+          "requirement": "Exact model identifiers.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.11",
+          "context": "Prepare a bounded genuine evaluation proposal specifying:",
+          "requirement": "Number of requests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.12",
+          "context": "Prepare a bounded genuine evaluation proposal specifying:",
+          "requirement": "Maximum input and output tokens.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.13",
+          "context": "Prepare a bounded genuine evaluation proposal specifying:",
+          "requirement": "Maximum audio duration.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.14",
+          "context": "Prepare a bounded genuine evaluation proposal specifying:",
+          "requirement": "Approved input inventory.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "2.15",
+          "context": "Prepare a bounded genuine evaluation proposal specifying:",
+          "requirement": "Estimated maximum cost.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.16",
+          "context": "Prepare a bounded genuine evaluation proposal specifying:",
+          "requirement": "Rate-limit handling.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.17",
+          "context": "Prepare a bounded genuine evaluation proposal specifying:",
+          "requirement": "Data transmitted.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.18",
+          "context": "Prepare a bounded genuine evaluation proposal specifying:",
+          "requirement": "Data retained.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.19",
+          "context": "Prepare a bounded genuine evaluation proposal specifying:",
+          "requirement": "Required environment variables.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.20",
+          "context": "Prepare a bounded genuine evaluation proposal specifying:",
+          "requirement": "Abort conditions.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.21",
+          "context": null,
+          "requirement": "Use existing HTTPX and Pydantic dependencies where possible.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.22",
+          "context": null,
+          "requirement": "Do not request credentials through chat.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.23",
+          "context": null,
+          "requirement": "Do not make external inference calls until Arya explicitly approves the exact evaluation scope.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "2.24",
+          "context": null,
+          "requirement": "No paid usage without separate approval.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/EVALUATION_METHODOLOGY.md",
+        "docs/phase11/approval-inputs.json"
+      ]
+    },
+    {
+      "section": 3,
+      "title": "Evaluation data integrity",
+      "status": "Partially implemented",
+      "evidence": "Frozen digest, language roster, review metadata and exact normalized leakage checks. Human identity verification, semantic overlap review and new held-out data remain open.",
+      "requirements": [
+        {
+          "id": "3.1",
+          "context": null,
+          "requirement": "Do not fabricate operational grievance records, model outputs, evaluation labels or performance metrics.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.2",
+          "context": "Keep the following data domains separate:",
+          "requirement": "Organizer-provided synthetic historical dataset.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.3",
+          "context": "Keep the following data domains separate:",
+          "requirement": "Existing isolated fictional engineering fixtures.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.4",
+          "context": "Keep the following data domains separate:",
+          "requirement": "Independently reviewed evaluation inputs.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.5",
+          "context": "Keep the following data domains separate:",
+          "requirement": "Genuine live model outputs.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.6",
+          "context": "Keep the following data domains separate:",
+          "requirement": "Operational citizen grievances.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.7",
+          "context": null,
+          "requirement": "Do not transmit organizer records to external providers without separate explicit authorization.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.8",
+          "context": null,
+          "requirement": "Use owner-approved, privacy-reviewed evaluation inputs.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "3.9",
+          "context": "Record:",
+          "requirement": "Dataset origin.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.10",
+          "context": "Record:",
+          "requirement": "Version.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.11",
+          "context": "Record:",
+          "requirement": "SHA-256 fingerprint.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.12",
+          "context": "Record:",
+          "requirement": "Language.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.13",
+          "context": "Record:",
+          "requirement": "Review status.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.14",
+          "context": "Record:",
+          "requirement": "Expected outputs.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.15",
+          "context": "Record:",
+          "requirement": "Label authority.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "3.16",
+          "context": "Record:",
+          "requirement": "Evaluation eligibility.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.17",
+          "context": null,
+          "requirement": "Prevent training or development examples from silently entering the final evaluation set.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "3.18",
+          "context": null,
+          "requirement": "Clearly distinguish independently labelled examples from developer-authored engineering fixtures.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "3.19",
+          "context": null,
+          "requirement": "Do not claim representative population accuracy from a small convenience sample.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/EVALUATION_METHODOLOGY.md",
+        "services/api/benchmarks/reviewed_inventory.py"
+      ]
+    },
+    {
+      "section": 4,
+      "title": "Genuine LLM evaluation",
+      "status": "Blocked by approval or resources",
+      "evidence": "Single-case harness validates the structured result, agreements, usage, failure and timing on an injected transport. Zero live calls or human clarification-relevance scores.",
+      "requirements": [
+        {
+          "id": "4.1",
+          "context": null,
+          "requirement": "After explicit provider approval, evaluate the actual Groq adapter.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "4.2",
+          "context": "Measure:",
+          "requirement": "Structured output validity.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "4.3",
+          "context": "Measure:",
+          "requirement": "Required field extraction.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "4.4",
+          "context": "Measure:",
+          "requirement": "Category ID validity.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "4.5",
+          "context": "Measure:",
+          "requirement": "Department proposal validity.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "4.6",
+          "context": "Measure:",
+          "requirement": "Missing-field identification.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "4.7",
+          "context": "Measure:",
+          "requirement": "Clarification relevance.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "4.8",
+          "context": "Measure:",
+          "requirement": "Unsupported input handling.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "4.9",
+          "context": "Measure:",
+          "requirement": "Abstention.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "4.10",
+          "context": "Measure:",
+          "requirement": "Response latency.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "4.11",
+          "context": "Measure:",
+          "requirement": "Token usage where returned.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "4.12",
+          "context": "Measure:",
+          "requirement": "Provider failures.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "4.13",
+          "context": null,
+          "requirement": "Evaluate English, Hindi and Marathi separately.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "4.14",
+          "context": null,
+          "requirement": "Compare against the existing deterministic intake baseline using the same eligible inputs.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "4.15",
+          "context": null,
+          "requirement": "Use independently reviewed expected answers where available.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "4.16",
+          "context": null,
+          "requirement": "Do not fabricate confidence values.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "4.17",
+          "context": null,
+          "requirement": "Report sample sizes, denominators and individual failure categories.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "4.18",
+          "context": null,
+          "requirement": "If genuine requests remain unapproved, complete the evaluation harness and mark genuine inference as pending.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/EVALUATION_METHODOLOGY.md",
+        "services/api/benchmarks/provider_evaluation.py",
+        "services/api/tests/test_phase11_reconciliation.py"
+      ]
+    },
+    {
+      "section": 5,
+      "title": "Classification evaluation",
+      "status": "Partially implemented",
+      "evidence": "Six fictional cases scored overall and by language, including confusion matrix and per-class F1. Trusted operational directory and independently reviewed sensitive cases unavailable.",
+      "requirements": [
+        {
+          "id": "5.1",
+          "context": null,
+          "requirement": "Use current trusted category master records.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "5.2",
+          "context": "Prepare evaluation metrics for:",
+          "requirement": "Overall accuracy.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "5.3",
+          "context": "Prepare evaluation metrics for:",
+          "requirement": "Per-category precision.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "5.4",
+          "context": "Prepare evaluation metrics for:",
+          "requirement": "Per-category recall.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "5.5",
+          "context": "Prepare evaluation metrics for:",
+          "requirement": "Per-category F1-score.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "5.6",
+          "context": "Prepare evaluation metrics for:",
+          "requirement": "Macro F1.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "5.7",
+          "context": "Prepare evaluation metrics for:",
+          "requirement": "Confusion matrix.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "5.8",
+          "context": "Prepare evaluation metrics for:",
+          "requirement": "Abstention rate.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "5.9",
+          "context": "Prepare evaluation metrics for:",
+          "requirement": "Coverage.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "5.10",
+          "context": "Prepare evaluation metrics for:",
+          "requirement": "Accuracy among non-abstained cases.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "5.11",
+          "context": "Prepare evaluation metrics for:",
+          "requirement": "Invalid category proposals.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "5.12",
+          "context": "Prepare evaluation metrics for:",
+          "requirement": "Sensitive classification failures.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "5.13",
+          "context": null,
+          "requirement": "Evaluate language-specific differences.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "5.14",
+          "context": null,
+          "requirement": "Distinguish model confidence from calibrated probability.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "5.15",
+          "context": null,
+          "requirement": "Do not tune and evaluate thresholds on the same held-out examples without disclosure.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "5.16",
+          "context": null,
+          "requirement": "Measure the trade-off between automation coverage and human-review safety.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "5.17",
+          "context": null,
+          "requirement": "Restricted and uncertain inputs must continue to follow deterministic privacy policy.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/phase11/evaluation.json",
+        "services/api/benchmarks/phase11.py"
+      ]
+    },
+    {
+      "section": 6,
+      "title": "Genuine speech recognition evaluation",
+      "status": "Blocked by approval or resources",
+      "evidence": "Bound WAV, consent, field and locality checks, word/character error counts and timing. Zero externally approved clips.",
+      "requirements": [
+        {
+          "id": "6.1",
+          "context": null,
+          "requirement": "Use only explicitly approved audio fixtures with documented provenance and permission.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "6.2",
+          "context": null,
+          "requirement": "Do not record arbitrary citizen audio or send unknown-sensitivity audio to external providers.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "6.3",
+          "context": "Evaluate:",
+          "requirement": "English transcription.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "6.4",
+          "context": "Evaluate:",
+          "requirement": "Hindi transcription.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "6.5",
+          "context": "Evaluate:",
+          "requirement": "Marathi transcription.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "6.6",
+          "context": "Evaluate:",
+          "requirement": "Word error rate.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "6.7",
+          "context": "Evaluate:",
+          "requirement": "Character error rate.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "6.8",
+          "context": "Evaluate:",
+          "requirement": "Important field preservation.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "6.9",
+          "context": "Evaluate:",
+          "requirement": "Locality-name preservation.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "6.10",
+          "context": "Evaluate:",
+          "requirement": "Transcription latency.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "6.11",
+          "context": "Evaluate:",
+          "requirement": "Unsupported audio handling.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "6.12",
+          "context": null,
+          "requirement": "Define normalization rules before scoring.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "6.13",
+          "context": null,
+          "requirement": "Preserve original transcripts and reference text in an approved isolated evaluation location.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "6.14",
+          "context": null,
+          "requirement": "Do not commit raw audio or private transcripts.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "6.15",
+          "context": null,
+          "requirement": "Do not claim realtime voice quality from prerecorded fixture evaluation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "6.16",
+          "context": null,
+          "requirement": "Real-device microphone testing requires separate consent and approval.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/EVALUATION_METHODOLOGY.md",
+        "services/api/benchmarks/provider_evaluation.py"
+      ]
+    },
+    {
+      "section": 7,
+      "title": "Historical RAG evaluation",
+      "status": "Partially implemented",
+      "evidence": "Receipt-backed release, withdrawal, scope and exact search tested. Genuine E5 and independent semantic relevance pending.",
+      "requirements": [
+        {
+          "id": "7.1",
+          "context": null,
+          "requirement": "Review the existing historical evidence release architecture.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.2",
+          "context": "Preserve:",
+          "requirement": "Source provenance.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.3",
+          "context": "Preserve:",
+          "requirement": "Independent human approval.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.4",
+          "context": "Preserve:",
+          "requirement": "Resolution attestation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.5",
+          "context": "Preserve:",
+          "requirement": "Privacy filtering.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.6",
+          "context": "Preserve:",
+          "requirement": "Generation integrity.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.7",
+          "context": "Preserve:",
+          "requirement": "Current authorization.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.8",
+          "context": "Preserve:",
+          "requirement": "Release finalization.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.9",
+          "context": "Preserve:",
+          "requirement": "Retained evidence receipts.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.10",
+          "context": null,
+          "requirement": "Inspect the previously prepared multilingual E5 offline laboratory.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.11",
+          "context": null,
+          "requirement": "Do not install model dependencies or acquire model weights without separate approval.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.12",
+          "context": null,
+          "requirement": "Do not use unrestricted organizer history as automatically eligible evidence.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.13",
+          "context": "Prepare or execute approved evaluation for:",
+          "requirement": "Precision@k.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.14",
+          "context": "Prepare or execute approved evaluation for:",
+          "requirement": "Recall@k.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.15",
+          "context": "Prepare or execute approved evaluation for:",
+          "requirement": "Mean reciprocal rank.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.16",
+          "context": "Prepare or execute approved evaluation for:",
+          "requirement": "Filtered retrieval correctness.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.17",
+          "context": "Prepare or execute approved evaluation for:",
+          "requirement": "Evidence relevance.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "7.18",
+          "context": "Prepare or execute approved evaluation for:",
+          "requirement": "Unsupported query abstention.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.19",
+          "context": "Prepare or execute approved evaluation for:",
+          "requirement": "Evidence withdrawal behavior.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.20",
+          "context": "Prepare or execute approved evaluation for:",
+          "requirement": "Unauthorized retrieval prevention.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.21",
+          "context": null,
+          "requirement": "Use independently reviewed relevance labels.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "7.22",
+          "context": null,
+          "requirement": "Compare exact-search implementations where available.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "7.23",
+          "context": null,
+          "requirement": "Do not describe vector-search correctness as proof of semantic retrieval accuracy.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "7.24",
+          "context": null,
+          "requirement": "If the genuine E5 laboratory remains blocked, document the blocker and complete dependency-independent evaluation tooling.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/phase11/evaluation.json",
+        "docs/RAG_DATA_PIPELINE.md"
+      ]
+    },
+    {
+      "section": 8,
+      "title": "Duplicate detection evaluation",
+      "status": "Partially implemented",
+      "evidence": "Pairwise precision, recall, F1, FPR, FNR and review fraction on controlled pairs. Independent difficult-negative incident labels pending.",
+      "requirements": [
+        {
+          "id": "8.1",
+          "context": null,
+          "requirement": "Evaluate the existing duplicate engine against reviewed candidate pairs.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "8.2",
+          "context": "Measure:",
+          "requirement": "Pairwise precision.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "8.3",
+          "context": "Measure:",
+          "requirement": "Pairwise recall.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "8.4",
+          "context": "Measure:",
+          "requirement": "F1-score.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "8.5",
+          "context": "Measure:",
+          "requirement": "False-positive rate.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "8.6",
+          "context": "Measure:",
+          "requirement": "False-negative rate.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "8.7",
+          "context": "Measure:",
+          "requirement": "Review workload.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "8.8",
+          "context": "Measure:",
+          "requirement": "Category compatibility.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "8.9",
+          "context": "Measure:",
+          "requirement": "Locality and time-window effects.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "8.10",
+          "context": null,
+          "requirement": "Include difficult negative examples involving similar language but different incidents.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "8.11",
+          "context": null,
+          "requirement": "Do not assume identical descriptions represent the same incident.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "8.12",
+          "context": null,
+          "requirement": "Do not assume transitive similarity.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "8.13",
+          "context": null,
+          "requirement": "Preserve individual grievance identities, ownership and SLA clocks.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "8.14",
+          "context": null,
+          "requirement": "Do not invent ground-truth duplicate labels.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/phase11/evaluation.json",
+        "services/api/benchmarks/phase11.py"
+      ]
+    },
+    {
+      "section": 9,
+      "title": "SLA evaluation",
+      "status": "Partially implemented",
+      "evidence": "Deadline accuracy, breach counts, cohort and escalation service regressions. Operational ranking and fairness validation pending.",
+      "requirements": [
+        {
+          "id": "9.1",
+          "context": null,
+          "requirement": "Evaluate individual SLA deadline calculations and advisory risk scores.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "9.2",
+          "context": "Measure where supported:",
+          "requirement": "Deadline arithmetic correctness.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "9.3",
+          "context": "Measure where supported:",
+          "requirement": "Breach detection.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "9.4",
+          "context": "Measure where supported:",
+          "requirement": "Historical cohort eligibility.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "9.5",
+          "context": "Measure where supported:",
+          "requirement": "Missing-signal behavior.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "9.6",
+          "context": "Measure where supported:",
+          "requirement": "Alert deduplication.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "9.7",
+          "context": "Measure where supported:",
+          "requirement": "Risk ranking quality.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "9.8",
+          "context": "Measure where supported:",
+          "requirement": "Escalation proposal correctness.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "9.9",
+          "context": "Measure where supported:",
+          "requirement": "Sensitivity to severity, urgency and workload signals.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "9.10",
+          "context": null,
+          "requirement": "Use chronological evaluation splits where historical predictive evaluation is feasible.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "9.11",
+          "context": null,
+          "requirement": "Prevent future information leakage.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "9.12",
+          "context": null,
+          "requirement": "Distinguish completed and censored historical cases.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "9.13",
+          "context": null,
+          "requirement": "Do not claim calibrated breach probabilities from heuristic scores.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "9.14",
+          "context": null,
+          "requirement": "Evaluate whether language, locality or complaint volume creates unjustified priority differences.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "9.15",
+          "context": null,
+          "requirement": "Preserve individual clocks during reassignment, grouping and reopening.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/phase11/evaluation.json",
+        "services/api/benchmarks/phase11.py"
+      ]
+    },
+    {
+      "section": 10,
+      "title": "Langfuse integration proposal",
+      "status": "Implemented and validated",
+      "evidence": "Official SDK/HTTP, hosted and self-hosted options reviewed below. Zero-network projection tested; hosted behavior pending.",
+      "requirements": [
+        {
+          "id": "10.1",
+          "context": null,
+          "requirement": "Inspect existing local workflow events and observability adapters.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "10.2",
+          "context": null,
+          "requirement": "Research current official Langfuse capabilities.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "10.3",
+          "context": "Compare:",
+          "requirement": "Existing HTTP-based integration.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "10.4",
+          "context": "Compare:",
+          "requirement": "Official Python SDK.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "10.5",
+          "context": "Compare:",
+          "requirement": "Hosted free-tier options.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "10.6",
+          "context": "Compare:",
+          "requirement": "Self-hosted resource requirements.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "10.7",
+          "context": null,
+          "requirement": "Recommend the smallest compatible integration.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "10.8",
+          "context": "Provide:",
+          "requirement": "Exact proposed dependencies.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "10.9",
+          "context": "Provide:",
+          "requirement": "Dependency compatibility.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "10.10",
+          "context": "Provide:",
+          "requirement": "Security advisories.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "10.11",
+          "context": "Provide:",
+          "requirement": "Installation size.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "10.12",
+          "context": "Provide:",
+          "requirement": "Hosting requirements.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "10.13",
+          "context": "Provide:",
+          "requirement": "Data retention.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "10.14",
+          "context": "Provide:",
+          "requirement": "Privacy implications.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "10.15",
+          "context": "Provide:",
+          "requirement": "Estimated trace volume.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "10.16",
+          "context": "Provide:",
+          "requirement": "Expected cost.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "10.17",
+          "context": null,
+          "requirement": "Wait for explicit approval before dependency installation, external trace transmission or account provisioning.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "10.18",
+          "context": null,
+          "requirement": "Do not assume hosted Langfuse is free or appropriate for sensitive information.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/PHASE11_EVALUATION_AND_OBSERVABILITY.md",
+        "services/api/benchmarks/trace_projection.py"
+      ]
+    },
+    {
+      "section": 11,
+      "title": "Privacy-safe telemetry",
+      "status": "Partially implemented",
+      "evidence": "Local typed telemetry and isolation validated. End-to-end genuine model usage is pending.",
+      "requirements": [
+        {
+          "id": "11.1",
+          "context": null,
+          "requirement": "Implement or extend a structured telemetry adapter.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.2",
+          "context": "Record only permitted metadata:",
+          "requirement": "Trace ID.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.3",
+          "context": "Record only permitted metadata:",
+          "requirement": "Workflow run ID.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.4",
+          "context": "Record only permitted metadata:",
+          "requirement": "Correlation ID.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.5",
+          "context": "Record only permitted metadata:",
+          "requirement": "Node identifier.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.6",
+          "context": "Record only permitted metadata:",
+          "requirement": "Agent identifier.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.7",
+          "context": "Record only permitted metadata:",
+          "requirement": "Handoff.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.8",
+          "context": "Record only permitted metadata:",
+          "requirement": "Tool identifier.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.9",
+          "context": "Record only permitted metadata:",
+          "requirement": "Start and end timestamps.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.10",
+          "context": "Record only permitted metadata:",
+          "requirement": "Duration.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.11",
+          "context": "Record only permitted metadata:",
+          "requirement": "Model identifier when genuine.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "11.12",
+          "context": "Record only permitted metadata:",
+          "requirement": "Token usage when available.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "11.13",
+          "context": "Record only permitted metadata:",
+          "requirement": "Structured decision reason.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.14",
+          "context": "Record only permitted metadata:",
+          "requirement": "Policy outcome.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.15",
+          "context": "Record only permitted metadata:",
+          "requirement": "Safe error code.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.16",
+          "context": "Record only permitted metadata:",
+          "requirement": "Human interruption.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.17",
+          "context": "Record only permitted metadata:",
+          "requirement": "Action outcome.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.18",
+          "context": "Do not transmit:",
+          "requirement": "Raw grievance text.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.19",
+          "context": "Do not transmit:",
+          "requirement": "Raw audio.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.20",
+          "context": "Do not transmit:",
+          "requirement": "Restricted transcripts.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.21",
+          "context": "Do not transmit:",
+          "requirement": "Credentials.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.22",
+          "context": "Do not transmit:",
+          "requirement": "Citizen contact information.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.23",
+          "context": "Do not transmit:",
+          "requirement": "Exact private locations.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.24",
+          "context": "Do not transmit:",
+          "requirement": "Hidden chain-of-thought.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.25",
+          "context": "Do not transmit:",
+          "requirement": "Unrestricted model prompts.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.26",
+          "context": "Do not transmit:",
+          "requirement": "Restricted historical evidence.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.27",
+          "context": null,
+          "requirement": "Use opaque identifiers or approved pseudonymous references.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.28",
+          "context": null,
+          "requirement": "Local audit records remain authoritative.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "11.29",
+          "context": null,
+          "requirement": "Telemetry failure must not silently weaken security or alter a successful business decision.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "services/api/app/workflow/contracts.py",
+        "services/api/benchmarks/trace_projection.py",
+        "services/api/tests/test_workflow.py",
+        "docs/PHASE11_FINAL_REVIEW.md"
+      ]
+    },
+    {
+      "section": 12,
+      "title": "Agent trace dashboard",
+      "status": "Partially implemented",
+      "evidence": "Recorded local traces, audit scope and correlation controls validated. Genuine model, span delivery and public demonstration lanes remain unexercised.",
+      "requirements": [
+        {
+          "id": "12.1",
+          "context": null,
+          "requirement": "Extend the officer portal with an authorized trace dashboard.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.2",
+          "context": "Include:",
+          "requirement": "Workflow execution timeline.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.3",
+          "context": "Include:",
+          "requirement": "Agent handoffs.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.4",
+          "context": "Include:",
+          "requirement": "Node status.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.5",
+          "context": "Include:",
+          "requirement": "Tool execution.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.6",
+          "context": "Include:",
+          "requirement": "Human-review interruptions.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.7",
+          "context": "Include:",
+          "requirement": "Safe decision reasons.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.8",
+          "context": "Include:",
+          "requirement": "Retry and failure states.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.9",
+          "context": "Include:",
+          "requirement": "Execution duration.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.10",
+          "context": "Include:",
+          "requirement": "Model usage where genuinely available.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "12.11",
+          "context": "Include:",
+          "requirement": "Action outcomes.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.12",
+          "context": "Include:",
+          "requirement": "Correlation-based filtering.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.13",
+          "context": null,
+          "requirement": "Use actual recorded events.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.14",
+          "context": null,
+          "requirement": "Do not fabricate traces.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.15",
+          "context": "Clearly distinguish:",
+          "requirement": "Local deterministic execution.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.16",
+          "context": "Clearly distinguish:",
+          "requirement": "Genuine model execution.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "12.17",
+          "context": "Clearly distinguish:",
+          "requirement": "Simulated tool execution.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "12.18",
+          "context": "Clearly distinguish:",
+          "requirement": "Human decisions.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.19",
+          "context": "Clearly distinguish:",
+          "requirement": "External observability delivery.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "12.20",
+          "context": null,
+          "requirement": "Provide accessible loading, empty and error states.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.21",
+          "context": null,
+          "requirement": "Enforce department and audit permissions.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.22",
+          "context": null,
+          "requirement": "Do not expose a public dashboard containing private citizen data.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "12.23",
+          "context": null,
+          "requirement": "If the hackathon requires a public trace URL, prepare a separate approved demonstration project containing only reviewed fictional evaluation traces.",
+          "status": "Blocked by approval or resources"
+        }
+      ],
+      "evidence_paths": [
+        "apps/officer-portal/src/trace.tsx",
+        "services/api/tests/test_casework.py",
+        "apps/officer-portal/dev/browser_smoke.py",
+        "docs/PHASE11_FINAL_REVIEW.md"
+      ]
+    },
+    {
+      "section": 13,
+      "title": "Durable LangGraph checkpoints",
+      "status": "Blocked by approval or resources",
+      "evidence": "Declared compatibility and exact wheel identities reviewed. Memory rehearsal passes. Durable reopen, process restart and multi-worker business resume remain unvalidated.",
+      "requirements": [
+        {
+          "id": "13.1",
+          "context": null,
+          "requirement": "Review the existing in-memory checkpoint implementation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "13.2",
+          "context": "Review the previously proposed packages:",
+          "requirement": "langgraph-checkpoint-sqlite==3.2.0.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "13.3",
+          "context": "Review the previously proposed packages:",
+          "requirement": "aiosqlite==0.22.1.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "13.4",
+          "context": "Review the previously proposed packages:",
+          "requirement": "sqlite-vec==0.1.9.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "13.5",
+          "context": null,
+          "requirement": "Revalidate current compatibility and security before proposing installation.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "13.6",
+          "context": null,
+          "requirement": "Do not assume the earlier dry-run proposal is approved.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "13.7",
+          "context": null,
+          "requirement": "Evaluate whether a durable SQLite checkpoint implementation is appropriate for the isolated prototype.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "13.8",
+          "context": null,
+          "requirement": "Prepare exact dependency and migration proposals.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "13.9",
+          "context": null,
+          "requirement": "Obtain approval before installation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "13.10",
+          "context": "Implement approved durability with:",
+          "requirement": "Safe checkpoint serialization.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "13.11",
+          "context": "Implement approved durability with:",
+          "requirement": "Workflow ownership.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "13.12",
+          "context": "Implement approved durability with:",
+          "requirement": "Current authorization.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "13.13",
+          "context": "Implement approved durability with:",
+          "requirement": "Versioned resume.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "13.14",
+          "context": "Implement approved durability with:",
+          "requirement": "Retention policy.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "13.15",
+          "context": "Implement approved durability with:",
+          "requirement": "Terminal workflow cleanup.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "13.16",
+          "context": "Implement approved durability with:",
+          "requirement": "Concurrent resume protection.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "13.17",
+          "context": "Implement approved durability with:",
+          "requirement": "Restart recovery.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "13.18",
+          "context": "Implement approved durability with:",
+          "requirement": "Replay protection.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "13.19",
+          "context": "Implement approved durability with:",
+          "requirement": "Uncertain-write reconciliation.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "13.20",
+          "context": null,
+          "requirement": "Do not store raw sensitive content or provider secrets in checkpoints.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "13.21",
+          "context": null,
+          "requirement": "Checkpoint persistence does not automatically make business transactions atomic.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "13.22",
+          "context": null,
+          "requirement": "Do not claim multi-worker reliability without independent concurrency tests.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/PHASE11_EVALUATION_AND_OBSERVABILITY.md",
+        "services/api/benchmarks/checkpoint_rehearsal.py"
+      ]
+    },
+    {
+      "section": 14,
+      "title": "Security evaluation",
+      "status": "Partially implemented",
+      "evidence": "[Control assessment](SECURITY_ASSESSMENT.md), regression and new origin preflight check. Deployment ingress and full transitive security review remain open.",
+      "requirements": [
+        {
+          "id": "14.1",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Authentication.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.2",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Token expiration.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.3",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Cross-citizen access.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.4",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Cross-department access.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.5",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Staff mandate revocation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.6",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Sensitive grievance access.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.7",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Independent privacy flags.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.8",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Prompt injection.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.9",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Invalid model output.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.10",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Unauthorized tool proposals.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.11",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Replay attacks.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.12",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Stale human approvals.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.13",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Duplicate action execution.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.14",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Audit rollback.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.15",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Uncertain commits.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.16",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Unsafe webhook destinations.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.17",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Webhook signature validation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.18",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Unsafe audio uploads.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.19",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "XSS.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "14.20",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "CORS.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.21",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Secret leakage.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "14.22",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Dependency vulnerabilities.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "14.23",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Excessive request sizes.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "14.24",
+          "context": "Perform structured adversarial testing of:",
+          "requirement": "Resource exhaustion within safe local bounds.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "14.25",
+          "context": null,
+          "requirement": "Use only isolated local resources.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.26",
+          "context": null,
+          "requirement": "Do not attack external systems.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.27",
+          "context": null,
+          "requirement": "Document threat assumptions and remaining vulnerabilities.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "14.28",
+          "context": null,
+          "requirement": "Do not claim complete security certification.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/SECURITY_ASSESSMENT.md",
+        "docs/phase11/validation.json"
+      ]
+    },
+    {
+      "section": 15,
+      "title": "Performance evaluation",
+      "status": "Implemented and validated",
+      "evidence": "[Measured local lanes](PERFORMANCE_REPORT.md) include API, SQL, graph, vector search, pair, SLA, JS/CSS, CPU and peak memory. No provider latency claim.",
+      "requirements": [
+        {
+          "id": "15.1",
+          "context": null,
+          "requirement": "Create reproducible, bounded local benchmarks.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.2",
+          "context": "Measure:",
+          "requirement": "API response latency.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.3",
+          "context": "Measure:",
+          "requirement": "P50 and P95 latency.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.4",
+          "context": "Measure:",
+          "requirement": "Workflow execution duration.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.5",
+          "context": "Measure:",
+          "requirement": "Database query performance.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.6",
+          "context": "Measure:",
+          "requirement": "Exact vector-search latency.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.7",
+          "context": "Measure:",
+          "requirement": "Duplicate candidate evaluation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.8",
+          "context": "Measure:",
+          "requirement": "SLA evaluation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.9",
+          "context": "Measure:",
+          "requirement": "Frontend bundle size.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.10",
+          "context": "Measure:",
+          "requirement": "CPU usage.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.11",
+          "context": "Measure:",
+          "requirement": "Peak memory consumption.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.12",
+          "context": null,
+          "requirement": "Measure genuine provider latency separately from intercepted or simulated responses.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "15.13",
+          "context": "Record:",
+          "requirement": "Hardware.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.14",
+          "context": "Record:",
+          "requirement": "Operating system.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.15",
+          "context": "Record:",
+          "requirement": "Dependency versions.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.16",
+          "context": "Record:",
+          "requirement": "Dataset size.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.17",
+          "context": "Record:",
+          "requirement": "Warm-up strategy.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.18",
+          "context": "Record:",
+          "requirement": "Concurrency level.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.19",
+          "context": "Record:",
+          "requirement": "Number of repetitions.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.20",
+          "context": "Record:",
+          "requirement": "Failure count.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.21",
+          "context": null,
+          "requirement": "Respect the laptop's resource constraints.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.22",
+          "context": null,
+          "requirement": "Do not run uncontrolled load tests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "15.23",
+          "context": null,
+          "requirement": "Do not invent throughput or latency metrics.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/PERFORMANCE_REPORT.md",
+        "docs/phase11/application-performance.json"
+      ]
+    },
+    {
+      "section": 16,
+      "title": "Accessibility and localization",
+      "status": "Partially implemented",
+      "evidence": "Keyboard, focus outline, reduced-motion emulation, sampled contrast, viewport and language controls. Residual English UI, native-speaker and assistive-technology review remain open.",
+      "requirements": [
+        {
+          "id": "16.1",
+          "context": "Review both portals for:",
+          "requirement": "Keyboard navigation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "16.2",
+          "context": "Review both portals for:",
+          "requirement": "Visible focus.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "16.3",
+          "context": "Review both portals for:",
+          "requirement": "Screen-reader labels.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "16.4",
+          "context": "Review both portals for:",
+          "requirement": "Accessible dialogs.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "16.5",
+          "context": "Review both portals for:",
+          "requirement": "Form validation announcements.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "16.6",
+          "context": "Review both portals for:",
+          "requirement": "Color contrast.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "16.7",
+          "context": "Review both portals for:",
+          "requirement": "Mobile responsiveness.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "16.8",
+          "context": "Review both portals for:",
+          "requirement": "Reduced-motion behavior.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "16.9",
+          "context": "Review both portals for:",
+          "requirement": "English localization.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "16.10",
+          "context": "Review both portals for:",
+          "requirement": "Hindi localization.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "16.11",
+          "context": "Review both portals for:",
+          "requirement": "Marathi localization.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "16.12",
+          "context": "Review both portals for:",
+          "requirement": "Voice controls.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "16.13",
+          "context": "Review both portals for:",
+          "requirement": "Text fallback.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "16.14",
+          "context": null,
+          "requirement": "Use available approved tooling.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "16.15",
+          "context": null,
+          "requirement": "Request approval before installing new browser or accessibility dependencies.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "16.16",
+          "context": null,
+          "requirement": "Document translations requiring native-speaker review.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "16.17",
+          "context": null,
+          "requirement": "Distinguish automated checks from actual assistive-technology user testing.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "16.18",
+          "context": null,
+          "requirement": "Do not claim WCAG certification without sufficient evidence.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/SECURITY_ASSESSMENT.md",
+        "apps/officer-portal/dev/browser_smoke.py"
+      ]
+    },
+    {
+      "section": 17,
+      "title": "Evaluation report and dashboard",
+      "status": "Implemented and validated",
+      "evidence": "JSON with denominators, confusion, language-level results, comparator and unavailable observations. No fabricated confidence or human decisions.",
+      "requirements": [
+        {
+          "id": "17.1",
+          "context": null,
+          "requirement": "Create a reproducible evaluation reporting module.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.2",
+          "context": "Include:",
+          "requirement": "Evaluation dataset inventory.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.3",
+          "context": "Include:",
+          "requirement": "Model and adapter versions.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.4",
+          "context": "Include:",
+          "requirement": "Actual sample counts.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.5",
+          "context": "Include:",
+          "requirement": "Metric definitions.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.6",
+          "context": "Include:",
+          "requirement": "Actual measured results.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.7",
+          "context": "Include:",
+          "requirement": "Failure examples with safe redaction.",
+          "status": "Partially implemented"
+        },
+        {
+          "id": "17.8",
+          "context": "Include:",
+          "requirement": "Language-specific results.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.9",
+          "context": "Include:",
+          "requirement": "Confusion matrix where applicable.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.10",
+          "context": "Include:",
+          "requirement": "Retrieval metrics.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.11",
+          "context": "Include:",
+          "requirement": "Duplicate metrics.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.12",
+          "context": "Include:",
+          "requirement": "SLA evaluation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.13",
+          "context": "Include:",
+          "requirement": "Performance results.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.14",
+          "context": "Include:",
+          "requirement": "Security findings.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.15",
+          "context": "Include:",
+          "requirement": "Known limitations.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.16",
+          "context": null,
+          "requirement": "Show unavailable metrics as not evaluated.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.17",
+          "context": null,
+          "requirement": "Do not replace missing metrics with zeros or invented values.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.18",
+          "context": null,
+          "requirement": "Keep engineering tests, model evaluation and production acceptance separate.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "17.19",
+          "context": null,
+          "requirement": "Export machine-readable results where appropriate.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/EVALUATION_METHODOLOGY.md",
+        "docs/phase11/evaluation.json",
+        "docs/phase11/validation.json"
+      ]
+    },
+    {
+      "section": 18,
+      "title": "Hosted CI validation",
+      "status": "Implemented but not validated",
+      "evidence": "Config and individual jobs checked locally. Hosted execution has not been triggered.",
+      "requirements": [
+        {
+          "id": "18.1",
+          "context": null,
+          "requirement": "Inspect existing GitHub Actions workflows.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "18.2",
+          "context": "Prepare improvements for:",
+          "requirement": "Python 3.11 backend regression.",
+          "status": "Implemented but not validated"
+        },
+        {
+          "id": "18.3",
+          "context": "Prepare improvements for:",
+          "requirement": "Ruff.",
+          "status": "Implemented but not validated"
+        },
+        {
+          "id": "18.4",
+          "context": "Prepare improvements for:",
+          "requirement": "Dependency checks.",
+          "status": "Implemented but not validated"
+        },
+        {
+          "id": "18.5",
+          "context": "Prepare improvements for:",
+          "requirement": "Citizen frontend tests.",
+          "status": "Implemented but not validated"
+        },
+        {
+          "id": "18.6",
+          "context": "Prepare improvements for:",
+          "requirement": "Officer frontend tests.",
+          "status": "Implemented but not validated"
+        },
+        {
+          "id": "18.7",
+          "context": "Prepare improvements for:",
+          "requirement": "TypeScript checks.",
+          "status": "Implemented but not validated"
+        },
+        {
+          "id": "18.8",
+          "context": "Prepare improvements for:",
+          "requirement": "ESLint.",
+          "status": "Implemented but not validated"
+        },
+        {
+          "id": "18.9",
+          "context": "Prepare improvements for:",
+          "requirement": "Both frontend builds.",
+          "status": "Implemented but not validated"
+        },
+        {
+          "id": "18.10",
+          "context": "Prepare improvements for:",
+          "requirement": "Migration validation.",
+          "status": "Implemented but not validated"
+        },
+        {
+          "id": "18.11",
+          "context": "Prepare improvements for:",
+          "requirement": "Production route isolation.",
+          "status": "Implemented but not validated"
+        },
+        {
+          "id": "18.12",
+          "context": "Prepare improvements for:",
+          "requirement": "Secret-free offline provider tests.",
+          "status": "Implemented but not validated"
+        },
+        {
+          "id": "18.13",
+          "context": null,
+          "requirement": "Use existing reviewed dependency locks and constraints.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "18.14",
+          "context": null,
+          "requirement": "Pin third-party actions appropriately.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "18.15",
+          "context": null,
+          "requirement": "Use least-privilege workflow permissions.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "18.16",
+          "context": null,
+          "requirement": "Do not expose secrets to untrusted pull requests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "18.17",
+          "context": null,
+          "requirement": "Do not execute Git writes or trigger paid hosted jobs without approval.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "18.18",
+          "context": null,
+          "requirement": "Do not claim hosted CI success until an actual run completes.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        ".github/workflows/backend-validation.yml",
+        "docs/phase11/validation.json"
+      ]
+    },
+    {
+      "section": 19,
+      "title": "PostgreSQL acceptance preparation",
+      "status": "Partially implemented",
+      "evidence": "Guarded historical PostgreSQL lanes target 24c6a19be803. Current-head migration, restore, role and contention acceptance require the separately scoped lab.",
+      "requirements": [
+        {
+          "id": "19.1",
+          "context": null,
+          "requirement": "Review the previously blocked PostgreSQL laboratory.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.2",
+          "context": null,
+          "requirement": "Preserve the existing resource and authorization gates.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.3",
+          "context": null,
+          "requirement": "Do not provision PostgreSQL or modify existing PostgreSQL services without explicit approval.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.4",
+          "context": "Review:",
+          "requirement": "Runtime database roles.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.5",
+          "context": "Review:",
+          "requirement": "Scoped privileges.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.6",
+          "context": "Review:",
+          "requirement": "Migration authority.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.7",
+          "context": "Review:",
+          "requirement": "Transaction isolation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.8",
+          "context": "Review:",
+          "requirement": "Concurrent routing.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.9",
+          "context": "Review:",
+          "requirement": "Authorization revocation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.10",
+          "context": "Review:",
+          "requirement": "Audit atomicity.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.11",
+          "context": "Review:",
+          "requirement": "Durable recovery.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.12",
+          "context": "Review:",
+          "requirement": "Backup and restore.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.13",
+          "context": "Review:",
+          "requirement": "Uncertain commit handling.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.14",
+          "context": null,
+          "requirement": "Document which tests remain SQLite-only.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "19.15",
+          "context": null,
+          "requirement": "Prepare the exact approved PostgreSQL validation plan for Phase 12 or an explicitly authorized laboratory session.",
+          "status": "Partially implemented"
+        }
+      ],
+      "evidence_paths": [
+        "docs/SECURITY_ASSESSMENT.md",
+        "docs/DATABASE_SECURITY.md",
+        "docs/PHASE11_FINAL_REVIEW.md"
+      ]
+    },
+    {
+      "section": 20,
+      "title": "Full regression validation",
+      "status": "Implemented and validated",
+      "evidence": "Final measurements and source fingerprints below. Optional skips remain explicit.",
+      "requirements": [
+        {
+          "id": "20.1",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Focused evaluation harness tests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.2",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Observability adapter tests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.3",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Trace dashboard tests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.4",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Privacy redaction tests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.5",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Durable checkpoint tests if approved.",
+          "status": "Blocked by approval or resources"
+        },
+        {
+          "id": "20.6",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Existing authorization tests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.7",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Existing case-management tests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.8",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Existing RAG tests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.9",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Existing duplicate and SLA tests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.10",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Existing provider and voice tests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.11",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Existing LangGraph tests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.12",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Complete Python 3.11 backend regression.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.13",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Citizen frontend tests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.14",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Officer frontend tests.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.15",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Both TypeScript checks.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.16",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Both ESLint checks.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.17",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Both production builds.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.18",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Ruff.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.19",
+          "context": "Run all feasible approved checks:",
+          "requirement": "pip check.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.20",
+          "context": "Run all feasible approved checks:",
+          "requirement": "npm audits.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.21",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Migration checks.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.22",
+          "context": "Run all feasible approved checks:",
+          "requirement": "Whitespace checks.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.23",
+          "context": null,
+          "requirement": "Preserve optional NumPy behavior.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.24",
+          "context": null,
+          "requirement": "Run the final complete regression against the exact final implementation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.25",
+          "context": null,
+          "requirement": "Do not combine overlapping test results.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.26",
+          "context": null,
+          "requirement": "Record source and test fingerprints before and after validation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "20.27",
+          "context": null,
+          "requirement": "Stop immediately if unexpected Git mutations occur.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/phase11/validation.json",
+        "docs/PHASE11_FINAL_REVIEW.md"
+      ]
+    },
+    {
+      "section": 21,
+      "title": "Production isolation",
+      "status": "Implemented and validated",
+      "evidence": "Standard factory has 17 citizen/auth/health paths; experimental services remain isolated.",
+      "requirements": [
+        {
+          "id": "21.1",
+          "context": null,
+          "requirement": "Keep all unapproved experimental operations excluded from the normal application.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "21.2",
+          "context": null,
+          "requirement": "Do not activate external providers by default.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "21.3",
+          "context": null,
+          "requirement": "Do not activate external tracing by default.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "21.4",
+          "context": null,
+          "requirement": "Do not enable operational staff mandates.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "21.5",
+          "context": null,
+          "requirement": "Do not enable unrestricted historical evidence release.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "21.6",
+          "context": null,
+          "requirement": "Do not send real notifications.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "21.7",
+          "context": null,
+          "requirement": "Verify the production OpenAPI inventory.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "21.8",
+          "context": null,
+          "requirement": "Document any explicitly approved isolated additions.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/phase11/validation.json",
+        "docs/API_CONTRACTS.md"
+      ]
+    },
+    {
+      "section": 22,
+      "title": "Documentation",
+      "status": "Implemented and validated",
+      "evidence": "Four required documents, existing project records, assurance report and evidence inventory.",
+      "requirements": [
+        {
+          "id": "22.1",
+          "context": "Update relevant existing documentation:",
+          "requirement": "README.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.2",
+          "context": "Update relevant existing documentation:",
+          "requirement": "TASKS.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.3",
+          "context": "Update relevant existing documentation:",
+          "requirement": "docs/PROJECT_STATUS.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.4",
+          "context": "Update relevant existing documentation:",
+          "requirement": "docs/IMPLEMENTATION_PLAN.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.5",
+          "context": "Update relevant existing documentation:",
+          "requirement": "docs/ARCHITECTURE.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.6",
+          "context": "Update relevant existing documentation:",
+          "requirement": "docs/AGENT_WORKFLOWS.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.7",
+          "context": "Update relevant existing documentation:",
+          "requirement": "docs/API_CONTRACTS.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.8",
+          "context": "Update relevant existing documentation:",
+          "requirement": "docs/DATABASE_DESIGN.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.9",
+          "context": "Update relevant existing documentation:",
+          "requirement": "docs/SECURITY.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.10",
+          "context": "Update relevant existing documentation:",
+          "requirement": "docs/LOCAL_SETUP.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.11",
+          "context": "Create:",
+          "requirement": "docs/PHASE11_EVALUATION_AND_OBSERVABILITY.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.12",
+          "context": "Create:",
+          "requirement": "docs/EVALUATION_METHODOLOGY.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.13",
+          "context": "Create:",
+          "requirement": "docs/SECURITY_ASSESSMENT.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.14",
+          "context": "Create:",
+          "requirement": "docs/PERFORMANCE_REPORT.md",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.15",
+          "context": null,
+          "requirement": "Include actual evaluation results, approved provider configurations, reproducibility instructions, remaining limitations and production acceptance gates.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "22.16",
+          "context": null,
+          "requirement": "Do not include credentials, raw private data or fabricated metrics.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/PHASE11_EVALUATION_AND_OBSERVABILITY.md",
+        "docs/phase11/changed-files.json"
+      ]
+    },
+    {
+      "section": 23,
+      "title": "Restrictions",
+      "status": "Implemented and validated",
+      "evidence": "No installs, inference, model downloads, external tracing, organizer import, real dispatch, provisioning, spend or deployment. Read-only public research, Git/PR inspection and requested npm advisory checks only.",
+      "requirements": [
+        {
+          "id": "23.1",
+          "context": "Do not:",
+          "requirement": "Install dependencies without approval.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.2",
+          "context": "Do not:",
+          "requirement": "Make live provider requests without approval.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.3",
+          "context": "Do not:",
+          "requirement": "Transmit external traces without approval.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.4",
+          "context": "Do not:",
+          "requirement": "Use paid services without approval.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.5",
+          "context": "Do not:",
+          "requirement": "Download AI models without approval.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.6",
+          "context": "Do not:",
+          "requirement": "Import actual organizer datasets without approval.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.7",
+          "context": "Do not:",
+          "requirement": "Fabricate evaluation labels or results.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.8",
+          "context": "Do not:",
+          "requirement": "Fabricate human approvals.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.9",
+          "context": "Do not:",
+          "requirement": "Provision PostgreSQL without approval.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.10",
+          "context": "Do not:",
+          "requirement": "Send real notifications.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.11",
+          "context": "Do not:",
+          "requirement": "Place real telephone calls.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.12",
+          "context": "Do not:",
+          "requirement": "Execute real work orders.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.13",
+          "context": "Do not:",
+          "requirement": "Enable unapproved production routes.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.14",
+          "context": "Do not:",
+          "requirement": "Deploy the application.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.15",
+          "context": "Do not:",
+          "requirement": "Begin Phase 12.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "23.16",
+          "context": null,
+          "requirement": "Continue all dependency-independent and offline engineering while awaiting external approvals.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/PHASE11_EVALUATION_AND_OBSERVABILITY.md",
+        "docs/EVALUATION_METHODOLOGY.md"
+      ]
+    },
+    {
+      "section": 24,
+      "title": "Git and contributor coordination",
+      "status": "Implemented and validated",
+      "evidence": "Unstaged work preserved. HEAD and index checked. Owner retains publication.",
+      "requirements": [
+        {
+          "id": "24.1",
+          "context": null,
+          "requirement": "Arya manages Git writes manually.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "24.2",
+          "context": null,
+          "requirement": "Do not execute git add, commit, push, pull, fetch, merge, rebase, reset or stash.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "24.3",
+          "context": null,
+          "requirement": "Do not perform indirect Git writes through scripts, IDE automation or subagents.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "24.4",
+          "context": null,
+          "requirement": "Preserve all existing contributor changes.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "24.5",
+          "context": null,
+          "requirement": "Monitor HEAD and index state throughout execution.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "24.6",
+          "context": null,
+          "requirement": "Stop immediately if an unexpected Git mutation occurs.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "24.7",
+          "context": null,
+          "requirement": "Leave implementation changes unstaged and uncommitted.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/phase11/changed-files.json",
+        "docs/phase11/validation.json"
+      ]
+    },
+    {
+      "section": 25,
+      "title": "Final acceptance report",
+      "status": "Implemented and validated",
+      "evidence": "This report and linked evidence identify fulfilled work, blocked outcomes, local startup, exact file inventory and release decisions.",
+      "requirements": [
+        {
+          "id": "25.1",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "1. Initial and final repository state.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.2",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "2. Contributor review.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.3",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "3. Approved dependency inventory.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.4",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "4. Provider configuration and actual usage.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.5",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "5. Evaluation dataset provenance.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.6",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "6. Genuine LLM evaluation results.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.7",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "7. Speech recognition results.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.8",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "8. Classification metrics.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.9",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "9. Historical RAG metrics.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.10",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "10. Duplicate evaluation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.11",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "11. SLA evaluation.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.12",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "12. Langfuse integration.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.13",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "13. Trace dashboard.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.14",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "14. Durable checkpoint and restart recovery results.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.15",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "15. Security findings.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.16",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "16. Performance measurements.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.17",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "17. Accessibility review.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.18",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "18. Hosted CI status.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.19",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "19. Actual backend and frontend regression results.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.20",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "20. Exact changed-file inventory.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.21",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "21. Local startup instructions.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.22",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "22. Remaining external acceptance gates.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.23",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "23. Manual Git publication commands.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.24",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "24. Phase 11 engineering acceptance.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.25",
+          "context": "Provide one consolidated report containing:",
+          "requirement": "25. Phase 12 readiness.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.26",
+          "context": null,
+          "requirement": "Mark every capability as implemented, validated, partially validated, blocked or pending, according to actual evidence.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.27",
+          "context": null,
+          "requirement": "Complete all feasible engineering autonomously.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.28",
+          "context": null,
+          "requirement": "Stop only for genuine blockers, dependency approval, external provider approval, cost approval, restricted external actions, unexpected Git changes or final owner publication.",
+          "status": "Implemented and validated"
+        },
+        {
+          "id": "25.29",
+          "context": null,
+          "requirement": "Begin with repository preflight, existing evaluation architecture inspection and bounded provider and observability approval proposals.",
+          "status": "Implemented and validated"
+        }
+      ],
+      "evidence_paths": [
+        "docs/PHASE11_EVALUATION_AND_OBSERVABILITY.md",
+        "docs/phase11/validation.json",
+        "docs/phase11/changed-files.json",
+        "docs/PHASE11_FINAL_REVIEW.md"
+      ]
+    }
+  ]
+}

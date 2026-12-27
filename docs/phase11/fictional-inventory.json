@@ -1,0 +1,13 @@
+﻿{
+  "version": 1,
+  "review": "pending_independent_adjudication",
+  "directory": {"en": ["Water", "Road"], "hi": ["पानी", "सड़क"], "mr": ["पाणी", "रस्ता"]},
+  "cases": [
+    {"id":"en-1","language":"en","text":"Water pipe leaks","category":"water","reference":"Water pipe leaks","evidence":["water"],"same_place":true,"semantic_overlap":true,"duplicate":true,"elapsed_hours":3,"deadline_state":"on_track"},
+    {"id":"en-2","language":"en","text":"Broken pavement","category":"road","reference":"Broken pavement","evidence":["road"],"same_place":true,"semantic_overlap":false,"duplicate":false,"elapsed_hours":25,"deadline_state":"breached"},
+    {"id":"hi-1","language":"hi","text":"सड़क पर गड्ढा है","category":"road","reference":"सड़क पर गड्ढा है","evidence":["road"],"same_place":false,"semantic_overlap":true,"duplicate":false,"elapsed_hours":20,"deadline_state":"approaching_deadline"},
+    {"id":"hi-2","language":"hi","text":"नल से रिसाव है","category":"water","reference":"नल से रिसाव है","evidence":["water"],"same_place":true,"semantic_overlap":true,"duplicate":true,"elapsed_hours":24,"deadline_state":"approaching_deadline"},
+    {"id":"mr-1","language":"mr","text":"पाणी गळत आहे","category":"water","reference":"पाणी गळत आहे","evidence":["water"],"same_place":true,"semantic_overlap":true,"duplicate":true,"elapsed_hours":30,"deadline_state":"breached"},
+    {"id":"mr-2","language":"mr","text":"मदत हवी आहे","category":"review","reference":"मदत हवी आहे","evidence":[],"same_place":false,"semantic_overlap":false,"duplicate":false,"elapsed_hours":0,"deadline_state":"on_track"}
+  ]
+}

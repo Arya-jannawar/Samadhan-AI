@@ -1,0 +1,1 @@
+﻿{"rows": 800, "scorer": "stdlib", "build_s": 0.611, "replace_including_reader_barrier_s": 0.673, "concurrent_two_reads_s": 0.123, "latency_ms_median_p95": {"1": [62.22, 69.96], "5": [59.51, 64.87], "50": [49.83, 57.36]}, "first_bytes": 1794852, "retained_bytes": 3413143, "peak_working_set_bytes": null}
