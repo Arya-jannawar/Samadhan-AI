@@ -40,3 +40,15 @@ Each member of a reviewed duplicate group retains its own reference, deadline an
 The risk-engine and historical-source interfaces support future validated implementations. A future Phase 7 orchestrator can request a scoped assessment and consume the typed verdict. Human decision authority, transactional auditing and delivery approval remain separate gates. No scheduler, external tracing, notification provider, production router or operational mandate is enabled here.
 
 Before activation, approve calendar/start/adjustment rules, historical processing purpose and review authority, real signal provenance, scoring and fairness evaluation, PostgreSQL migrations, locks, maintenance privileges and recovery. Establish notification and human operations controls. Earlier offline E5, multilingual evaluation, historical approval and duplicate activation requirements remain open.
+
+## Local engineering acceptance
+
+The Python 3.11.9 repository virtual environment ran all 465 collected cases against foundation commit `650326896bc9dec743ca741b25ef935891930616` with the three reviewed fixture and setup corrections. The suite completed in 619.03 seconds with 462 passed, 3 skipped and zero failures. The 68 warnings concerned the Starlette test client and SQLAlchemy's deprecated `Result.tuples()` method.
+
+| Skipped case | Reason |
+|---|---|
+| `test_symlink_rejected_where_supported` | Windows disallowed symlink creation in this session. |
+| `test_filtered_exact_search[numpy]` | The selected accelerator requires optional NumPy, absent in the core environment. |
+| `test_mixed_query_parity_across_batches` | Cross-scorer comparison requires optional NumPy. |
+
+The 201 candidate files matched SHA-256 fingerprint `57103e1d822b018a7b23ab4fe6b96ffffbc17274f2d52717e11268016a39fb16` before execution and after moving the generated test report outside the repository. This acceptance entry was added afterward. Ruff, Git whitespace checks and pip dependency checks passed. Production OpenAPI exposed zero recommendation, duplicate or SLA route operations. Hosted CI and the operational gates above remain separate acceptance steps.

@@ -60,6 +60,14 @@ Invoke-RestMethod -Uri http://127.0.0.1:8000/api/v1/auth/me -Headers @{ Authoriz
 
 Do not use the fictional passphrase for a real account. Clear the session variables when finished; avoid printing tokens or storing credentials in command history. Email addresses are trimmed, validated and lowercased; internationalized domains are converted to ASCII, while internationalized local parts are rejected. Identity does not imply authorization. Rate limiting, email verification, password recovery and token revocation are not implemented.
 
+## Python 3.11 regression environment
+
+The backend CI job selects Python 3.11 and installs the editable project with the `dev` extra. On Windows, select that interpreter with `py -3.11 -m venv .venv` when creating a fresh environment. Check an existing environment with `python -m pip check` and use the same interpreter for Ruff and pytest.
+
+The fictional evidence-release fixtures explicitly use the SQLite standard-library scorer. They exercise the real storage, ranking, review, audit and retention paths with the core development dependencies. The default SQLite scorer uses NumPy and fails closed when NumPy is missing. Two accelerated-scorer cases require an environment with NumPy: filtered exact search and cross-batch parity. These cases run automatically when NumPy is installed. The missing-NumPy fail-closed test still runs in both environments.
+
+The project declares dependency ranges. The CI command does not pin transitive versions or establish parity with an accelerator-equipped environment. Record interpreter and package versions alongside regression results.
+
 ## Tests, lint and datasets
 
 ```powershell

@@ -44,6 +44,7 @@ from app.rag.preprocessing import (
     render_fields,
 )
 from app.rag.release_authority import attest_resolution, publish_history, publish_projection
+from app.rag.sqlite_storage import SQLiteGenerationStorage
 from app.rag.vector_store import LocalVectorStore
 
 
@@ -96,7 +97,7 @@ def case(auth_context, tmp_path):
     path = tmp_path / "fictional.json"
     path.write_text(snap.model_dump_json(), encoding="utf8")
     authority = ApprovalAuthority(path)
-    store = LocalVectorStore(tmp_path)
+    store = LocalVectorStore(tmp_path, SQLiteGenerationStorage("stdlib"))
     generation = store.publish(
         spec,
         tuple(rows),

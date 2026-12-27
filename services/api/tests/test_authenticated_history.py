@@ -42,6 +42,7 @@ from app.rag.preprocessing import (
 )
 from app.rag.release_authority import publish_projection
 from app.rag.reviewer import ReviewIntent, ReviewService, set_mandate
+from app.rag.sqlite_storage import SQLiteGenerationStorage
 from app.rag.vector_store import LocalVectorStore
 from app.services import dataset_importer, dataset_semantics
 from app.services.dataset_semantics import HEADERS, HISTORY
@@ -172,7 +173,7 @@ def prepare_release(c):
     with pytest.raises(DomainError):
         c.service.decide(c.tokens[0], c.intent("attest"), uuid4())
     att = c.service.decide(c.tokens[1], c.intent("attest"), uuid4())
-    store = LocalVectorStore(c.tmp_path)
+    store = LocalVectorStore(c.tmp_path, SQLiteGenerationStorage("stdlib"))
     encoder = c.encoder
     with c.sessions() as db:
         generation = rebuild(db, c.spec, c.service.authority, encoder, store, previous=None)
