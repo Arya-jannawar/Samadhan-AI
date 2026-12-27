@@ -187,3 +187,9 @@ The optional graph runtime composes existing services with an ephemeral checkpoi
 ## Phase 8 citizen portal
 
 Phase 8 implements the local citizen portal against authenticated FastAPI contracts. The isolated development composition adds ephemeral workflow operations. Production activation and Phase 9 require separate review. [Portal scope and validation](PHASE8_CITIZEN_PORTAL.md)
+
+## Phase 9 case management
+
+Phase 8 is published at `6dd0bb7846d414ea9ee0d14ea77a57409be7402c`. Phase 9 adds a loopback-only case workspace, read-only administration and citizen resolution feedback for owner review. See [Phase 9 evidence and acceptance boundaries](PHASE9_OFFICER_PORTAL.md).
+
+Local validation completed with 486 backend tests passed and 3 skipped, 16 citizen tests passed and 8 officer tests passed. Edge exercised the complete fictional resolution and citizen acceptance path. Owner publication and external runtime acceptance remain open.

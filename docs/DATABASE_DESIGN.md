@@ -164,3 +164,7 @@ Revision `24c6a19be803` follows `174bb971a05d`. `sla_clocks` binds the original 
 ## Phase 7 workflow integration
 
 Phase 7 has no new SQL tables. The experimental checkpointer and interrupt registry are process-local. Existing business transactions retain their own audited outcomes. [Persistence and reconciliation](PHASE7_WORKFLOWS.md)
+
+## Phase 9 case management
+
+Revision `c91e5a20d4f7` follows `24c6a19be803`. It adds case-specific permission rows and retained, versioned decisions linked to existing grievances, departments, categories, officers, audits and resolution revisions. Populated downgrade is guarded. [Phase 9 retention rules](PHASE9_OFFICER_PORTAL.md)

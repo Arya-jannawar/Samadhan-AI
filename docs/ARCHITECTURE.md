@@ -85,3 +85,7 @@ An explicitly composed LangGraph StateGraph now coordinates local service handof
 ## Phase 8 citizen portal
 
 A Vite SPA uses a same-origin proxy, runtime-validated DTOs and an in-memory authenticated query cache. A separate FastAPI factory composes the ephemeral workflow router only for a local SQLite lab. [Frontend modules and boundaries](PHASE8_CITIZEN_PORTAL.md)
+
+## Phase 9 case management
+
+The Vite officer workspace uses the existing FastAPI authentication and decision services. A distinct loopback factory composes case management, RAG, duplicate, SLA and ephemeral workflow routes. The citizen portal consumes the isolated resolution contract through an explicit flag. [Architecture and routes](PHASE9_OFFICER_PORTAL.md)

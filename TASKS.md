@@ -80,3 +80,7 @@ See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages 
 ## Phase 8 citizen portal
 
 Review the citizen portal for publication. Native-speaker and assistive-technology review remain open. Coordinate citizen feedback and dispute contracts with Phase 9. [Phase 8 handoff](docs/PHASE8_CITIZEN_PORTAL.md)
+
+## Phase 9 case management
+
+Review the isolated officer workspace, scoped mandates, resolution/dispute flows and retained migration for publication. Operational mandate issuance, PostgreSQL validation, accessibility review and deployment remain open. [Phase 9 handoff](docs/PHASE9_OFFICER_PORTAL.md)

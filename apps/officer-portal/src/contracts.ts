@@ -1,0 +1,83 @@
+import { z } from "zod";
+export const profile = z.object({
+  id: z.uuid(),
+  email: z.string(),
+  display_name: z.string(),
+});
+export const token = z.object({
+  token_type: z.literal("bearer"),
+  access_token: z.string().min(1),
+  expires_in: z.number().int().positive(),
+});
+export const option = z.object({ id: z.uuid(), name: z.string() });
+export const access = z.object({
+  departments: option.extend({ assign: z.boolean() }).array(),
+  admin: z.boolean(),
+  audit: z.boolean(),
+});
+export const record = z.object({
+  id: z.uuid(),
+  reference: z.string(),
+  status: z.string(),
+  version: z.number().int().positive(),
+  category: z.uuid().nullable(),
+  department: z.uuid().nullable(),
+  created_at: z.string().nullable(),
+  review: z.boolean(),
+});
+export const queue = z.object({
+  counts: z.record(z.string(), z.number().int().nonnegative()),
+  items: record.array(),
+});
+export const decision = z.object({
+  id: z.uuid(),
+  version: z.number(),
+  action: z.string(),
+  note: z.string().nullable(),
+  at: z.string(),
+});
+export const detail = record.extend({
+  statement: z.string().nullable(),
+  locality: z.string().nullable(),
+  taluka: z.string().nullable(),
+  assignee: z.uuid().nullable(),
+  events: z.object({ status: z.string(), at: z.string() }).array(),
+  history: decision.array(),
+  pending_escalations: z.uuid().array().default([]),
+});
+export const options = z.object({
+  categories: option.array(),
+  officers: option.array(),
+});
+export const adminSchemas = {
+  departments: option.array(),
+  categories: z
+    .object({
+      name: z.string(),
+      is_sensitive: z.boolean().nullable(),
+      is_identity_hiding: z.boolean().nullable(),
+    })
+    .array(),
+  users: z.object({ id: z.uuid(), is_active: z.boolean() }).array(),
+  grants: z.object({ code: z.string(), permission: z.string() }).array(),
+  assignments: z
+    .object({ user_id: z.uuid(), code: z.string(), department: z.string() })
+    .array(),
+  audit: z
+    .object({
+      created_at: z.string(),
+      correlation_id: z.uuid(),
+      action: z.enum([
+        "case.route",
+        "case.transfer",
+        "case.assign",
+        "case.start",
+        "case.resolve",
+        "case.accept",
+        "case.dispute",
+      ]),
+      outcome: z.literal("succeeded"),
+      reason_code: z.string(),
+    })
+    .array(),
+};

@@ -43,3 +43,7 @@ Review the isolated graph, approve a durable store and run restart, retention an
 ## Phase 8 citizen portal
 
 Citizen intake and tracking now have a local UI. Phase 9 needs owner-approved resolution, feedback and dispute contracts before the citizen UI can support those lifecycle actions. [Integration handoff](PHASE8_CITIZEN_PORTAL.md)
+
+## Phase 9 case management
+
+Review the isolated Phase 9 candidate and its fictional citizen-to-officer-to-citizen path. Operational authority, database privileges, PostgreSQL concurrency and independent deployment approval precede any activation. [Acceptance gates](PHASE9_OFFICER_PORTAL.md)

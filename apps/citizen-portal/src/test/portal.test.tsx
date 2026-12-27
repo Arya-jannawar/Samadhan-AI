@@ -388,3 +388,56 @@ describe("citizen portal, fictional transport only", () => {
     ).toBeNull();
   });
 });
+
+describe("fictional Phase 9 citizen decisions", () => {
+  it.each([409, 503])(
+    "reconciles a failed resolution response (%i)",
+    async (status) => {
+      vi.stubEnv("VITE_CASEWORK_ENABLED", "true");
+      let attempts = 0;
+      backend((u, o) => {
+        if (u.startsWith("/casework/mine/") && u.includes("/resolutions"))
+          return {
+            status: "resolved",
+            version: 5,
+            history: [
+              {
+                id: qid,
+                action: "resolve",
+                version: 5,
+                note: "Fictional resolved repair",
+                at,
+              },
+            ],
+          };
+        if (u.endsWith("/decisions")) {
+          attempts++;
+          expect(JSON.parse(String(o.body))).toEqual({
+            action: "dispute",
+            confirmed: true,
+            version: 5,
+            resolution: qid,
+            note: "Fictional follow up",
+          });
+          return new Response("private diagnostic", { status });
+        }
+      });
+      await login();
+      page("/track/" + id);
+      expect(
+        await screen.findByText("Fictional resolved repair"),
+      ).toBeVisible();
+      fill("Your decision", "dispute");
+      fill("Feedback or dispute reason", "Fictional follow up");
+      const button = screen.getByRole("button", { name: "Submit decision" });
+      expect(button).toBeDisabled();
+      fireEvent.click(screen.getByRole("checkbox"));
+      fireEvent.click(button);
+      fireEvent.click(button);
+      expect(await screen.findByRole("alert")).toBeVisible();
+      expect(attempts).toBe(1);
+      expect(screen.queryByText("private diagnostic")).toBeNull();
+      expect(button).toBeDisabled();
+    },
+  );
+});

@@ -1,0 +1,337 @@
+"""Isolated case operations. SQLite root transactions serialize authority checks and writes."""
+
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from sqlalchemy import and_, exists, or_, select, text
+from sqlalchemy.exc import OperationalError
+
+from app.core.errors import DomainError
+from app.models import Category, Department, Grievance, GrievanceDraft, GrievanceStatusEvent
+from app.models.casework import CaseDecision, CaseMandate
+from app.services.audit import AuditInput, append_audit
+from app.services.authorization import authorize
+from app.services.release_locks import advance_domains, lock_domains
+
+INITIAL = "case.review_initial"
+SENSITIVE = "case.handle_sensitive"
+HIDDEN = "case.handle_identity_hidden"
+REASONS = dict(
+    route="review_completed",
+    transfer="transfer_reviewed",
+    assign="officer_assigned",
+    start="work_started",
+    resolve="resolution_submitted",
+    accept="citizen_accepted",
+    dispute="citizen_dispute",
+)
+STATES = dict(
+    route="routed",
+    transfer="routed",
+    start="in_progress",
+    resolve="resolved",
+    accept="closed",
+    dispute="reopened",
+)
+ALLOWED = dict(
+    route={"awaiting_human_review"},
+    transfer={"routed", "reopened", "in_progress"},
+    assign={"routed", "in_progress", "reopened"},
+    start={"routed", "reopened"},
+    resolve={"in_progress"},
+    accept={"resolved"},
+    dispute={"resolved"},
+)
+EVENTS = dict(
+    route="routed",
+    transfer="routed",
+    start="work_started",
+    resolve="resolved",
+    accept="closed",
+    dispute="citizen_dispute",
+)
+
+
+def hidden():
+    return DomainError("case_unavailable", "Case unavailable", 404)
+
+
+def conflict():
+    return DomainError("case_conflict", "Refresh the case before continuing", 409)
+
+
+class Command(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    action: Literal["route", "transfer", "assign", "start", "resolve", "accept", "dispute"]
+    version: int = Field(strict=True, ge=1)
+    confirmed: bool = Field(strict=True)
+    category: UUID | None = None
+    officer: UUID | None = None
+    resolution: UUID | None = None
+    note: str | None = Field(default=None, min_length=1, max_length=2000)
+
+    @model_validator(mode="after")
+    def validate_action(self):
+        if not self.confirmed or (
+            (self.category is not None) != (self.action in ("route", "transfer"))
+        ):
+            raise ValueError("Explicit decision and matching payload required")
+        if (self.officer is not None) != (self.action == "assign"):
+            raise ValueError("Assignment target mismatch")
+        if (self.resolution is not None) != (self.action in ("accept", "dispute")):
+            raise ValueError("Resolution reference mismatch")
+        if self.action in ("route", "transfer", "resolve", "dispute") and not self.note:
+            raise ValueError("A decision note is required")
+        return self
+
+
+@contextmanager
+def transaction(sessions, *, write=False):
+    with sessions() as db:
+        if db.get_bind().dialect.name != "sqlite":
+            raise DomainError("lab_unavailable", "Isolated SQLite required", 503)
+        try:
+            db.execute(text("BEGIN IMMEDIATE" if write else "BEGIN"))
+            yield db
+            db.commit()
+        except OperationalError as exc:
+            db.rollback()
+            raise DomainError("case_unavailable", "Reconcile the saved record", 503) from exc
+
+
+def mandate(actor, dep, permission):
+    return exists(
+        select(CaseMandate.actor_id).where(
+            CaseMandate.actor_id == actor,
+            CaseMandate.grievance_id == Grievance.id,
+            CaseMandate.department_id == dep,
+            CaseMandate.permission == permission,
+        )
+    ).correlate(Grievance)
+
+
+def visible(db, actor, dep):
+    if not authorize(db, actor, "grievance.read_department", department_id=dep).allowed:
+        raise DomainError("access_denied", "Department access required", 403)
+    return (
+        select(Grievance)
+        .join(GrievanceDraft, Grievance.source_draft_id == GrievanceDraft.id)
+        .outerjoin(Category, Category.id == Grievance.category_id)
+        .where(
+            GrievanceDraft.state == "confirmed",
+            GrievanceDraft.owner_id == Grievance.owner_id,
+            GrievanceDraft.confirmed_by_id == Grievance.owner_id,
+            or_(
+                Grievance.department_id == dep,
+                and_(
+                    Grievance.department_id.is_(None),
+                    Grievance.status == "awaiting_human_review",
+                    mandate(actor, dep, INITIAL),
+                ),
+            ),
+            or_(
+                and_(Grievance.sensitive_snapshot.is_(False), Category.is_sensitive.is_(False)),
+                mandate(actor, dep, SENSITIVE),
+            ),
+            or_(
+                and_(
+                    Grievance.identity_hiding_snapshot.is_(False),
+                    Category.is_identity_hiding.is_(False),
+                ),
+                mandate(actor, dep, HIDDEN),
+            ),
+        )
+    )
+
+
+def latest(db, gid, action):
+    return db.scalar(
+        select(CaseDecision)
+        .where(
+            CaseDecision.grievance_id == gid,
+            CaseDecision.action.in_(
+                ("assign", "transfer", "route") if action == "assign" else (action,)
+            ),
+        )
+        .order_by(CaseDecision.version.desc())
+        .limit(1)
+    )
+
+
+def summary(row):
+    return dict(
+        id=row.id,
+        reference=row.reference,
+        status=row.status,
+        version=row.version,
+        category=row.category_id,
+        department=row.department_id,
+        created_at=row.created_at,
+        review=row.human_review_required,
+    )
+
+
+def citizen_case(db, actor, gid):
+    from app.services.grievance_resource import load_owned_grievance
+
+    row = load_owned_grievance(db, actor, gid)
+    if row is None:
+        raise hidden()
+    return row
+
+
+def history(db, gid, citizen=False, limit=25, offset=0):
+    query = select(CaseDecision).where(CaseDecision.grievance_id == gid)
+    if citizen:
+        query = query.where(CaseDecision.action.in_(("resolve", "accept", "dispute")))
+    return [
+        dict(
+            id=d.id,
+            action=d.action,
+            version=d.version,
+            at=d.created_at,
+            note=d.note if citizen or d.action in ("resolve", "accept", "dispute") else None,
+        )
+        for d in db.scalars(query.order_by(CaseDecision.version.desc()).limit(limit).offset(offset))
+    ]
+
+
+def change(sessions, actor, gid, dep, cmd, correlation):
+    with transaction(sessions, write=True) as db:
+        domains = lock_domains(db)
+        citizen = dep is None
+        if citizen != (cmd.action in ("accept", "dispute")):
+            raise hidden()
+        if citizen:
+            row = citizen_case(db, actor, gid)
+        else:
+            row = db.scalar(visible(db, actor, dep).where(Grievance.id == gid))
+            if row is None:
+                raise hidden()
+            permission = (
+                "department.manage_assignments"
+                if cmd.action in ("assign", "transfer")
+                else "grievance.update_department"
+            )
+            if not authorize(db, actor, permission, department_id=dep).allowed:
+                raise hidden()
+        if row.version != cmd.version or row.status not in ALLOWED[cmd.action]:
+            raise conflict()
+        previous = row.status
+        if cmd.action in ("route", "transfer"):
+            cat = db.get(Category, str(cmd.category))
+            if cat is None or db.get(Department, cat.responsible_department_id) is None:
+                raise hidden()
+            target_dep = cat.responsible_department_id
+            if cmd.action == "route":
+                if row.department_id is not None or target_dep != dep:
+                    raise hidden()
+            elif (
+                row.department_id != dep
+                or target_dep == dep
+                or not authorize(
+                    db, actor, "department.manage_assignments", department_id=target_dep
+                ).allowed
+            ):
+                raise hidden()
+            previous_category = db.get(Category, row.category_id) if row.category_id else None
+            for restricted, permission in (
+                (cat.is_sensitive, SENSITIVE),
+                (cat.is_identity_hiding, HIDDEN),
+            ):
+                prior = (
+                    row.sensitive_snapshot
+                    if permission == SENSITIVE
+                    else row.identity_hiding_snapshot
+                )
+                previous_flag = getattr(
+                    previous_category,
+                    "is_sensitive" if permission == SENSITIVE else "is_identity_hiding",
+                    None,
+                )
+                if (
+                    restricted is not False or prior is not False or previous_flag is not False
+                ) and not db.get(CaseMandate, (actor, gid, target_dep, permission)):
+                    raise hidden()
+            row.category_id = cat.id
+            row.department_id = target_dep
+            # A later category decision can tighten the registration snapshot.
+            if cat.is_sensitive is not False or (
+                previous_category and previous_category.is_sensitive is not False
+            ):
+                row.sensitive_snapshot = True
+            if cat.is_identity_hiding is not False or (
+                previous_category and previous_category.is_identity_hiding is not False
+            ):
+                row.identity_hiding_snapshot = True
+            row.human_review_required = not (
+                row.sensitive_snapshot is False
+                and row.identity_hiding_snapshot is False
+                and cat.is_sensitive is False
+                and cat.is_identity_hiding is False
+            )
+        elif cmd.action == "assign":
+            target = str(cmd.officer)
+            if not authorize(db, target, "grievance.update_department", department_id=dep).allowed:
+                raise hidden()
+            if db.scalar(visible(db, target, dep).where(Grievance.id == gid)) is None:
+                raise hidden()
+        elif cmd.action in ("start", "resolve"):
+            assignment = latest(db, gid, "assign")
+            if (
+                assignment is None
+                or assignment.assignee_id != actor
+                or assignment.department_id != dep
+            ):
+                raise hidden()
+        else:
+            resolution = latest(db, gid, "resolve")
+            if resolution is None or resolution.id != str(cmd.resolution):
+                raise conflict()
+        row.version += 1
+        row.status = STATES.get(cmd.action, previous)
+        audit = append_audit(
+            db,
+            AuditInput(
+                "HUMAN",
+                actor,
+                "case." + cmd.action,
+                "grievance",
+                gid,
+                "succeeded",
+                REASONS[cmd.action],
+                correlation,
+            ),
+        )
+        db.add(
+            CaseDecision(
+                grievance_id=gid,
+                version=row.version,
+                action=cmd.action,
+                category_id=row.category_id,
+                department_id=row.department_id,
+                audit_id=audit.id,
+                note=cmd.note,
+                assignee_id=str(cmd.officer) if cmd.officer else None,
+                resolution_id=str(cmd.resolution) if cmd.resolution else None,
+            )
+        )
+        if previous != row.status:
+            db.add(
+                GrievanceStatusEvent(
+                    grievance_id=gid,
+                    previous_status=previous,
+                    new_status=row.status,
+                    actor_id=actor,
+                    actor_type="HUMAN",
+                    correlation_id=correlation,
+                    reason_code=EVENTS[cmd.action],
+                    created_at=datetime.now(UTC),
+                )
+            )
+        advance_domains(db, domains)
+        db.flush()
+        return summary(row)

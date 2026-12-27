@@ -1,0 +1,367 @@
+"""Officer lab API. Registered only by explicit local composition."""
+
+from datetime import date
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request, Response
+from sqlalchemy import exists, func, select
+from sqlalchemy.orm import sessionmaker
+
+from app.api.v1.auth import current_user
+from app.api.v1.rag import primary_sessions
+from app.api.v1.workflows import Engine
+from app.core.errors import DomainError
+from app.models import (
+    AuditEvent,
+    Category,
+    Department,
+    Grievance,
+    GrievanceStatusEvent,
+    Permission,
+    Role,
+    RolePermission,
+    User,
+    UserRole,
+)
+from app.models.casework import CaseDecision
+from app.models.duplicates import DuplicatePair
+from app.models.sla import SlaAlert, SlaClock, SlaProposal
+from app.services import casework as cases
+from app.services.authorization import authorize
+from app.workflow.contracts import Event, Node
+
+
+def private(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+
+
+router = APIRouter(prefix="/casework", dependencies=[Depends(private)])
+Actor = Annotated[User, Depends(current_user)]
+Sessions = Annotated[sessionmaker, Depends(primary_sessions)]
+Limit = Annotated[int, Query(ge=1, le=50)]
+Offset = Annotated[int, Query(ge=0, le=10000)]
+
+
+@router.get("/access")
+def access(actor: Actor, sessions: Sessions, limit: Limit = 50, offset: Offset = 0):
+    with cases.transaction(sessions) as db:
+        rows = db.execute(
+            select(Department.id, Department.name)
+            .join(UserRole, UserRole.department_id == Department.id)
+            .where(UserRole.user_id == actor.id)
+            .distinct()
+            .order_by(Department.name, Department.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        return dict(
+            departments=[
+                dict(
+                    id=d,
+                    name=n,
+                    assign=authorize(
+                        db, actor.id, "department.manage_assignments", department_id=d
+                    ).allowed,
+                )
+                for d, n in rows
+                if authorize(db, actor.id, "grievance.read_department", department_id=d).allowed
+            ],
+            admin=authorize(db, actor.id, "system.manage_configuration").allowed,
+            audit=authorize(db, actor.id, "audit.read").allowed,
+        )
+
+
+def last_assignment():
+    return (
+        select(CaseDecision.assignee_id)
+        .where(
+            CaseDecision.grievance_id == Grievance.id,
+            CaseDecision.department_id == Grievance.department_id,
+            CaseDecision.action.in_(("route", "transfer", "assign")),
+        )
+        .order_by(CaseDecision.version.desc())
+        .limit(1)
+        .correlate(Grievance)
+        .scalar_subquery()
+    )
+
+
+@router.get("/departments/{dep}/queue")
+def queue(
+    dep: UUID,
+    actor: Actor,
+    sessions: Sessions,
+    limit: Limit = 20,
+    offset: Offset = 0,
+    reference: Annotated[str, Query(max_length=64)] = "",
+    status: Annotated[str, Query(max_length=32)] = "",
+    category: UUID | None = None,
+    assignment: Literal["mine", "unassigned"] | None = None,
+    submitted: date | None = None,
+    review: bool | None = None,
+    priority: Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"] | None = None,
+    sla: Literal["actual_breach", "approaching_deadline", "elevated_risk"] | None = None,
+):
+    with cases.transaction(sessions) as db:
+        q = cases.visible(db, actor.id, str(dep))
+        if reference:
+            q = q.where(Grievance.reference.startswith(reference, autoescape=True))
+        if status:
+            q = q.where(Grievance.status == status)
+        if category:
+            q = q.where(Grievance.category_id == str(category))
+        if review is not None:
+            q = q.where(Grievance.human_review_required == review)
+        if priority:
+            q = q.where(
+                exists(
+                    select(SlaClock.grievance_id).where(
+                        SlaClock.grievance_id == Grievance.id,
+                        SlaClock.policy["priority"].as_string() == priority,
+                    )
+                )
+            )
+        if submitted:
+            q = q.where(func.date(Grievance.created_at) == submitted.isoformat())
+        if assignment:
+            q = q.where(last_assignment() == (actor.id if assignment == "mine" else None))
+        if sla:
+            q = q.where(
+                exists(
+                    select(SlaAlert.id).where(
+                        SlaAlert.grievance_id == Grievance.id,
+                        SlaAlert.department_id == str(dep),
+                        SlaAlert.active_slot == 1,
+                        SlaAlert.kind == sla,
+                    )
+                )
+            )
+        scope = q.subquery()
+        counts = dict(
+            db.execute(select(scope.c.status, func.count()).group_by(scope.c.status)).all()
+        )
+        ids = select(scope.c.id)
+        counts["mine"] = db.scalar(
+            select(func.count())
+            .select_from(Grievance)
+            .where(Grievance.id.in_(ids), last_assignment() == actor.id)
+        )
+        counts["unassigned"] = db.scalar(
+            select(func.count())
+            .select_from(Grievance)
+            .where(Grievance.id.in_(ids), last_assignment().is_(None))
+        )
+        counts.update(
+            dict(
+                db.execute(
+                    select(SlaAlert.kind, func.count())
+                    .where(
+                        SlaAlert.grievance_id.in_(ids),
+                        SlaAlert.department_id == str(dep),
+                        SlaAlert.active_slot == 1,
+                    )
+                    .group_by(SlaAlert.kind)
+                ).all()
+            )
+        )
+        counts["pending_escalations"] = db.scalar(
+            select(func.count())
+            .select_from(SlaProposal)
+            .where(
+                SlaProposal.department_id == str(dep),
+                SlaProposal.grievance_id.in_(ids),
+                SlaProposal.state == "pending",
+            )
+        )
+        counts["pending_pairs"] = db.scalar(
+            select(func.count())
+            .select_from(DuplicatePair)
+            .where(
+                DuplicatePair.department_id == str(dep),
+                DuplicatePair.first_id.in_(ids),
+                DuplicatePair.second_id.in_(ids),
+                DuplicatePair.state == "pending",
+            )
+        )
+        return dict(
+            counts=counts,
+            items=[
+                cases.summary(row)
+                for row in db.scalars(
+                    q.order_by(Grievance.created_at, Grievance.id).limit(limit).offset(offset)
+                )
+            ],
+        )
+
+
+@router.get("/departments/{dep}/cases/{gid}")
+def detail(
+    dep: UUID, gid: UUID, actor: Actor, sessions: Sessions, limit: Limit = 25, offset: Offset = 0
+):
+    with cases.transaction(sessions) as db:
+        row = db.scalar(cases.visible(db, actor.id, str(dep)).where(Grievance.id == str(gid)))
+        if row is None:
+            raise cases.hidden()
+        cat = db.get(Category, row.category_id) if row.category_id else None
+        show_text = (
+            cat is not None
+            and cat.is_identity_hiding is False
+            and row.identity_hiding_snapshot is False
+        )
+        assignment = cases.latest(db, row.id, "assign")
+        decisions = cases.history(db, row.id, limit=limit, offset=offset)
+        if not show_text:
+            for item in decisions:
+                item["note"] = None
+        return dict(
+            **cases.summary(row),
+            statement=row.complaint_text if show_text else None,
+            locality=row.locality if show_text else None,
+            taluka=row.taluka if show_text else None,
+            assignee=assignment.assignee_id
+            if assignment and assignment.department_id == str(dep)
+            else None,
+            history=decisions,
+            pending_escalations=list(
+                db.scalars(
+                    select(SlaProposal.id)
+                    .where(
+                        SlaProposal.grievance_id == row.id,
+                        SlaProposal.department_id == str(dep),
+                        SlaProposal.state == "pending",
+                    )
+                    .order_by(SlaProposal.id)
+                    .limit(limit)
+                    .offset(offset)
+                )
+            ),
+            events=[
+                dict(status=e.new_status, at=e.created_at)
+                for e in db.scalars(
+                    select(GrievanceStatusEvent)
+                    .where(GrievanceStatusEvent.grievance_id == row.id)
+                    .order_by(GrievanceStatusEvent.created_at.desc(), GrievanceStatusEvent.id)
+                    .limit(limit)
+                    .offset(offset)
+                )
+            ],
+        )
+
+
+@router.get("/departments/{dep}/options")
+def options(dep: UUID, actor: Actor, sessions: Sessions, limit: Limit = 50, offset: Offset = 0):
+    with cases.transaction(sessions) as db:
+        cases.visible(db, actor.id, str(dep))
+        categories = db.scalars(
+            select(Category)
+            .where(Category.responsible_department_id == str(dep))
+            .order_by(Category.name, Category.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        staff = db.scalars(
+            select(User)
+            .join(UserRole)
+            .where(UserRole.department_id == str(dep), User.is_active.is_(True))
+            .distinct()
+            .order_by(User.display_name, User.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        return dict(
+            categories=[dict(id=c.id, name=c.name) for c in categories],
+            officers=[
+                dict(id=u.id, name=u.display_name)
+                for u in staff
+                if authorize(
+                    db, u.id, "grievance.update_department", department_id=str(dep)
+                ).allowed
+            ],
+        )
+
+
+@router.post("/departments/{dep}/cases/{gid}/decisions")
+def decide(
+    dep: UUID, gid: UUID, body: cases.Command, actor: Actor, sessions: Sessions, request: Request
+):
+    return cases.change(sessions, actor.id, str(gid), str(dep), body, request.state.correlation_id)
+
+
+@router.get("/mine/{gid}/resolutions")
+def resolutions(gid: UUID, actor: Actor, sessions: Sessions, limit: Limit = 25, offset: Offset = 0):
+    with cases.transaction(sessions) as db:
+        row = cases.citizen_case(db, actor.id, str(gid))
+        return dict(
+            status=row.status,
+            version=row.version,
+            history=cases.history(db, row.id, True, limit, offset),
+        )
+
+
+@router.post("/mine/{gid}/decisions")
+def citizen_decision(
+    gid: UUID, body: cases.Command, actor: Actor, sessions: Sessions, request: Request
+):
+    return cases.change(sessions, actor.id, str(gid), None, body, request.state.correlation_id)
+
+
+@router.get("/admin/{section}")
+def admin(
+    section: Literal["departments", "categories", "users", "grants", "assignments", "audit"],
+    actor: Actor,
+    sessions: Sessions,
+    limit: Limit = 20,
+    offset: Offset = 0,
+    correlation: UUID | None = None,
+):
+    with cases.transaction(sessions) as db:
+        perm = "audit.read" if section == "audit" else "system.manage_configuration"
+        if not authorize(db, actor.id, perm).allowed:
+            raise DomainError("forbidden", "Access denied", 403)
+        queries = {
+            "departments": select(Department.id, Department.name).order_by(
+                Department.name, Department.id
+            ),
+            "categories": select(
+                Category.name, Category.is_sensitive, Category.is_identity_hiding
+            ).order_by(Category.name, Category.id),
+            "users": select(User.id, User.is_active).order_by(User.id),
+            "assignments": select(UserRole.user_id, Role.code, Department.name.label("department"))
+            .join(Role, Role.id == UserRole.role_id)
+            .join(Department, Department.id == UserRole.department_id)
+            .order_by(Department.name, Role.code, UserRole.id),
+            "grants": select(Role.code, Permission.code.label("permission"))
+            .join(RolePermission, RolePermission.role_id == Role.id)
+            .join(Permission, Permission.id == RolePermission.permission_id)
+            .order_by(Role.code, Permission.code),
+            "audit": select(
+                AuditEvent.created_at,
+                AuditEvent.correlation_id,
+                AuditEvent.action,
+                AuditEvent.outcome,
+                AuditEvent.reason_code,
+            )
+            .where(AuditEvent.action.in_(["case." + action for action in cases.REASONS]))
+            .order_by(AuditEvent.created_at.desc(), AuditEvent.id),
+        }
+        q = queries[section]
+        if section == "audit" and correlation:
+            q = q.where(AuditEvent.correlation_id == str(correlation))
+        return db.execute(q.limit(limit).offset(offset)).mappings().all()
+
+
+@router.get("/runs/{run}/events", response_model=list[Event])
+def workflow_events(
+    run: UUID,
+    actor: Actor,
+    engine: Engine,
+    limit: Limit = 10,
+    offset: Offset = 0,
+    node: Node | None = None,
+):
+    # The runtime checks current actor/resource authority and bounds each run's event buffer.
+    events = engine.events(actor.id, run)
+    return [event for event in events if node is None or event.node == node][
+        offset : offset + limit
+    ]

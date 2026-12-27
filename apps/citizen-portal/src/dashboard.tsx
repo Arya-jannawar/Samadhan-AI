@@ -1,3 +1,4 @@
+import { Resolutions } from "./resolutions";
 import { useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -192,7 +193,13 @@ export function Tracking() {
             <Pager page={page} set={set} more={h.data?.length === size} />
           </Panel>
           <Panel title={t("feedback")}>
-            <p>{t("unavailable")}</p>
+            <>
+              {import.meta.env.VITE_CASEWORK_ENABLED === "true" && id ? (
+                <Resolutions id={id} />
+              ) : (
+                <p>{t("unavailable")}</p>
+              )}
+            </>
           </Panel>
         </>
       )}

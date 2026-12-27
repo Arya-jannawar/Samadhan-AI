@@ -1,0 +1,427 @@
+import { z } from "zod";
+import { useContext, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ClipboardList,
+  Clock3,
+  FolderOpen,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
+import { detail, options, queue, record } from "./contracts";
+import { api, session } from "./api";
+import {
+  Language,
+  Notice,
+  Pager,
+  Panel,
+  pretty,
+  stamp,
+  useAction,
+  useRead,
+  useText,
+  useLabel,
+} from "./ui";
+import { Intelligence } from "./intelligence";
+const states = [
+  "awaiting_human_review",
+  "routed",
+  "in_progress",
+  "resolved",
+  "closed",
+  "reopened",
+];
+export function Queue({ dep }: { dep: string }) {
+  const [filters, setFilters] = useState<Record<string, string>>({}),
+    [page, setPage] = useState(0),
+    lang = useContext(Language),
+    t = useText(),
+    label = useLabel();
+  const base = "/casework/departments/" + dep,
+    q = useRead(
+      base +
+        "/queue?" +
+        new URLSearchParams({
+          ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)),
+          limit: "20",
+          offset: String(page * 20),
+        }),
+      queue,
+    ),
+    directories = useRead(base + "/options", options);
+  const field = (k: string, v: string) => {
+    setFilters({ ...filters, [k]: v });
+    setPage(0);
+  };
+  return (
+    <>
+      <h1>{t("Case queue", "प्रकरण सूची", "प्रकरण सूची")}</h1>
+      <div className="metrics">
+        {(
+          [
+            [ClipboardList, "Review required", "awaiting_human_review"],
+            [FolderOpen, "In progress", "in_progress"],
+            [Clock3, "Approaching deadline", "approaching_deadline"],
+            [ShieldCheck, "Resolved", "resolved"],
+          ] as const
+        ).map(([Icon, title, k]) => (
+          <div key={k}>
+            <Icon />
+            <span>{label(title)}</span>
+            <strong>{q.data ? (q.data.counts[k] ?? 0) : "—"}</strong>
+          </div>
+        ))}
+      </div>
+      <Panel
+        title={t("Department cases", "विभागीय प्रकरण", "विभागाची प्रकरणे")}
+      >
+        <div className="filters">
+          <label>
+            <span>
+              <Search size={15} />
+              {label("Tracking reference")}
+            </span>
+            <input
+              value={filters.reference ?? ""}
+              onChange={(e) => field("reference", e.target.value)}
+            />
+          </label>
+          {Object.entries({
+            status: states,
+            assignment: ["mine", "unassigned"],
+            priority: ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+            sla: ["actual_breach", "approaching_deadline", "elevated_risk"],
+            review: ["true", "false"],
+          }).map(([key, values]) => (
+            <label key={key}>
+              {label(
+                {
+                  status: "Status",
+                  assignment: "Assignment",
+                  priority: "Priority",
+                  sla: "SLA condition",
+                  review: "Human review",
+                }[key] ?? pretty(key),
+              )}
+              <select
+                value={filters[key] ?? ""}
+                onChange={(e) => field(key, e.target.value)}
+              >
+                <option value="">{label("All")}</option>
+                {values.map((v) => (
+                  <option key={v} value={v}>
+                    {pretty(v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <label>
+            {label("Category")}
+            <select onChange={(e) => field("category", e.target.value)}>
+              <option value="">{label("All")}</option>
+              {directories.data?.categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {label("Submission date")}
+            <input
+              type="date"
+              onChange={(e) => field("submitted", e.target.value)}
+            />
+          </label>
+        </div>
+        <Notice error={q.error} />
+        {q.data && (
+          <p className="totals">
+            My assignments {q.data.counts.mine} · Unassigned{" "}
+            {q.data.counts.unassigned} · Breaches{" "}
+            {q.data.counts.actual_breach ?? 0} · Pending pairs{" "}
+            {q.data.counts.pending_pairs} · Pending escalations{" "}
+            {q.data.counts.pending_escalations}
+          </p>
+        )}
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>{label("Reference")}</th>
+                <th>{label("Status")}</th>
+                <th>{label("Submitted")}</th>
+                <th>{label("Human review")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {q.data?.items.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <Link to={"/cases/" + r.id}>
+                      {r.reference} <ArrowRight size={13} />
+                    </Link>
+                  </td>
+                  <td>
+                    <span className="badge">{label(pretty(r.status))}</span>
+                  </td>
+                  <td>{stamp(r.created_at, lang)}</td>
+                  <td>{label(r.review ? "Required" : "Reviewed")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {q.isPending ? (
+          <p>Loading cases…</p>
+        ) : (
+          q.data?.items.length === 0 && (
+            <p className="empty">{label("No cases match this view.")}</p>
+          )
+        )}
+        <Pager page={page} more={q.data?.items.length === 20} set={setPage} />
+      </Panel>
+    </>
+  );
+}
+export function CasePage({ dep, manage }: { dep: string; manage: boolean }) {
+  const { id } = useParams(),
+    base = "/casework/departments/" + dep,
+    url = base + "/cases/" + encodeURIComponent(id ?? ""),
+    validId = z.uuid().safeParse(id).success,
+    [page, setPage] = useState(0),
+    q = useRead(url + "?offset=" + page * 25, detail, validId),
+    directories = useRead(base + "/options", options),
+    lang = useContext(Language),
+    label = useLabel();
+  return (
+    <>
+      <Link to="/">
+        <ArrowLeft size={15} /> Case queue
+      </Link>
+      <Notice error={q.error} />
+      {!validId ? <p role="alert">Invalid case reference.</p> : q.isPending && "Loading case…"}
+      {q.data && (
+        <>
+          <h1>{q.data.reference}</h1>
+          <span className="badge">{label(pretty(q.data.status))}</span>
+          <Panel title={label("Case information")}>
+            <dl>
+              {[
+                ["Submitted", stamp(q.data.created_at, lang)],
+                [
+                  "Category",
+                  directories.data?.categories.find(
+                    (c) => c.id === q.data?.category,
+                  )?.name ?? q.data.category ?? "Awaiting classification",
+                ],
+                ["Department", q.data.department ?? "Awaiting routing"],
+                [
+                  "Assigned officer",
+                  directories.data?.officers.find(
+                    (o) => o.id === q.data?.assignee,
+                  )?.name ?? q.data.assignee ?? "Unassigned",
+                ],
+                ["Human review", q.data.review ? "Required" : "Reviewed"],
+                ["Locality", q.data.locality ?? "Withheld or unavailable"],
+                ["Taluka", q.data.taluka ?? "Withheld or unavailable"],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <h3>{label("Original citizen statement")}</h3>
+            <p>{q.data.statement ?? "Content withheld by privacy policy."}</p>
+          </Panel>
+          <Decisions
+            key={id + ":" + q.data.version}
+            url={url}
+            row={q.data}
+            choices={directories.data}
+            manage={manage}
+          />
+          <Panel title={label("Case history")}>
+            {q.data.events.map((e, i) => (
+              <p key={i}>
+                <time>{stamp(e.at, lang)}</time> · {pretty(e.status)}
+              </p>
+            ))}
+            {q.data.history.map((d) => (
+              <p key={d.id}>
+                Human decision · {pretty(d.action)} ·{" "}
+                {d.note ?? stamp(d.at, lang)}
+              </p>
+            ))}
+            <Pager
+              page={page}
+              set={setPage}
+              more={q.data.history.length === 25 || q.data.events.length === 25}
+            />
+          </Panel>
+          <Intelligence
+            key={id}
+            gid={id!}
+            dep={dep}
+            proposals={q.data.pending_escalations}
+          />
+        </>
+      )}
+    </>
+  );
+}
+function Decisions({
+  url,
+  row,
+  choices,
+  manage,
+}: {
+  url: string;
+  row: z.infer<typeof detail>;
+  choices?: z.infer<typeof options>;
+  manage: boolean;
+}) {
+  const [action, setAction] = useState(""),
+    [target, setTarget] = useState(""),
+    [note, setNote] = useState(""),
+    [confirmed, setConfirmed] = useState(false),
+    a = useAction(),
+    label = useLabel();
+  const assignedToActor = row.assignee === session.get()?.id;
+  const allowed = [
+    ...(!row.department && row.status === "awaiting_human_review"
+      ? ["route"]
+      : []),
+    ...(manage && ["routed", "in_progress", "reopened"].includes(row.status)
+      ? ["assign", "transfer"]
+      : []),
+    ...(["routed", "reopened"].includes(row.status) && assignedToActor
+      ? ["start"]
+      : []),
+    ...(row.status === "in_progress" && assignedToActor ? ["resolve"] : []),
+  ];
+  if (!allowed.length) return null;
+  return (
+    <Panel title={label("Record a human decision")}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void a.act(async () => {
+            await api(url + "/decisions", record, {
+              method: "POST",
+              body: {
+                action,
+                confirmed,
+                version: row.version,
+                ...(["route", "transfer"].includes(action)
+                  ? { category: target }
+                  : action === "assign"
+                    ? { officer: target }
+                    : {}),
+                ...(note.trim() ? { note: note.trim() } : {}),
+              },
+            });
+          });
+        }}
+      >
+        <label>
+          {label("Decision")}
+          <select
+            required
+            value={action}
+            onChange={(e) => {
+              setAction(e.target.value);
+              setTarget("");
+              setConfirmed(false);
+            }}
+          >
+            <option value="">{label("Choose action")}</option>
+            {allowed.map((x) => (
+              <option key={x} value={x}>
+                {label(
+                  {
+                    route: "Classify and route",
+                    assign: "Assign officer",
+                    start: "Start investigation",
+                    resolve: "Submit resolution",
+                    transfer: "Transfer to another department",
+                  }[x] ?? x,
+                )}
+              </option>
+            ))}
+          </select>
+        </label>
+        {["route", "assign"].includes(action) && (
+          <label>
+            {label(action === "route" ? "Reviewed category" : "Target officer")}
+            <select
+              required
+              value={target}
+              onChange={(e) => {
+                setTarget(e.target.value);
+                setConfirmed(false);
+              }}
+            >
+              <option value="">Select</option>
+              {(action === "route"
+                ? choices?.categories
+                : choices?.officers
+              )?.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {action === "transfer" && (
+          <label>
+            Reviewed category ID in the target department
+            <input
+              required
+              value={target}
+              onChange={(e) => {
+                setTarget(e.target.value);
+                setConfirmed(false);
+              }}
+            />
+          </label>
+        )}
+        <label>
+          {label(
+            action === "resolve" ? "Resolution for citizen" : "Decision reason",
+          )}
+          <textarea
+            maxLength={2000}
+            required={["route", "resolve", "transfer"].includes(action)}
+            value={note}
+            onChange={(e) => {
+              setNote(e.target.value);
+              setConfirmed(false);
+            }}
+          />
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={confirmed}
+            onChange={(e) => setConfirmed(e.target.checked)}
+          />
+          {label("I confirm this decision for version")} {row.version}.
+        </label>
+        <Notice error={a.error} />
+        <button
+          className="primary"
+          disabled={!action || !confirmed || a.busy || a.uncertain}
+        >
+          {label("Record decision")}
+        </button>
+        {a.uncertain && <Link to="/">Reconcile in queue</Link>}
+      </form>
+    </Panel>
+  );
+}

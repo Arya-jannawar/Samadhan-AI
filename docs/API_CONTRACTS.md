@@ -104,3 +104,7 @@ An isolated test app can mount POST /api/v1/workflows, GET /api/v1/workflows/{ke
 ## Phase 8 citizen portal
 
 The portal consumes the existing auth, draft, clarification, versioned preview/confirm and owner-scoped tracking routes. Guided sessions call the isolated workflow router with server-issued run and interrupt IDs. [Page-to-API mapping](PHASE8_CITIZEN_PORTAL.md)
+
+## Phase 9 case management
+
+The isolated `/api/v1/casework` family provides current scopes, bounded department queues, case detail, versioned human decisions, citizen resolutions, administrative projections and authorized workflow events. The normal application retains its existing route inventory. [Route and transition reference](PHASE9_OFFICER_PORTAL.md)

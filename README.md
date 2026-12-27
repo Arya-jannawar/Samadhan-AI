@@ -78,3 +78,7 @@ The [isolated Phase 7 workflow](docs/PHASE7_WORKFLOWS.md) uses LangGraph with lo
 ## Phase 8 citizen portal
 
 The citizen portal supports English, Hindi and Marathi intake, explicit confirmation and tracking. See the [Phase 8 setup and portal guide](docs/PHASE8_CITIZEN_PORTAL.md).
+
+## Phase 9 case management
+
+The officer workspace and citizen resolution panel run against a disposable authenticated FastAPI lab. See the [Phase 9 case management guide](docs/PHASE9_OFFICER_PORTAL.md) for the three-terminal setup, permission matrix and browser captures.

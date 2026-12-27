@@ -139,3 +139,7 @@ A checkpoint carries references and safe codes only. The isolated runtime rechec
 ## Phase 8 citizen portal
 
 The portal keeps the bearer and private query cache in memory, clears them on logout or expiry, validates typed responses and omits raw error bodies. The API enforces ownership and confirms the preview version. [Portal security and release gates](PHASE8_CITIZEN_PORTAL.md)
+
+## Phase 9 case management
+
+A named initial-review permission binds an actor, one grievance and one destination. Sensitive and identity-hiding checks are independent. SQLite case writes reserve the writer lock before reading grants, commit decisions with audit and advance release epochs. Administrators have no implicit case visibility. [Case security boundaries](PHASE9_OFFICER_PORTAL.md)

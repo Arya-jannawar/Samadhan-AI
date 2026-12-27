@@ -98,3 +98,7 @@ The isolated workflow test lane uses Python 3.11 with the reviewed optional work
 ## Phase 8 citizen portal
 
 Start a disposable authenticated SQLite API on loopback port 8000 and the Vite proxy on 5173 using the [Phase 8 PowerShell instructions](PHASE8_CITIZEN_PORTAL.md).
+
+## Phase 9 case management
+
+Use the [Phase 9 three-terminal setup](PHASE9_OFFICER_PORTAL.md) for the guarded fictional SQLite API on port 8000, citizen portal on 5173 and officer portal on 5174. The fixture CLI requires an explicit case reference to grant initial review.
