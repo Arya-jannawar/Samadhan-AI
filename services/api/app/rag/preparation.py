@@ -71,7 +71,9 @@ def prepare(
     except DomainError:
         return DENIED
     spec = backend.spec
-    if spec.dataset != "fictional_fixture" or spec.model != backend.embedder.model:
+    if (
+        spec.dataset == "official_historical" and not backend.embedder.verified_local
+    ) or spec.model != backend.embedder.model:
         return Withheld("unavailable", "generation_incompatible")
     domain = db.scalar(select(ReleaseDomain).where(ReleaseDomain.dataset == spec.dataset))
     actor = db.get(ActorAuthorizationVersion, str(actor_id))

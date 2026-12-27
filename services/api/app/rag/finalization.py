@@ -49,7 +49,9 @@ class Decision:
 
 
 def _locked_outcome(db, request, prepared):
-    (domain,) = lock_domains(db, ("fictional_fixture",), shared=True)
+    (domain,) = lock_domains(
+        db, (db.info.get("recommendation_dataset", "fictional_fixture"),), shared=True
+    )
     versions = lock_rows(
         db,
         ActorAuthorizationVersion,
@@ -263,7 +265,10 @@ def finalize(
         body_error = None
         recording = False
         try:
-            if backend is None or backend.spec.dataset != "fictional_fixture":
+            if backend is None or (
+                backend.spec.dataset == "official_historical"
+                and not backend.embedder.verified_local
+            ):
                 prepared = Withheld("unavailable", "domain_not_ready")
             elif attempt == MAX_ATTEMPTS:
                 prepared = STALE  # Final evidence-free audit only.
@@ -281,6 +286,8 @@ def finalize(
                         prepared = UNAVAILABLE
             with sessions.begin() as db:
                 try:
+                    if backend is not None:
+                        db.info["recommendation_dataset"] = backend.spec.dataset
                     outcome = _locked_outcome(db, request, prepared)
                     response = _result(outcome)
                     recording = True

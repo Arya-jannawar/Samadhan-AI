@@ -23,3 +23,7 @@ Backend uses pytest and HTTPX: unit tests for policy/state transitions, reposito
 ## Inputs needed before Phase 1
 
 The three official CSV files and their dataset guide must be made available at the documented local paths or an approved mount. Confirm authentication approach (local development identity versus external provider), retention requirements, the official category-policy field names, and whether provider calls are permitted in the demo environment.
+
+## Phase 4 acceptance gates
+
+The [Phase 4 acceptance matrix](PHASE4_TASKS.md) tracks the imported fictional reviewer lifecycle, disabled official integration, PostgreSQL lab, genuine model, network isolation and human evaluation separately. Phase 5 work can be isolated behind fictional contracts only after a separate owner decision. No production evidence dependency may be assumed while these gates are open.

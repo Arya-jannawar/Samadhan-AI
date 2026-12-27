@@ -11,6 +11,11 @@ if context.is_offline_mode():
     )
     with context.begin_transaction():
         context.run_migrations()
+elif (connection := context.config.attributes.get("connection")) is not None:
+    # The guarded lab runner supplies the same verified physical connection.
+    context.configure(connection=connection, target_metadata=target_metadata)
+    with context.begin_transaction():
+        context.run_migrations()
 else:
     from app.db.session import create_db_engine
 

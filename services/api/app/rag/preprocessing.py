@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Department, HistoricalGrievance, ImportRun
+from app.models.review import review_sources
 from app.rag.contracts import (
     ApprovedHistoricalDocument,
     ApprovedMetadata,
@@ -149,7 +150,26 @@ def validate_snapshot(session: Session, snapshot: ApprovalSnapshot, spec: IndexS
         if run is None:
             raise ValueError("Historical import is not verified")
     elif session.scalar(select(ImportRun.id).limit(1)) is not None:
-        raise ValueError("Fictional snapshots require an isolated database without imports")
+        witnessed = set(
+            session.scalars(
+                select(review_sources.c.historical_id).where(
+                    review_sources.c.dataset == "fictional_fixture"
+                )
+            )
+        )
+        history_run = session.scalar(
+            select(ImportRun).where(ImportRun.dataset_name == "mock_grievance_history")
+        )
+        if (
+            not actual_ids
+            or witnessed != actual_ids
+            or history_run is None
+            or (history_run.checksum, history_run.status, history_run.record_count)
+            != (spec.dataset_version, "completed", len(actual_ids))
+        ):
+            raise ValueError(
+                "Fictional snapshots require an isolated database without imports or a bound fictional batch"
+            )
 
 
 def approved_document(
@@ -180,3 +200,31 @@ def approved_document(
         provenance=entry.provenance,
         approved_text=text,
     )
+
+
+def reviewed_index_document(db, entry):
+    """An imported batch or official domain requires witnessed approval before embedding."""
+    from app.models import HistoricalApprovalRevision
+    from app.rag.reviewer import witnessed
+
+    projected = approved_document(db, entry)
+    if projected is None:
+        return None
+    if entry.provenance.dataset == "official_historical" or db.scalar(
+        select(review_sources.c.historical_id).limit(1)
+    ):
+        doc = db.get(HistoricalApprovalRevision, str(entry.provenance.document_revision))
+        hist = db.get(HistoricalGrievance, str(entry.historical_id))
+        if (
+            doc is None
+            or hist is None
+            or doc.historical_id != hist.id
+            or doc.active_slot != 1
+            or doc.status != "approved"
+            or doc.digest != entry.sanitized_digest
+            or (doc.dataset_version, doc.policy_version)
+            != (entry.provenance.dataset_version, entry.provenance.policy_version)
+            or not witnessed(db, entry.provenance.dataset, hist, doc)
+        ):
+            return None
+    return projected

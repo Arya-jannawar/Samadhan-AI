@@ -62,3 +62,7 @@ Phase 3A adds draft, live-grievance and status-event database foundations in rev
 ## Phase 3 citizen workflow
 
 Authenticated citizens can create and edit a confidential draft, run conservative local analysis, answer optional clarifications, preview a version, explicitly confirm it and track the resulting grievance. Candidate matches remain proposals and all newly registered grievances enter human review. No real complaint data is sent to external providers. See [API contracts](docs/API_CONTRACTS.md) for examples and limitations.
+
+## Phase 4 review candidate
+
+The published Milestone 12D rehearsal is at 3061b02. The current candidate adds strict source witnesses, department-scoped authenticated historical review, separate resolution attestation, and receipt-bound recommendation validation. Local evidence uses fictional reviewers and isolated SQLite. Official historical release and the production recommendation router remain disabled. See [project status](docs/PROJECT_STATUS.md), [database security](docs/DATABASE_SECURITY.md) and the [Phase 4 acceptance matrix](docs/PHASE4_TASKS.md) for the current state.

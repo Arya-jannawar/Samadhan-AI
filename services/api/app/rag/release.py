@@ -155,6 +155,13 @@ def validate_candidate(
         spec.policy_version,
     ):
         raise ReceiptMismatch("stale_candidate")
+    from app.models.review import review_sources
+    from app.rag.reviewer import witnessed
+
+    require_review = (
+        domain.dataset == "official_historical"
+        or db.scalar(select(review_sources.c.historical_id).limit(1)) is not None
+    )
     selected = {item.historical_id for item in c.evidence}
     hits = [hit for hit in searched.hits if hit.historical_id in selected]
     if tuple(hit.historical_id for hit in hits) != tuple(item.historical_id for item in c.evidence):
@@ -205,6 +212,14 @@ def validate_candidate(
             attestation.digest,
         ) != binding or attestation.document_revision != approval.id:
             raise ReceiptMismatch("evidence_mismatch")
+        if require_review and not witnessed(
+            db,
+            domain.dataset,
+            db.get(HistoricalGrievance, approval.historical_id),
+            approval,
+            attestation.id,
+        ):
+            raise ReceiptMismatch("resolution_unverified")
 
 
 def append_receipt(

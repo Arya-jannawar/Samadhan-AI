@@ -2,6 +2,8 @@
 
 from uuid import UUID, uuid4
 
+from sqlalchemy import select
+
 from app.models import (
     Category,
     Grievance,
@@ -10,6 +12,7 @@ from app.models import (
     QueryProjectionRevision,
     ResolutionAttestation,
 )
+from app.models.review import review_sources
 from app.rag.contracts import IndexSpec
 from app.rag.integrated import ApprovedQueryProjection
 from app.rag.preprocessing import (
@@ -82,15 +85,25 @@ def publish_projection(db, dataset, expected_epoch, projection: ApprovedQueryPro
     )
 
 
+def _legacy_fixture_only(db, dataset):
+    if dataset != "fictional_fixture" or db.scalar(select(review_sources.c.historical_id).limit(1)):
+        raise ValueError("Authenticated reviewer required")
+
+
 def publish_history(
     db, spec: IndexSpec, expected_epoch: int, authority: ApprovalAuthority, historical_id: UUID
 ):
     domain = lock_expected_domain(db, spec.dataset, expected_epoch)
+    _legacy_fixture_only(db, spec.dataset)
     snapshot = authority.current()
     validate_snapshot(db, snapshot, spec)
     entry = next((item for item in snapshot.approvals if item.historical_id == historical_id), None)
     if entry is None:
         raise ValueError("Trusted approval unavailable")
+    return _approve_locked(db, domain, entry)
+
+
+def _approve_locked(db, domain, entry):
     p = entry.provenance
     lock_rows(db, Category, Category.id == str(entry.metadata.category_id), shared=True)
     if approved_document(db, entry) is None:
@@ -139,10 +152,15 @@ def _withdraw_document(db, row):
 def attest_resolution(db, dataset, expected_epoch, reviewed: DocumentApproval):
     entry = DocumentApproval.model_validate(reviewed.model_dump())
     domain = lock_expected_domain(db, dataset, expected_epoch)
+    _legacy_fixture_only(db, dataset)
+    return _attest_locked(db, domain, entry)
+
+
+def _attest_locked(db, domain, entry):
     p = entry.provenance
     lock_rows(db, Category, Category.id == str(entry.metadata.category_id), shared=True)
     if (
-        p.dataset != dataset
+        p.dataset != domain.dataset
         or approved_document(db, entry) is None
         or not any(field.code == "verified_resolution" for field in entry.fields)
     ):
@@ -189,6 +207,12 @@ def revoke_revision(db, dataset, expected_epoch, model, revision_id: UUID):
     if model not in (QueryProjectionRevision, HistoricalApprovalRevision, ResolutionAttestation):
         raise ValueError("Unsupported revision type")
     domain = lock_expected_domain(db, dataset, expected_epoch)
+    if model != QueryProjectionRevision:
+        _legacy_fixture_only(db, dataset)
+    return _revoke_locked(db, domain, model, revision_id)
+
+
+def _revoke_locked(db, domain, model, revision_id):
     rows = lock_rows(
         db,
         model,

@@ -63,3 +63,9 @@ The test-only HTTP composition now runs the 4H.2B primary-session finalizer. Aut
 ## Historical import and fictional release isolation
 
 A complete import binds its source checksum and roster in SQL. A fictional approval snapshot is rejected when import metadata exists. Official snapshots require matching completed import metadata and are excluded by the current recommendation finalizer. Separate rehearsals therefore cover strict import and simulated release. The positive release fixture supplies a simulated enabled fictional domain in a disposable database. It exercises the release transaction without establishing a supported activation procedure. See the [review procedure](RAG_DATA_PIPELINE.md#owner-procedure-for-a-future-authorized-historical-review) and [reviewer authorization gap](SECURITY.md#reviewer-authority-gap).
+
+## Continuous witnessed historical workflow
+
+The earlier 12D isolation finding applies to unmarked legacy imports. The continuous fictional rehearsal now begins with a strict, explicitly fixture-bound import. It uses real application reviewer authentication and authorization, distinct fictional reviewers, immutable source witnesses, revision-bound human-simulated decisions, an index built from reviewed fields, a sealed SQLite generation, SQL registration, scoped preparation and acknowledged transactional receipts. Withdrawing an attestation suppresses subsequent advice while earlier ordered evidence remains readable. The only ready-domain transition in this rehearsal is isolated test setup. No official domain was activated.
+
+An organizer-backed composition has additional byte-inventory and genuine-model checks. It will require actual controlled review and an independently authorized deployment. The data guide and challenge call for historical context, privacy-preserving review and officer oversight. Policy-document retrieval and any later grievance automation require their own approved inputs and scope.

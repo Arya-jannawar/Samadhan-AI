@@ -10,6 +10,14 @@ from app.rag.contracts import Contract, Embedding, EmbeddingModel, RAGError
 from app.rag.preprocessing import Digest
 from app.rag.storage_paths import safe_path
 
+REVIEWED_ARTIFACTS = {
+    "config.json": "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959",
+    "model.safetensors": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+    "sentencepiece.bpe.model": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865",
+    "special_tokens_map.json": "d05497f1da52c5e09554c0cd874037a083e1dc1b9cfd48034d1c717f1afc07a7",
+    "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+    "tokenizer_config.json": "a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b",
+}
 MAX_BATCH = 16
 MODEL = EmbeddingModel(
     model_id="intfloat:multilingual-e5-small",
@@ -83,7 +91,7 @@ class E5Embedder:
             root = safe_path(directory)
             entries = {item.name: item.sha256 for item in manifest.files}
             required = {"config.json", "tokenizer.json", "model.safetensors"}
-            if len(entries) != len(manifest.files) or not required <= entries.keys():
+            if len(entries) != len(manifest.files) or entries != REVIEWED_ARTIFACTS:
                 raise ValueError("Incomplete model artifacts")
             if {item.name for item in root.iterdir()} != entries.keys():
                 raise ValueError("Unverified model artifacts")

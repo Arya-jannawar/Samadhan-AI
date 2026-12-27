@@ -8,8 +8,8 @@ from app.rag.contracts import Embedding, EmbeddingModel, IndexSpec, RAGError
 from app.rag.embeddings import MAX_BATCH, E5Embedder, validate_vector
 from app.rag.preprocessing import (
     ApprovalAuthority,
-    approved_document,
     content_digest,
+    reviewed_index_document,
     validate_snapshot,
 )
 from app.rag.vector_store import Generation, LocalVectorStore, VectorRow
@@ -44,7 +44,7 @@ def rebuild(
         documents = tuple(
             (document, entry.sanitized_digest)
             for entry in snapshot.approvals
-            if (document := approved_document(session, entry)) is not None
+            if (document := reviewed_index_document(session, entry)) is not None
         )
         rows = []
         for start in range(0, len(documents), MAX_BATCH):
@@ -74,7 +74,7 @@ def rebuild(
             latest = tuple(
                 (document, entry.sanitized_digest)
                 for entry in snapshot.approvals
-                if (document := approved_document(session, entry)) is not None
+                if (document := reviewed_index_document(session, entry)) is not None
             )
             if latest != documents:
                 raise RAGError("incompatible_index")

@@ -73,3 +73,7 @@ A fictional abbreviated registration response is `{"id":"00000000-0000-4000-8000
 | 500 | Generic error on failed audit/receipt persistence or uncertain commit acknowledgement. No evidence is delivered. |
 
 Responses use `Cache-Control: no-store`, `Pragma: no-cache` and the server-generated `X-Correlation-ID`. No score, text, citizen identifier, decision UUID or private receipt metadata is returned. A new HTTP request is a new decision.
+
+## Internal review integration
+
+Reviewer operations are internal Python services. No route accepts reviewer IDs, manifest paths, model choices, database URLs or activation instructions. The recommendation router can be mounted by the isolated test application using server-owned composition. Its existing authenticated HTTP statuses, uniform resource denial, no-store responses, correlation and mandatory human review also apply to the future official composition. Production leaves the router unmounted.

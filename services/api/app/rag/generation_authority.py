@@ -5,7 +5,7 @@ from sqlalchemy import select
 from app.models import HistoricalApprovalRevision, ReleaseGeneration
 from app.models.rag_release import GenerationIntegrity
 from app.rag.contracts import IndexSpec
-from app.rag.preprocessing import ApprovalAuthority, approved_document, validate_snapshot
+from app.rag.preprocessing import ApprovalAuthority, reviewed_index_document, validate_snapshot
 from app.rag.release_authority import lock_expected_domain
 from app.rag.sqlite_storage import ARTIFACT_FORMAT, verified_database
 from app.rag.vector_store import Generation, LocalVectorStore
@@ -65,7 +65,7 @@ def record_generation(
             entry.sanitized_digest,
         )
         for entry in snapshot.approvals
-        if approved_document(db, entry) is not None
+        if reviewed_index_document(db, entry) is not None
     }
     approvals = set(
         db.execute(

@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import DomainError
 from app.models import Category, Department, HistoricalGrievance, ImportRun
 from app.models.core import CategoryPolicyWrite
+from app.models.review import review_sources
 from app.services.dataset_semantics import (
     EXPECTED_COUNTS,
     HEADERS,
@@ -23,6 +24,12 @@ from app.services.dataset_semantics import (
     validate_sources,
 )
 from app.services.release_locks import advance_domains, lock_domains
+from app.services.review_source import (
+    APPROVED_HASHES,
+    payload_digest,
+    source_checksum,
+    validate_domain_bytes,
+)
 
 DATASET_CONTRACT = {
     "department_directory": ("department_id", "department_name"),
@@ -119,7 +126,9 @@ class OfficialDatasetImporter:
             sources[name] = path.read_bytes()
         return sources
 
-    def import_hackfusion(self) -> tuple[ValidationReport, list[ImportResult]]:
+    def import_hackfusion(
+        self, *, review_dataset: str | None = None
+    ) -> tuple[ValidationReport, list[ImportResult]]:
         """Fixed-batch v1. Blocking findings return zero results before any transaction."""
         self._require_fresh_session()
         if self.paths.keys() - DATASET_CONTRACT.keys():
@@ -128,14 +137,25 @@ class OfficialDatasetImporter:
         report = validate_sources(sources, fixed_batch=True)
         if report.outcome == "blocked":
             return report, []
-        return report, self._import_sources(sources)
+        if review_dataset is not None:
+            validate_domain_bytes(review_dataset, sources)
+        return report, self._import_sources(sources, review_dataset)
 
     def import_all(self) -> list[ImportResult]:
         """Compatibility entry point for the original minimum-header contract."""
         self._require_fresh_session()
-        return self._import_sources(self._read_sources())
+        sources = self._read_sources()
+        if any(
+            hashlib.sha256(raw).hexdigest() in APPROVED_HASHES.values() for raw in sources.values()
+        ):
+            raise DomainError(
+                "strict_contract_required", "Select the strict HackFusion importer", 422
+            )
+        return self._import_sources(sources)
 
-    def _import_sources(self, sources: dict[str, bytes]) -> list[ImportResult]:
+    def _import_sources(
+        self, sources: dict[str, bytes], review_dataset: str | None = None
+    ) -> list[ImportResult]:
         data = {name: _rows(raw, name) for name, raw in sources.items()}
         departments = {row["department_id"] for row in data["department_directory"][0]}
         categories = {row["category_id"] for row in data["grievance_category_master"][0]}
@@ -176,6 +196,13 @@ class OfficialDatasetImporter:
                         409,
                     )
                 self._verify_existing(data)
+                if review_dataset is not None:
+                    for history in self.session.scalars(select(HistoricalGrievance)):
+                        if (
+                            source_checksum(self.session, history, review_dataset)
+                            != data["mock_grievance_history"][1]
+                        ):
+                            raise ValueError("Historical source mismatch")
                 return [ImportResult(name, False, len(rows)) for name, (rows, _) in data.items()]
             for name, model in (
                 ("department_directory", Department),
@@ -208,8 +235,9 @@ class OfficialDatasetImporter:
                 )
                 self.session.add(model)
                 cat_map[row["category_id"]] = model
+            imported_history = []
             for row in data["mock_grievance_history"][0]:
-                self.session.add(
+                imported_history.append(
                     HistoricalGrievance(
                         external_id=row["grievance_id"],
                         category=cat_map[row["category_id"]],
@@ -217,6 +245,7 @@ class OfficialDatasetImporter:
                         source_payload=row,
                     )
                 )
+            self.session.add_all(imported_history)
             for name, (rows, checksum) in data.items():
                 self.session.add(
                     ImportRun(
@@ -228,6 +257,24 @@ class OfficialDatasetImporter:
                     )
                 )
             self.session.flush()
+            if review_dataset is not None:
+                run_id = self.session.scalar(
+                    select(ImportRun.id).where(ImportRun.dataset_name == "mock_grievance_history")
+                )
+                self.session.execute(
+                    review_sources.insert(),
+                    [
+                        dict(
+                            historical_id=h.id,
+                            dataset=review_dataset,
+                            import_id=run_id,
+                            category_id=h.category_id,
+                            department_id=h.department_id,
+                            payload_digest=payload_digest(h.source_payload),
+                        )
+                        for h in imported_history
+                    ],
+                )
             advance_domains(self.session, domains)
         return [ImportResult(name, True, len(rows)) for name, (rows, _) in data.items()]
 

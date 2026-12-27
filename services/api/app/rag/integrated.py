@@ -6,9 +6,11 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import Field, model_validator
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import DomainError
+from app.models import ImportRun
 from app.rag.contracts import (
     ApprovedText,
     Contract,
@@ -23,8 +25,8 @@ from app.rag.embeddings import E5Embedder, validate_vector
 from app.rag.preprocessing import (
     ApprovalAuthority,
     Digest,
-    approved_document,
     content_digest,
+    reviewed_index_document,
     validate_snapshot,
 )
 from app.rag.recommendations import verified_recommendation
@@ -79,7 +81,7 @@ def eligible_hits(
             or hit.metadata.department_id != scope.department_id
             or entry.sanitized_digest != hit.sanitized_digest
             or not any(field.code == "verified_resolution" for field in entry.fields)
-            or approved_document(session, entry) is None
+            or reviewed_index_document(session, entry) is None
         ):
             continue
         allowed.append(hit)
@@ -106,7 +108,8 @@ class IntegratedRecommendations:
     ) -> RecommendationResult:
         scope = staff_scope(session, actor_id, grievance_id)
         if (
-            not fictional_test
+            session.scalar(select(ImportRun.id).limit(1)) is not None
+            or not fictional_test
             or self.spec.dataset != "fictional_fixture"
             or self.spec.model != self.embedder.model
         ):

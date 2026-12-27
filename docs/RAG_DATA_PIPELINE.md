@@ -93,3 +93,41 @@ The earlier screening found 800 historical rows, 496 with resolution text, 435 u
 6. Report aggregate counts by screening stage, decision and withdrawal reason under appropriate small-cell suppression. Keep identity, source rows, free text, individual decisions, links to corroboration and manifest contents inside restricted review storage.
 
 **Current limit.** Real review requires the authenticated and audited writer boundary proposed in [Security](SECURITY.md#reviewer-authority-gap). The fictional finalizer only accepts a fictional domain without import metadata. Crossing that boundary by removing import metadata, relabelling records or enabling an official domain would invalidate the rehearsal.
+
+## Reviewed runtime and evaluation acceptance
+
+The six artifact fingerprints used by E5Embedder.from_local are pinned to multilingual-e5-small revision 614241f622f53c4eeff9890bdc4f31cfecc418b3. The supplied protected manifest must agree with all six file names and hashes. Every file is checked before optional ML imports. The loader uses local safetensors, disabled remote code, CPU eval/inference mode, attention-mask-aware mean pooling, L2 normalization, 512-token truncation, distinct query/passage prefixes and batches of at most 16. Mount the verified model and code read-only throughout inference to prevent file substitution after verification.
+
+**Acquisition gate.** The D:\Samadhan-RAG-Lab acquisition inventory and requirements-sqlite-e5.review.txt describe 68 pinned wheels. The retained inventory lists advisory entries for pytest 8.4.2. Obtain a current owner-approved compatible package lock, advisory disposition, inventory and artifact manifest before any acquisition. Preserve the protected approval outside all writable artifact directories. Keep development-only test dependencies separate where possible. The following PowerShell actions are for a future approved lab, with fresh, restricted destinations. Skip them while storage, RAM, network isolation or the dependency review is blocked.
+
+```powershell
+$lab = 'D:\Samadhan-RAG-Lab'
+$inventory = Get-Content -Raw -LiteralPath "$lab\e5-acquisition-inventory.json" | ConvertFrom-Json
+# After owner review, acquire only inventory URLs into a newly allocated empty wheelhouse.
+foreach ($item in $inventory) {
+    $uri = [uri]$item.url
+    if ($uri.Scheme -ne 'https' -or $uri.Host -notin @('files.pythonhosted.org','download.pytorch.org','download-r2.pytorch.org')) { throw 'Unapproved wheel host' }
+    if ([IO.Path]::GetFileName($item.filename) -ne $item.filename -or $item.filename -notlike '*.whl') { throw 'Invalid wheel name' }
+    $dest = Join-Path "$lab\wheelhouse" $item.filename
+    if (Test-Path -LiteralPath $dest) { throw 'Require fresh target' }
+    Invoke-WebRequest -Uri $uri -OutFile $dest -MaximumRedirection 0
+    if ((Get-FileHash -LiteralPath $dest).Hash -ne $item.sha256) { throw 'Wheel hash mismatch' }
+}
+$env:PYTHONPATH = "$PWD\services\api;$PWD\services\api\tests"
+python -B -m services.api.benchmarks.offline_e5 "$lab\wheelhouse" "$lab\e5-acquisition-inventory.json" "$lab\requirements-sqlite-e5.review.txt"
+```
+
+Acquire the six exact model files listed in e5-artifacts.review.json from the pinned revision into a new model directory in the approved acquisition environment. Verify each SHA-256 against the protected external manifest before copying into the read-only offline input. A failed digest or redirected download outside the approved artifact distribution hosts stops acquisition. Transfer the verified wheels, reviewed lock, read-only model, manifest, fictional labels, source and offline runner into the isolated environment. Create a fresh Python 3.11 environment there. Install with its interpreter using **python -m pip install --no-index --no-deps --require-hashes --only-binary=:all: --find-links <verified-wheelhouse> -r <reviewed-lock>**, then run **python -m pip check**. The printed command assumes every transitive wheel is already verified. No online resolution or model fallback is permitted.
+
+**Isolation acceptance.** Require an independently controlled OS or hypervisor outbound-deny policy. On the same isolated worker, test DNS resolution of a fresh nonce under an owner-controlled domain and a direct TCP connection to an owner-controlled external IP/port. Establish reachability in a separate positive-control environment. Repeat the denied probes before and after model execution, using native OS tooling as well as a Python process without the socket guard. Capture network policy telemetry or an independent packet observation covering native libraries and subprocesses. An unavailable endpoint or cached DNS result is inconclusive. Mount models, manifests, dependencies and code read-only; limit writes to fresh test output, temporary files and caches. Windows Home requires a separately approved alternative to Windows Sandbox.
+
+**Genuine runtime commands.** Set HF_HUB_OFFLINE, TRANSFORMERS_OFFLINE and HF_HUB_DISABLE_TELEMETRY to 1, set D-drive TEMP/TMP, and add services/api and services/api/tests to PYTHONPATH. Run the staged offline-input/real_e5_lab.py for multilingual reference pooling, normalization, batch parity, prefix, truncation and artifact corruption checks. For an actual receipt-backed lifecycle, run:
+
+```powershell
+python -B -m pytest -p services.api.benchmarks.offline_e5 --verified-model-directory <readonly-model> --trusted-model-manifest <protected-manifest> services/api/tests/test_authenticated_history.py::test_authenticated_release_and_withdrawal
+python -B -m pytest -s -p services.api.benchmarks.offline_e5 --verified-model-directory <readonly-model> --trusted-model-manifest <protected-manifest> --evaluation-labels <labels.json> --evaluation-output <fresh-output.jsonl> services/api/benchmarks/e5_observations.py::test_offline_observations
+```
+
+The opt-in plugin also blocks Python-level DNS and socket calls. It cannot observe all native calls. Genuine inference, performance and OS denial have not been executed here.
+
+**Evaluation.** The original nine fictional passages and eight queries remain intact. The runner adds a Marathi same-language query, a withdrawal case and a local generation ahead of SQL. Each observation records independently timed scoped search and full recommendation finalization, ranked and released fixture IDs and outcome. Ranking macro-averages precision at 1/3 (fixed k denominator), recall at 1/3 and reciprocal rank over queries with relevant labels; MRR is limited to the observed ranking depth. No-match queries remain in release/abstention evaluation. Report scope violations, restricted leaks, ineligible releases, unavailable results, and correct insufficient-evidence decisions separately. Cosine scores have no calibrated probability interpretation. Retain raw observations for independent rescoring. The original labels are provisional. Before real acceptance, obtain blind language and relevance adjudication, record disagreement and resolution, freeze the extended labels and policy states, and predeclare quality criteria. A constant-vector smoke rehearsal only verifies execution and safety assertions. It supplies no E5 quality estimate.

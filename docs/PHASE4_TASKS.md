@@ -16,6 +16,16 @@ Arya owns all rows. Activate only after owner review of the [data pipeline](RAG_
 - 4H.2 must coordinate all writers, implement locking and unique-decision reconciliation, and test revocation, reassignment, policy changes, attestation/projection changes, generation replacement, deadlocks, timeouts and commit failure on real PostgreSQL.
 - Genuine E5 behavior, outbound-denied security validation and production approval are separate gates. Keep the router unmounted.
 
+## Consolidated acceptance matrix for the completion run
+
+| Area | Published coverage | Additional acceptance |
+| --- | --- | --- |
+| Review and ingestion | Dataset semantics, import policy integrity and historical review lifecycle tests | Verified token, explicit mandate, current scoped RBAC, independence, atomic decision history and strict batch provenance |
+| Integrated release | Preparation, finalization, recommendation HTTP, immutable artifact and receipt regressions | Imported fictional lifecycle and server-selected official path with default denial |
+| PostgreSQL | SQLite migrations and injected failure tests | Offline harness checks, then separately authorized isolated live migration, privileges, failures and recovery |
+| E5 and isolation | Encoder contract, immutable artifact tests and staged lab harness | Exact reviewed files, offline CPU multilingual inference and OS-denied egress controls |
+| Evaluation | Staged fictional labels | Deterministic ranking and abstention metrics, independent adjudication and genuine measured run |
+
 ## Master completion milestones
 
 | Milestone | Current state |
