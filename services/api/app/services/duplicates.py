@@ -381,16 +381,18 @@ class DuplicateService:
 
     def group(self, actor, pair_id):
         with transaction(self.sessions) as db:
-            pair = db.get(DuplicatePair, pair_id)
-            if pair is None:
-                group = db.get(DuplicateGroup, pair_id)
-                if group is None:
-                    raise hidden()
-                return self._group_view(db, actor, group)
-            if pair.state != "accepted":
-                raise hidden()
-            pair_rows(db, actor, pair)
-            return relationship(pair)
+            return self.visible_group(db,actor,pair_id)
+
+    def visible_group(self,db,actor,pair_id):
+        """Resolve a roster inside the caller's coordinated transaction."""
+        pair=db.get(DuplicatePair,pair_id)
+        if pair is None:
+            group=db.get(DuplicateGroup,pair_id)
+            if group is None: raise hidden()
+            return self._group_view(db,actor,group)
+        if pair.state!="accepted": raise hidden()
+        pair_rows(db,actor,pair)
+        return relationship(pair)
 
     def decide(self, actor, pair_id, version, operation, reason, correlation):
         transitions = {

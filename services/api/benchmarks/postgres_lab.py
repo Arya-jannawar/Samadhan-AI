@@ -23,7 +23,8 @@ ROOT = Path(r"D:\Samadhan-PG-Lab")
 DBNAME = "samadhan_phase4_lab"
 PRIOR = "e91a62f347bc"
 REVIEW_HEAD = "0d74c4a21f88"
-HEAD = "174bb971a05d"
+DUPLICATE_HEAD = "174bb971a05d"
+HEAD = "24c6a19be803"
 REPO = Path(__file__).resolve().parents[3]
 
 
@@ -108,7 +109,7 @@ def migrations(conn):
     if inspect(conn).get_table_names(schema="public"):
         raise ValueError("Empty lab database required")
     conn.rollback()
-    for rev in (PRIOR, REVIEW_HEAD, HEAD):
+    for rev in (PRIOR, REVIEW_HEAD, DUPLICATE_HEAD, HEAD):
         command.upgrade(cfg, rev)
         assert conn.scalar(text("SELECT version_num FROM alembic_version")) == rev
         conn.commit()
@@ -226,6 +227,12 @@ if __name__ == "__main__":
                 "duplicate_group_withdrawals",
                 "duplicate_groups",
                 "duplicate_group_members",
+                "sla_mandates",
+                "sla_clocks",
+                "sla_assessments",
+                "sla_adjustments",
+                "sla_alerts",
+                "sla_proposals",
                 "duplicate_pairs",
                 "duplicate_review_mandates",
                 "duplicate_decisions",
@@ -279,6 +286,12 @@ if __name__ == "__main__":
                     "duplicate_group_withdrawals",
                     "duplicate_groups",
                     "duplicate_group_members",
+                    "sla_mandates",
+                    "sla_clocks",
+                    "sla_assessments",
+                    "sla_adjustments",
+                    "sla_alerts",
+                    "sla_proposals",
                     "duplicate_pairs",
                     "duplicate_review_mandates",
                     "duplicate_decisions",

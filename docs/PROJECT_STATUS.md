@@ -175,3 +175,7 @@ Merge 0fcabbc incorporates the historical RAG implementation and PR #2 (backend 
 Built on published 3a7dda7 with PRs #1 and #2 integrated. Migration 174bb971a05d adds pair assessments, department mandates, explicit group membership and retained decisions. The Phase 5 router remains unmounted. PostgreSQL, actual projection authority, offline E5, independent evaluation and production acceptance remain open. See the [Phase 5 checklist](PHASE5_DUPLICATES.md).
 
 Phase 5 local acceptance used fictional fixtures and disposable SQLite databases. The final full suite completed with 448 passed, 1 skipped and 0 failed in 2563.20 seconds. The skip was Windows symlink creation; the existing Starlette TestClient deprecation warning remains. The focused duplicate, authorization, privacy/audit and migration run passed 67 tests in 76.93 seconds. The new schema round-trip verified six empty tables, foreign keys, eight retention triggers and schema parity after re-upgrade. Populated downgrade protection passed. Ruff and tracked/untracked whitespace checks passed. Genuine PostgreSQL and ML validation remain pending.
+
+## Phase 6 SLA intelligence
+
+Phase 6 adds a dependency-independent, fictional-fixture SLA evaluation lane on revision `24c6a19be803`. The published Phase 5 baseline is `a947372d72122ccd9c579cefe08b3fc1785b2f87`. Operational policies, representative outcome evaluation, PostgreSQL concurrency and privilege checks, delivery approval and the outstanding Phase 4/5 gates remain open. See [Phase 6](PHASE6_SLA.md).

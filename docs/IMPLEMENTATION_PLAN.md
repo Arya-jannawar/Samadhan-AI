@@ -31,3 +31,7 @@ The [Phase 4 acceptance matrix](PHASE4_TASKS.md) tracks the imported fictional r
 ## Duplicate workflow handoff
 
 Phase 5 supplies a single backend implementation for future staff portals. Reuse its scoped API and explicit review lifecycle. Preserve each grievance and its deadline in future SLA work. Any future orchestration must route proposals to authorized human review. See [Phase 5](PHASE5_DUPLICATES.md).
+
+## Phase 6 SLA intelligence
+
+Publish and review the isolated evaluator first. Validate operational policy, historical eligibility and scoring separately. Exercise assignment, policy, mandate and simultaneous decision writers against PostgreSQL before any activation decision. A future orchestrator can consume the typed review result only after explicit owner approval. See [Phase 6](PHASE6_SLA.md).

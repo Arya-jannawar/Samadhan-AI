@@ -127,3 +127,7 @@ Role loss, mandate withdrawal or account deactivation prevents new decisions. Hi
 ## Duplicate assessments
 
 The unmounted duplicate router uses current authentication, scoped authorization on both grievances, category privacy and independent grievance review flags. Acceptance requires a separate department mandate, current projections, version checks and atomic audit. Operational staff roles receive no implicit review mandates. Approval to process historical RAG data does not authorize duplicate processing. Deployment must supply controlled projection and mandate writers and exercise database enforcement before activation. See [Phase 5](PHASE5_DUPLICATES.md).
+
+## Phase 6 SLA intelligence
+
+Individual SLA access rechecks the live grievance, current department authorization, confirmed ownership provenance and current privacy eligibility. Review and adjustment require additional scoped mandates. Persisted decisions reference transactional, allowlisted audits. Experimental HTTP responses carry `Cache-Control: no-store`. New routes have no production mount. See [SLA controls and remaining gates](PHASE6_SLA.md).

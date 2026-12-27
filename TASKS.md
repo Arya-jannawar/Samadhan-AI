@@ -65,3 +65,9 @@ See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages 
 
 - [x] Implement and exercise isolated live-grievance matching, scoped mandates, explicit pair groups, retained decisions and transactional audit.
 - [ ] Review the working changes and migration. Before activation, validate PostgreSQL enforcement, purpose-specific projection approvals and independently labelled multilingual results. Keep production routing disabled.
+
+## Phase 6 SLA intelligence
+
+- [x] Implement the bounded evaluator, policy snapshots, scoped alerts, human review and SQLite retention tests.
+- [ ] Obtain operational clock and adjustment rules, validate the scoring policy with independently reviewed outcomes, and exercise database enforcement on PostgreSQL.
+- [ ] Review publication and production controls separately. Keep notification delivery and Phase 7 orchestration disabled.

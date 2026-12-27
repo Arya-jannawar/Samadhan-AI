@@ -92,3 +92,7 @@ All paths are relative to /api/v1. Require an authenticated current staff accoun
 | POST /duplicate-groups/{id}/withdraw | version; reason incorrect_link or new_information | Withdrawn pair or explicit roster. Roster withdrawal preserves independent pair decisions. |
 
 Accept uses same_incident. Reject uses different_incident or insufficient_support. Missing or invalid tokens yield 401. Missing and inaccessible resources share 404. An otherwise authorized reader without review authority receives 403. Stale or conflicting actions return 409; invalid request fields return 422. Adapter, transaction or audit failure cannot create a successful decision.
+
+## Phase 6 SLA intelligence
+
+The isolated v1 router exposes individual SLA reads and explicit assessment refreshes, current alerts, department and reviewed duplicate-group summaries, and escalation proposal and review operations. Its [route table and response semantics](PHASE6_SLA.md) apply only to explicitly composed environments.

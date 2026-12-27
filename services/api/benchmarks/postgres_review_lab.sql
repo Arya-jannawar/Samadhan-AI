@@ -7,7 +7,7 @@ BEGIN
      OR inet_server_port() NOT BETWEEN 49152 AND 65535
      OR current_setting('cluster_name') <> current_setting('samadhan.approved_lab_id')
      OR current_setting('samadhan.approved_lab_id')::uuid IS NULL
-     OR (SELECT version_num FROM public.alembic_version) IS DISTINCT FROM '174bb971a05d'
+     OR (SELECT version_num FROM public.alembic_version) IS DISTINCT FROM '24c6a19be803'
      OR EXISTS (SELECT FROM public.rag_release_domains WHERE status <> 'disabled')
   THEN RAISE EXCEPTION 'Invalid isolated review lab'; END IF;
 END $$;

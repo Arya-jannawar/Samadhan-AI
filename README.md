@@ -66,3 +66,7 @@ The published Milestone 12D rehearsal is at 3061b02. The current candidate adds 
 ## Duplicate detection
 
 Phase 5 provides a backend-only advisory duplicate workflow for authorized staff. The isolated router can propose, review and withdraw explicit pair relationships. A reviewer can also assemble an exact larger roster when every member pair has been approved. Production registration does not invoke it. See the [Phase 5 design and acceptance checklist](docs/PHASE5_DUPLICATES.md).
+
+## Phase 6 SLA intelligence
+
+The isolated Phase 6 backend calculates individual deadlines, ranks authorized work and records human escalation decisions. Start with the [SLA policy and evaluation guide](docs/PHASE6_SLA.md). The API requires explicit test composition.

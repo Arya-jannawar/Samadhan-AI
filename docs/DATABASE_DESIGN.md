@@ -156,3 +156,7 @@ Draft writes use a fresh transaction and atomic version predicate. Confirmation 
 ## Phase 5 duplicate review
 
 Migration 174bb971a05d adds scoped mandates, unique grievance pairs, audited decisions, explicit groups and version-bound memberships. All links point to live grievances. See [Phase 5 relationships and retention](PHASE5_DUPLICATES.md#storage-and-review).
+
+## Phase 6 SLA intelligence
+
+Revision `24c6a19be803` follows `174bb971a05d`. `sla_clocks` binds the original policy to the individual grievance. `sla_adjustments` appends numbered changes. `sla_assessments` retains the evaluated snapshot and audit reference. `sla_alerts` identifies open conditions by grievance and kind. `sla_proposals` binds one immutable assessment per decision context, records one terminal disposition and references its audit. `sla_mandates` scopes review and adjustment authority by actor and department. Every table starts empty. Downgrade refuses retained rows. See [Phase 6](PHASE6_SLA.md).
