@@ -327,3 +327,30 @@ it("marks work orders as simulated and requires a second human decision", async 
   await waitFor(()=>expect(screen.queryByRole("button",{name:"Approve proposal"})).toBeNull());
   expect(screen.getByText("Simulated work order")).toBeVisible();
 });
+
+it("looks up the original request after a lost write response without resubmitting", async () => {
+  vi.stubEnv("VITE_PHASE10_LAB", "true");
+  let requestId = "", writes = 0;
+  mock((path, options) => {
+    if (path.includes("/automation/")) {
+      if (options.method === "POST") {
+        writes++;
+        requestId = JSON.parse(String(options.body)).request_id;
+        return new Response(null, { status: 503 });
+      }
+      if (requestId && path.endsWith("/requests/" + requestId))
+        return { id: dep, kind: "work_order", state: "awaiting_approval", version: 4,
+          simulated: true, target_id: null, request_id: requestId };
+      return { proposals: [], notifications: [], suggested: ["work_order"], provider: "disabled" };
+    }
+    if (path.includes("/cases/")) return { ...row, status: "in_progress", version: 4,
+      department: dep, assignee: gid, statement: null, locality: null, taluka: null, history: [], events: [] };
+  });
+  await login();
+  page("/cases/" + gid);
+  const button = await screen.findByRole("button", { name: "Propose simulated work order" });
+  fireEvent.click(button);
+  expect(await screen.findByText(/Recorded proposal state/i)).toBeVisible();
+  expect(button).toBeDisabled();
+  expect(writes).toBe(1);
+});

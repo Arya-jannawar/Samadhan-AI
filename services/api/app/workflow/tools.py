@@ -96,6 +96,14 @@ class Tools:
                 result.update(approved_policy=True, category=d.proposed_category_id, department=dep)
             return result
 
+    def _current_projection(self, s):
+        current = self.facts(s)
+        if not current["approved_policy"] or any(
+            current[name] != s[name]
+            for name in ("category", "department", "resource_version", "language")
+        ):
+            raise conflict()
+
     def intake(self, s):
         with self.sessions() as db:
             draft = db.get(GrievanceDraft, s["resource"])
@@ -111,12 +119,9 @@ class Tools:
             from app.services.voice_provider import GroqLabProvider
 
             if isinstance(self.provider, GroqLabProvider):
-                current = self.facts(s)
-                if not current["approved_policy"] or any(
-                    current[name] != s[name] for name in ("category","department","resource_version")
-                ):
-                    raise conflict()
+                self._current_projection(s)
                 raw = self.provider.extract_draft(s["language"], extraction, statement)
+                self._current_projection(s)
             else:
                 raw = self.provider.extract(s["language"], extraction)
             reply = ExtractionOutput.model_validate(raw)
@@ -127,8 +132,26 @@ class Tools:
     def classified(self, s):
         if self.provider is None:
             return True  # SQL already holds a classified, reviewed category.
+        from app.services.voice_provider import GroqLabProvider
+        from app.workflow.contracts import ProjectionWithheld
+
         c, d = UUID(s["category"]), UUID(s["department"])
-        result = ProposalOutput.model_validate(self.provider.classify(s["language"], c, d))
+        if isinstance(self.provider, GroqLabProvider):
+            with self.sessions() as db:
+                draft = db.get(GrievanceDraft, s["resource"])
+                if draft is None or draft.version != s["resource_version"]:
+                    raise conflict()
+                require_read(db, s["actor"], draft.owner_id)
+                try:
+                    issue = self.provider.reviewed_issue(s["language"], draft.complaint_text)
+                except ProjectionWithheld:
+                    return False
+            self._current_projection(s)
+            proposal = self.provider.classify(s["language"], c, d, approved_issue=issue)
+            self._current_projection(s)
+        else:
+            proposal = self.provider.classify(s["language"], c, d)
+        result = ProposalOutput.model_validate(proposal)
         return (
             result.category == c
             and result.department == d

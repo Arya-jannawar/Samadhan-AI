@@ -3,6 +3,30 @@ import { describe, expect, it, vi } from "vitest";
 import { Voice } from "../voice";
 
 describe("isolated voice intake", () => {
+  it("requires consent, editing and explicit use of a fictional transcript", async () => {
+    const useText = vi.fn();
+    const fetcher = vi.fn(async (_url: string, options: RequestInit) => {
+      if (options.method === "POST") {
+        expect(options.headers).toMatchObject({ "X-Audio-Consent": "explicit" });
+        return Response.json({ transcript: "Fictional water issue", source: "fictional_transport" });
+      }
+      return Response.json({ fixture_only: true });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    render(<Voice language="en" draft={{id: crypto.randomUUID(), version: 1, human_review_required: false}} onUse={useText} />);
+    const input = await screen.findByLabelText("Approved fictional WAV");
+    fireEvent.change(input, { target: { files: [new File(["fixture"], "test.wav")] } });
+    const button = screen.getByText("Consent and transcribe fixture");
+    expect(button).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(button);
+    const preview = await screen.findByDisplayValue("Fictional water issue");
+    expect(useText).not.toHaveBeenCalled();
+    fireEvent.change(preview, {target: {value: "Edited fictional issue"}});
+    fireEvent.click(screen.getByText("Use edited text"));
+    expect(useText).toHaveBeenCalledWith("Edited fictional issue");
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
   it.each([
     ["en", "Start recording"],
     ["hi", "रिकॉर्डिंग शुरू करें"],
@@ -67,5 +91,25 @@ describe("isolated voice intake", () => {
     render(<Voice language="en" onUse={vi.fn()} />);
     expect(screen.getByText("Read instructions")).toBeDisabled();
     expect(speak).not.toHaveBeenCalled();
+  });
+  it("plays only fixed instructions on request and supports stop and mute", () => {
+    const speak = vi.fn(), cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ localService: true, lang: "en-IN" }],
+      speak, cancel, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    });
+    vi.stubGlobal("SpeechSynthesisUtterance", class {
+      text: string;
+      constructor(text: string) { this.text = text; }
+    });
+    render(<Voice language="en" onUse={vi.fn()} />);
+    expect(speak).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Read instructions"));
+    expect(speak.mock.calls[0][0].text).toMatch(/^Use the text field/);
+    cancel.mockClear();
+    fireEvent.click(screen.getByText("Stop playback"));
+    expect(cancel).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByText("Mute"));
+    expect(screen.getByText("Read instructions")).toBeDisabled();
   });
 });

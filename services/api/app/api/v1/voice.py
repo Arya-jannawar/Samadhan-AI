@@ -95,7 +95,7 @@ async def transcript(
             check(db, actor.id, draft, version)
         return {
             "transcript": result,
-            "source": "fictional_transport",
+            "source": provider.source,
         }
     except ProviderUnavailable as exc:
         raise DomainError("voice_unavailable", "Voice intake unavailable", 422) from exc

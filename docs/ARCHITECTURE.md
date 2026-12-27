@@ -1,5 +1,7 @@
 # Architecture
 
+Phase 10 adds an isolated HTTPX adapter behind the existing workflow tools. Only the officer lab composes voice and automation routers. A request-scoped outbox switch joins case mutations to simulated delivery events in SQLite. See the [Phase 10 guide](PHASE10_VOICE_AND_ACTIONS.md).
+
 ## Implemented foundation
 
 Health, opt-in authentication and citizen draft and tracking routes are served. The importer and privacy function are Python components, not exposed workflows. SQLite is tested locally; the configured PostgreSQL path has not been exercised.

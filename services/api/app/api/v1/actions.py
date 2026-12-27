@@ -15,7 +15,7 @@ from app.models.automation import ActionProposal, DeliveryAttempt, NotificationE
 from app.services import casework as cases
 from app.services.audit import AuditInput, append_audit
 from app.services.authorization import authorize
-from app.services.mock_delivery import DESTINATION, SimulatedReceiver, envelope
+from app.services.mock_delivery import DESTINATION, SimulatedReceiver, envelope, work_order_receipt
 from app.workflow.contracts import CaseTool
 
 router = APIRouter(prefix="/automation", dependencies=[Depends(private)])
@@ -87,21 +87,43 @@ def permitted(db, actor, dep, row, kind, version, target_id=None):
         raise cases.conflict()
 
 
+def work_order_exists(db, row, *, completed_only=False):
+    # Called under BEGIN IMMEDIATE on writes, including approval of older proposals.
+    states = ("succeeded",) if completed_only else ("awaiting_approval", "succeeded")
+    return (
+        db.scalar(
+            select(ActionProposal.id)
+            .where(
+                ActionProposal.grievance_id == row.id,
+                ActionProposal.version == row.version,
+                ActionProposal.kind == "work_order",
+                ActionProposal.state.in_(states),
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
 def eligible_suggestion(db, actor, dep, row, kind):
     try:
         permitted(db, actor, dep, row, kind, row.version)
     except DomainError:
         return False
-    return True
+    return kind != "work_order" or not work_order_exists(db, row)
 
 
 def view(p):
     return dict(
         id=p.id,
+        request_id=p.request_id,
         kind=p.kind,
         state=p.state,
         version=p.version,
         simulated=p.kind == "work_order",
+        work_order=work_order_receipt(p)
+        if p.kind == "work_order" and p.state == "succeeded"
+        else None,
         target_id=p.target_id,
         description_code="inspect_reported_issue" if p.kind == "work_order" else None,
         correlation_id=p.correlation_id,
@@ -139,6 +161,8 @@ def propose(
             ):
                 raise cases.conflict()
             return view(old)
+        if cmd.kind == "work_order" and work_order_exists(db, row):
+            raise cases.conflict()
         correlation = request.state.correlation_id
         record(db, actor.id, gid, "agent.propose", "proposal_recorded", correlation)
         p = ActionProposal(
@@ -155,6 +179,24 @@ def propose(
         db.add(p)
         db.flush()
         return view(p)
+
+
+@router.get("/departments/{department}/cases/{case}/requests/{request_id}")
+def reconcile(department: UUID, case: UUID, request_id: UUID, actor: Actor, sessions: Sessions):
+    """Read the authoritative receipt even after a version change or list truncation."""
+    with cases.transaction(sessions) as db:
+        scoped(db, actor.id, str(department), str(case))
+        proposal = db.scalar(
+            select(ActionProposal).where(
+                ActionProposal.actor_id == actor.id,
+                ActionProposal.request_id == str(request_id),
+                ActionProposal.department_id == str(department),
+                ActionProposal.grievance_id == str(case),
+            )
+        )
+        if proposal is None:
+            raise cases.hidden()
+        return view(proposal)
 
 
 @router.post("/departments/{department}/cases/{case}/proposals/{proposal}")
@@ -177,6 +219,8 @@ def review(
             raise cases.conflict()
         permitted(db, actor.id, dep, row, p.kind, p.version, p.target_id)
         approved = cmd.decision == "approve"
+        if approved and p.kind == "work_order" and work_order_exists(db, row, completed_only=True):
+            raise cases.conflict()
         if bool(cmd.resolution_note) != (approved and p.kind in ("route", "resolve")):
             raise cases.conflict()
         if approved and p.kind != "work_order":
@@ -219,7 +263,12 @@ def notifications(db, gid, scope):
             .limit(1)
         )
         result.append(
-            dict(id=event.id, kind=event.kind, status=attempt.status if attempt else "pending")
+            dict(
+                id=event.id,
+                kind=event.kind,
+                status=attempt.status if attempt else "pending",
+                attempts=attempt.attempt if attempt else 0,
+            )
         )
     return result
 
@@ -242,7 +291,7 @@ def overview(department: UUID, case: UUID, actor: Actor, sessions: Sessions, req
                 ActionProposal.actor_id == actor.id,
                 ActionProposal.department_id == str(department),
             )
-            .order_by(ActionProposal.id)
+            .order_by(ActionProposal.version.desc(), ActionProposal.id)
             .limit(25)
         )
         return dict(
@@ -255,7 +304,7 @@ def overview(department: UUID, case: UUID, actor: Actor, sessions: Sessions, req
                 for kind in ("work_order", "start", "resolve")
                 if eligible_suggestion(db, actor.id, str(department), row, kind)
             ],
-            provider="fictional_transport"
+            provider=request.app.state.voice_provider.source
             if getattr(request.app.state, "voice_provider", None)
             else "disabled",
         )

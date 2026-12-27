@@ -1,5 +1,7 @@
 # Agent Workflows and Safety Gates
 
+The intake node checks current policy and projects only reviewed fixture codes. Unsupported input interrupts for review. Classification proposals lack calibrated confidence and cannot authorize registration. Staff decisions run outside replayable graph nodes. See the [Phase 10 guide](PHASE10_VOICE_AND_ACTIONS.md).
+
 ## Isolated Phase 7 runtime
 
 The [implemented topology, checkpoint boundary and approval contracts](PHASE7_WORKFLOWS.md) describe the current experimental runtime. The sections below record earlier phase designs.

@@ -17,6 +17,7 @@ const copy = {
     "A local voice is unavailable.",
     "Recording",
     "Listen to recording",
+    "Stop playback",
   ],
   hi: [
     "आवाज़ से शिकायत",
@@ -31,6 +32,7 @@ const copy = {
     "स्थानीय आवाज़ उपलब्ध नहीं है।",
     "रिकॉर्डिंग",
     "रिकॉर्डिंग सुनें",
+    "सुनना बंद करें",
   ],
   mr: [
     "आवाजाने तक्रार",
@@ -45,6 +47,7 @@ const copy = {
     "स्थानिक आवाज उपलब्ध नाही.",
     "ध्वनिमुद्रण",
     "ध्वनिमुद्रण ऐका",
+    "ऐकणे थांबवा",
   ],
 };
 export function Voice({
@@ -90,15 +93,23 @@ export function Voice({
     return () => controller.abort();
   }, [draftId, version, language]);
   const epoch = useRef(0),
+    pending = useRef<AbortController | null>(null),
+    fileInput = useRef<HTMLInputElement | null>(null),
     recorder = useRef<MediaRecorder | null>(null),
     track = useRef<MediaStream | null>(null),
     timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined),
     clip = useRef("");
   function discard() {
     epoch.current++;
+    pending.current?.abort();
+    pending.current = null;
+    if (fileInput.current) fileInput.current.value = "";
+    setFile(null);
     clearInterval(timer.current);
     if (recorder.current?.state === "recording") recorder.current.stop();
     track.current?.getTracks().forEach((t) => t.stop());
+    recorder.current = null;
+    track.current = null;
     if (clip.current) URL.revokeObjectURL(clip.current);
     clip.current = "";
     setUrl("");
@@ -119,7 +130,7 @@ export function Voice({
       synth?.cancel();
       discard();
     };
-  }, [language]);
+  }, [language, draftId, version]);
   async function start() {
     discard();
     if (!consent) return;
@@ -157,6 +168,8 @@ export function Voice({
       r.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
         if (current !== epoch.current) return;
+        recorder.current = null;
+        track.current = null;
         clearInterval(timer.current);
         clip.current = URL.createObjectURL(
           new Blob(chunks, { type: r.mimeType }),
@@ -233,7 +246,9 @@ export function Voice({
             }
             <input
               type="file"
+              ref={fileInput}
               accept="audio/wav"
+              disabled={upload === "busy"}
               onChange={(e) => {
                 setTranscript("");
                 setFile(e.target.files?.[0] ?? null);
@@ -248,6 +263,8 @@ export function Voice({
             onClick={async () => {
               if (!file || !consent) return;
               const current = epoch.current;
+              const controller = new AbortController();
+              pending.current = controller;
               setUpload("busy");
               setTranscript("");
               try {
@@ -262,7 +279,7 @@ export function Voice({
                     transcript: z.string().min(1).max(2000),
                     source: z.literal("fictional_transport"),
                   }),
-                  { method: "POST", approvedAudio: file },
+                  { method: "POST", approvedAudio: file, signal: controller.signal },
                 );
                 if (current === epoch.current) {
                   setTranscript(reply.transcript);
@@ -270,6 +287,8 @@ export function Voice({
                 }
               } catch {
                 if (current === epoch.current) setUpload("error");
+              } finally {
+                if (pending.current === controller) pending.current = null;
               }
             }}
           >
@@ -284,6 +303,15 @@ export function Voice({
           {upload === "busy" && (
             <p role="status" aria-busy="true">
               …
+            </p>
+          )}
+          {file && file.size > 2880044 && (
+            <p role="alert">
+              {{
+                en: "File too large. Choose a WAV up to 2,880,044 bytes.",
+                hi: "फ़ाइल बहुत बड़ी है। 2,880,044 बाइट तक की WAV चुनें।",
+                mr: "फाइल खूप मोठी आहे. 2,880,044 बाइटपर्यंतची WAV निवडा.",
+              }[language]}
             </p>
           )}
           {upload === "error" && <p role="alert">{c[5]}</p>}
@@ -333,6 +361,9 @@ export function Voice({
         }}
       >
         {c[7]}
+      </button>
+      <button type="button" disabled={!voice} onClick={() => window.speechSynthesis?.cancel()}>
+        {c[12]}
       </button>
       <button
         type="button"

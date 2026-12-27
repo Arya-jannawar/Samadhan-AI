@@ -5,6 +5,7 @@ import { Notice, Panel, pretty, useAction, useRead } from "./ui";
 
 const proposal = z.object({
   id: z.uuid(),
+  request_id: z.uuid().optional(),
   kind: z.enum(["start", "resolve", "work_order", "route", "assign"]),
   target_id: z.uuid().nullable(),
   state: z.enum(["awaiting_approval", "succeeded", "rejected"]),
@@ -15,6 +16,7 @@ const notice = z.object({
   id: z.uuid(),
   kind: z.string(),
   status: z.enum(["pending", "failed", "simulated"]),
+  attempts: z.number().int().min(0).max(3),
 });
 const data = z.object({
   proposals: proposal.array(),
@@ -41,6 +43,12 @@ export function Automation({
     q = useRead(path, data),
     action = useAction();
   const [note, setNote] = useState("");
+  const [requestId, setRequestId] = useState<string>();
+  const receipt = useRead(
+    path + "/requests/" + requestId,
+    proposal,
+    action.uncertain && !!requestId,
+  );
   if (!q.data) return <Notice error={q.error} />;
   const blocked = action.busy || action.uncertain;
   return (
@@ -53,8 +61,10 @@ export function Automation({
       <Notice error={action.error} />
       {action.uncertain && (
         <p role="status">
-          Check the recorded outcome before continuing. Refresh this case to
-          reconcile.
+          {receipt.data
+            ? "Recorded proposal state · " + pretty(receipt.data.state) + ". "
+            : "Check the recorded outcome before continuing. "}
+          Refresh the case before taking another action.
         </p>
       )}
       {assigned &&
@@ -67,9 +77,11 @@ export function Automation({
             disabled={blocked}
             onClick={() =>
               void action.act(async () => {
+                const request_id = crypto.randomUUID();
+                setRequestId(request_id);
                 await api(path + "/proposals", proposal, {
                   method: "POST",
-                  body: { kind, version, request_id: crypto.randomUUID() },
+                  body: { kind, version, request_id },
                 });
               })
             }
@@ -112,6 +124,7 @@ export function Automation({
                     }
                     onClick={() =>
                       void action.act(async () => {
+                        setRequestId(p.request_id);
                         await api(path + "/proposals/" + p.id, proposal, {
                           method: "POST",
                           body: {
@@ -140,11 +153,13 @@ export function Automation({
       {q.data.notifications.map((n) => (
         <p key={n.id}>
           {pretty(n.kind)} · {pretty(n.status)}{" "}
-          {manage && n.status !== "simulated" && (
+          {n.status === "failed" && <span>Attempts {n.attempts}/3 </span>}
+          {manage && n.status !== "simulated" && n.attempts < 3 && (
             <button
               disabled={blocked}
               onClick={() =>
                 void action.act(async () => {
+                  setRequestId(undefined);
                   await api(
                     path + "/notifications/" + n.id + "/simulate",
                     z.object({ status: z.enum(["simulated", "failed"]) }),

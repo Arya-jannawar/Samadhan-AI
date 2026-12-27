@@ -1,5 +1,7 @@
 # Local setup (Windows PowerShell)
 
+For Phase 10, use the marked temporary SQLite lab and existing portal installations. Set VITE_PHASE10_LAB=true only in the local portal shells. Leave provider credentials unset for offline testing. See the [Phase 10 guide](PHASE10_VOICE_AND_ACTIONS.md).
+
 ## Prerequisites and installation
 
 Install Git and Python 3.11 or newer. From a directory where you want the checkout:

@@ -1,5 +1,7 @@
 # Project status
 
+The local Phase 10 lab supports fictional end-to-end casework with retained approvals, simulated work orders and simulated notifications. Live provider evaluation, microphone validation, telephone service and production release remain pending. See the [Phase 10 guide](PHASE10_VOICE_AND_ACTIONS.md).
+
 At Phase 1 acceptance, authentic dataset validation was pending. Milestone 12B below records the subsequent controlled ingestion. Historically, at the start of Phase 1F, `samadhan-rebuild` was at `d2afe3358d761d2e3b823c50e7be9aba64c899ea`, three commits ahead of the local `origin/samadhan-rebuild` tracking reference (`bc461e6`), with no local changes. This is a local tracking comparison, not a fresh remote query. The earlier commits `a24d6eb` and `bc461e6` are already included in that tracking reference. After a documentation commit, use `git status -sb` and `git log --oneline --decorate` for the current state.
 
 ## Evidence

@@ -1,5 +1,7 @@
 # Phase 3 implementation
 
+[Phase 10 acceptance checklist](docs/PHASE10_VOICE_AND_ACTIONS.md) covers offline integration and the remaining live-provider, audio and production gates. Earlier phase records follow.
+
 Phase 3 is accepted for continued development at `868fe84f8a32d3c242ec80aeb79e006f30ee98ac`. See [project status](docs/PROJECT_STATUS.md#qualified-phase-3-acceptance) and the [Phase 4 acceptance checklist](docs/PHASE4_TASKS.md).
 
 - [x] 3B — Authenticated draft intake and owner-scoped mutations. Focused and security regressions: 84 passed (one TestClient warning).

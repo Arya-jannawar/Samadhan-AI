@@ -1,5 +1,7 @@
 # Security Design
 
+The server checks both category flags before external processing. Recording consent cannot establish eligibility. Only an exact, server-selected fictional PCM fixture can enter the test transcription route. The live Groq evaluation adapter is excluded from the web lab. See the [Phase 10 guide](PHASE10_VOICE_AND_ACTIONS.md).
+
 The controls below are design commitments unless implemented and tested. Phase 1 does not provide authentication, authorization, provider enforcement, or immutable audit storage. Audit records have actor/action/reason fields, but neither append-only enforcement nor complete event capture is implemented. Field-name redaction is not general PII detection; safe event names and explicitly redacted structured fields must be used, and raw complaint bodies and credentials must not be logged.
 
 The application uses SAMADHAN_DATABASE_URL, SAMADHAN_LOG_LEVEL, SAMADHAN_ENVIRONMENT and the documented SAMADHAN_AUTH/JWT settings. CORS, provider and observability variables in the example are placeholders and do not enable those features. SQLite is a local/test database; production PostgreSQL and secret management require separate configuration and validation.

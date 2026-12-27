@@ -8,13 +8,15 @@ Civic complaints can be difficult to submit, route and track across departments.
 
 ## Current status
 
+The isolated Phase 10 lab connects the React portals, LangGraph, SQLite and FastAPI for human-reviewed actions and simulated delivery. Microphone recordings stay on the device. Groq is disabled. See the [Phase 10 report](docs/PHASE10_VOICE_AND_ACTIONS.md) for verified scope, startup and outstanding approvals.
+
 The FastAPI backend supports opt-in authentication, scoped authorization, privacy controls, citizen intake and confirmed registration. Phase 4 implements historical retrieval, immutable SQLite vector generations, authenticated historical review and transactional advisory receipts. The complete release path runs with fictional fixtures. The controlled HackFusion ingestion was validated separately. Actual historical review, PostgreSQL enforcement, offline multilingual E5 evaluation and deployment acceptance remain pending. Production release domains are disabled and the recommendation router is unmounted.
 
 See the [Phase 4 acceptance tracker](docs/PHASE4_TASKS.md) for the distinction between local test evidence and external acceptance gates.
 
 ## Stack and architecture
 
-The implemented backend uses Python, FastAPI, Pydantic Settings, SQLAlchemy 2, Alembic, SQLite, pytest and Ruff. PostgreSQL deployment and React/Vite/TypeScript portals, LangGraph, ChromaDB and Langfuse are planned and unverified. See [architecture](docs/ARCHITECTURE.md) and [database design](docs/DATABASE_DESIGN.md).
+The backend uses Python, FastAPI, Pydantic Settings, SQLAlchemy 2, Alembic, SQLite, pytest and Ruff. React/Vite/TypeScript portals and LangGraph run in the isolated lab. PostgreSQL deployment, ChromaDB and Langfuse remain outside this release. See [architecture](docs/ARCHITECTURE.md) and [database design](docs/DATABASE_DESIGN.md).
 
 ```text
 services/api/app/       Backend foundation and importer

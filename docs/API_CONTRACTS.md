@@ -1,5 +1,7 @@
 # API contracts
 
+The local lab exposes authenticated /voice and /automation operations. After uncertain writes read the scoped request receipt or case history. Never retry a mutation on a timeout alone. See the [Phase 10 guide](PHASE10_VOICE_AND_ACTIONS.md).
+
 ## Implemented endpoints
 
 | Method and route | Purpose | Responses |

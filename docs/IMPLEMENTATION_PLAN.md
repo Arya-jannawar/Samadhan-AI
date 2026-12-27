@@ -1,5 +1,7 @@
 # Implementation Plan
 
+Phase 10 reuses the existing confirmation, duplicate and escalation workflows. Before Phase 11, obtain separate approval for evaluation inputs, audio eligibility, retention and spend. Keep real communication and production routes disabled. See the [Phase 10 guide](PHASE10_VOICE_AND_ACTIONS.md).
+
 ## Dependency order and acceptance criteria
 
 1. **Phase 0 — foundation:** architecture documents, ignored secrets/runtime data, target folder structure and standards. Complete when reviewed and approved.
