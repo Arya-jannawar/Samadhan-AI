@@ -100,3 +100,7 @@ The isolated v1 router exposes individual SLA reads and explicit assessment refr
 ## Phase 7 workflow integration
 
 An isolated test app can mount POST /api/v1/workflows, GET /api/v1/workflows/{key}, GET /api/v1/workflows/{key}/events and POST /api/v1/workflows/{key}/resume. Start accepts a draft or grievance reference. Resume requires the current ticket, workflow revision, gate-specific decision and appropriate versioned payload. Cancellation is a resume decision. Status includes the latest controlled action result. Missing authentication yields 401, inaccessible resources yield 404, and stale or replayed decisions yield 409. [Workflow details](PHASE7_WORKFLOWS.md)
+
+## Phase 8 citizen portal
+
+The portal consumes the existing auth, draft, clarification, versioned preview/confirm and owner-scoped tracking routes. Guided sessions call the isolated workflow router with server-issued run and interrupt IDs. [Page-to-API mapping](PHASE8_CITIZEN_PORTAL.md)

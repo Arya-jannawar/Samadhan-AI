@@ -81,3 +81,7 @@ sequenceDiagram
 ## Phase 7 workflow integration
 
 An explicitly composed LangGraph StateGraph now coordinates local service handoffs. The [implemented graph](PHASE7_WORKFLOWS.md) has separate citizen and department staff entry paths.
+
+## Phase 8 citizen portal
+
+A Vite SPA uses a same-origin proxy, runtime-validated DTOs and an in-memory authenticated query cache. A separate FastAPI factory composes the ephemeral workflow router only for a local SQLite lab. [Frontend modules and boundaries](PHASE8_CITIZEN_PORTAL.md)

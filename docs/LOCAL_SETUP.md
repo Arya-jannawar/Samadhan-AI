@@ -94,3 +94,7 @@ From an activated development environment and after configuring a disposable dat
 ## Phase 7 workflow integration
 
 The isolated workflow test lane uses Python 3.11 with the reviewed optional workflow extra. After approval in a separate environment, the CI-equivalent dependency command is `python -m pip install -c services/api/workflow-constraints.txt -e '.[dev,workflow]'`. Run `python -m pip check` and `python -m pytest services/api/tests/test_workflow.py`. The ordinary application does not mount the router. [Dependency and runtime gates](PHASE7_WORKFLOWS.md)
+
+## Phase 8 citizen portal
+
+Start a disposable authenticated SQLite API on loopback port 8000 and the Vite proxy on 5173 using the [Phase 8 PowerShell instructions](PHASE8_CITIZEN_PORTAL.md).

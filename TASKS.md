@@ -76,3 +76,7 @@ See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages 
 
 - [x] Implement the isolated LangGraph runtime and fictional workflow tests.
 - [ ] Review the workflow candidate, real PostgreSQL and durable recovery gates before deployment or frontend integration.
+
+## Phase 8 citizen portal
+
+Review the citizen portal for publication. Native-speaker and assistive-technology review remain open. Coordinate citizen feedback and dispute contracts with Phase 9. [Phase 8 handoff](docs/PHASE8_CITIZEN_PORTAL.md)

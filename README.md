@@ -74,3 +74,7 @@ The isolated Phase 6 backend calculates individual deadlines, ranks authorized w
 ## Phase 7 workflow integration
 
 The [isolated Phase 7 workflow](docs/PHASE7_WORKFLOWS.md) uses LangGraph with local checkpoints and explicit citizen and staff decisions.
+
+## Phase 8 citizen portal
+
+The citizen portal supports English, Hindi and Marathi intake, explicit confirmation and tracking. See the [Phase 8 setup and portal guide](docs/PHASE8_CITIZEN_PORTAL.md).

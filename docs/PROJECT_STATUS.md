@@ -183,3 +183,7 @@ Phase 6 adds a dependency-independent, fictional-fixture SLA evaluation lane on 
 ## Phase 7 workflow integration
 
 The optional graph runtime composes existing services with an ephemeral checkpointer. Runtime topology, limits and external gates are documented in [Phase 7 workflows](PHASE7_WORKFLOWS.md).
+
+## Phase 8 citizen portal
+
+Phase 8 implements the local citizen portal against authenticated FastAPI contracts. The isolated development composition adds ephemeral workflow operations. Production activation and Phase 9 require separate review. [Portal scope and validation](PHASE8_CITIZEN_PORTAL.md)

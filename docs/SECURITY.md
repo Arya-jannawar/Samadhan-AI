@@ -135,3 +135,7 @@ Individual SLA access rechecks the live grievance, current department authorizat
 ## Phase 7 workflow integration
 
 A checkpoint carries references and safe codes only. The isolated runtime rechecks SQL ownership, scope and policy, consumes versioned actor-bound interrupts and permits only named human commands. Unknown commitment stops replay. [Phase 7 boundaries](PHASE7_WORKFLOWS.md)
+
+## Phase 8 citizen portal
+
+The portal keeps the bearer and private query cache in memory, clears them on logout or expiry, validates typed responses and omits raw error bodies. The API enforces ownership and confirms the preview version. [Portal security and release gates](PHASE8_CITIZEN_PORTAL.md)

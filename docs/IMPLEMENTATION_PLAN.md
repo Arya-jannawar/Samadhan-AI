@@ -39,3 +39,7 @@ Publish and review the isolated evaluator first. Validate operational policy, hi
 ## Phase 7 workflow integration
 
 Review the isolated graph, approve a durable store and run restart, retention and multiprocess reconciliation tests before exposing an operational workflow API. [Phase 7 controls](PHASE7_WORKFLOWS.md)
+
+## Phase 8 citizen portal
+
+Citizen intake and tracking now have a local UI. Phase 9 needs owner-approved resolution, feedback and dispute contracts before the citizen UI can support those lifecycle actions. [Integration handoff](PHASE8_CITIZEN_PORTAL.md)
