@@ -1,3 +1,4 @@
+import { Voice } from "./voice";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -52,6 +53,14 @@ function Editor({
         })
       }
     >
+      {import.meta.env.VITE_PHASE10_LAB === "true" && (
+        <Voice
+          key={initial?.version ?? 0}
+          language={lang}
+          draft={initial}
+          onUse={setText}
+        />
+      )}
       <Field label={t("description")}>
         <textarea
           required

@@ -105,7 +105,14 @@ class PublicStatus(Safe):
     ) = None
 
 
+# Existing SQL-backed registration, duplicate and escalation gates keep their own receipts.
+# Case tools add a separate per-case human decision through the isolated action registry.
+CaseTool = Literal["work_order", "start", "resolve", "route", "assign"]
+
 ToolId = Literal[
+    CaseTool,
+    "simulated_notification",
+    "structured_extraction",
     "current_scope",
     "local_extraction",
     "category_check",
@@ -174,6 +181,10 @@ class ProposalOutput(Safe):
 
 class ExtractionOutput(Safe):
     missing: tuple[Literal["locality", "taluka", "incident_date"], ...] = Field(max_length=3)
+
+
+class ProjectionWithheld(Exception):
+    """The current source has no approved minimized projection."""
 
 
 class StructuredProvider(Protocol):

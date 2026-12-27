@@ -1,3 +1,4 @@
+import { Automation } from "./automation";
 import { z } from "zod";
 import { useContext, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -203,7 +204,11 @@ export function CasePage({ dep, manage }: { dep: string; manage: boolean }) {
         <ArrowLeft size={15} /> Case queue
       </Link>
       <Notice error={q.error} />
-      {!validId ? <p role="alert">Invalid case reference.</p> : q.isPending && "Loading case…"}
+      {!validId ? (
+        <p role="alert">Invalid case reference.</p>
+      ) : (
+        q.isPending && "Loading case…"
+      )}
       {q.data && (
         <>
           <h1>{q.data.reference}</h1>
@@ -216,14 +221,18 @@ export function CasePage({ dep, manage }: { dep: string; manage: boolean }) {
                   "Category",
                   directories.data?.categories.find(
                     (c) => c.id === q.data?.category,
-                  )?.name ?? q.data.category ?? "Awaiting classification",
+                  )?.name ??
+                    q.data.category ??
+                    "Awaiting classification",
                 ],
                 ["Department", q.data.department ?? "Awaiting routing"],
                 [
                   "Assigned officer",
                   directories.data?.officers.find(
                     (o) => o.id === q.data?.assignee,
-                  )?.name ?? q.data.assignee ?? "Unassigned",
+                  )?.name ??
+                    q.data.assignee ??
+                    "Unassigned",
                 ],
                 ["Human review", q.data.review ? "Required" : "Reviewed"],
                 ["Locality", q.data.locality ?? "Withheld or unavailable"],
@@ -263,6 +272,16 @@ export function CasePage({ dep, manage }: { dep: string; manage: boolean }) {
               more={q.data.history.length === 25 || q.data.events.length === 25}
             />
           </Panel>
+          {import.meta.env.VITE_PHASE10_LAB === "true" && (
+            <Automation
+              dep={dep}
+              gid={id!}
+              version={q.data.version}
+              status={q.data.status}
+              assigned={q.data.assignee === session.get()?.id}
+              manage={manage}
+            />
+          )}
           <Intelligence
             key={id}
             gid={id!}
@@ -420,6 +439,32 @@ function Decisions({
         >
           {label("Record decision")}
         </button>
+        {import.meta.env.VITE_PHASE10_LAB === "true" &&
+          ["route", "assign"].includes(action) && (
+            <button
+              type="button"
+              disabled={!target || a.busy || a.uncertain}
+              onClick={() =>
+                void a.act(async () => {
+                  await api(
+                    url.replace("/casework/", "/automation/") + "/proposals",
+                    z.object({ id: z.uuid() }),
+                    {
+                      method: "POST",
+                      body: {
+                        kind: action,
+                        version: row.version,
+                        target_id: target,
+                        request_id: crypto.randomUUID(),
+                      },
+                    },
+                  );
+                })
+              }
+            >
+              Propose for human review
+            </button>
+          )}
         {a.uncertain && <Link to="/">Reconcile in queue</Link>}
       </form>
     </Panel>

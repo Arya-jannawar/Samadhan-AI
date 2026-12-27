@@ -1,3 +1,4 @@
+from app.models import automation as automation
 from app.models import casework as casework
 from app.models import duplicates as duplicates
 from app.models import review as review

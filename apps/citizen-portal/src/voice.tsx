@@ -1,0 +1,350 @@
+import { api } from "./api";
+import { z } from "zod";
+import { useEffect, useRef, useState } from "react";
+import type { Locale } from "./contracts";
+
+const copy = {
+  en: [
+    "Voice intake",
+    "I agree to record on this device.",
+    "Start recording",
+    "Stop",
+    "Discard",
+    "Use the text field below. External transcription is unavailable for this recording.",
+    "Microphone unavailable. You can continue by typing.",
+    "Read instructions",
+    "Mute",
+    "A local voice is unavailable.",
+    "Recording",
+    "Listen to recording",
+  ],
+  hi: [
+    "आवाज़ से शिकायत",
+    "मैं इस उपकरण पर रिकॉर्ड करने की सहमति देता हूँ।",
+    "रिकॉर्डिंग शुरू करें",
+    "रोकें",
+    "हटाएँ",
+    "नीचे लिखें। इस रिकॉर्डिंग के लिए बाहरी लिप्यंतरण उपलब्ध नहीं है।",
+    "माइक्रोफ़ोन उपलब्ध नहीं है। आप लिख सकते हैं।",
+    "निर्देश सुनें",
+    "मौन करें",
+    "स्थानीय आवाज़ उपलब्ध नहीं है।",
+    "रिकॉर्डिंग",
+    "रिकॉर्डिंग सुनें",
+  ],
+  mr: [
+    "आवाजाने तक्रार",
+    "या उपकरणावर ध्वनिमुद्रण करण्यास माझी संमती आहे.",
+    "ध्वनिमुद्रण सुरू करा",
+    "थांबवा",
+    "काढून टाका",
+    "खाली मजकूर लिहा. या ध्वनिमुद्रणासाठी बाह्य लिप्यंतरण उपलब्ध नाही.",
+    "मायक्रोफोन उपलब्ध नाही. तुम्ही मजकूर लिहू शकता.",
+    "सूचना ऐका",
+    "आवाज बंद करा",
+    "स्थानिक आवाज उपलब्ध नाही.",
+    "ध्वनिमुद्रण",
+    "ध्वनिमुद्रण ऐका",
+  ],
+};
+export function Voice({
+  language,
+  draft,
+  onUse,
+}: {
+  language: Locale;
+  draft?: { id: string; version: number; human_review_required: boolean };
+  onUse: (text: string) => void;
+}) {
+  const c = copy[language],
+    [consent, setConsent] = useState(false),
+    [seconds, setSeconds] = useState(0),
+    [state, setState] = useState<"idle" | "waiting" | "recording" | "error">(
+      "idle",
+    ),
+    [url, setUrl] = useState(""),
+    [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]),
+    [muted, setMuted] = useState(false);
+  const [eligible, setEligible] = useState(false),
+    [file, setFile] = useState<File | null>(null),
+    [transcript, setTranscript] = useState(""),
+    [upload, setUpload] = useState<"idle" | "busy" | "error">("idle");
+  const draftId = draft?.id,
+    version = draft?.version;
+  useEffect(() => {
+    const controller = new AbortController();
+    setEligible(false);
+    setFile(null);
+    setTranscript("");
+    setUpload("idle");
+    if (draftId)
+      void api(
+        "/voice/drafts/" + draftId + "/eligibility?version=" + version,
+        z.object({ fixture_only: z.boolean() }),
+        { signal: controller.signal },
+      )
+        .then((x) => {
+          if (!controller.signal.aborted) setEligible(x.fixture_only);
+        })
+        .catch(() => {});
+    return () => controller.abort();
+  }, [draftId, version, language]);
+  const epoch = useRef(0),
+    recorder = useRef<MediaRecorder | null>(null),
+    track = useRef<MediaStream | null>(null),
+    timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined),
+    clip = useRef("");
+  function discard() {
+    epoch.current++;
+    clearInterval(timer.current);
+    if (recorder.current?.state === "recording") recorder.current.stop();
+    track.current?.getTracks().forEach((t) => t.stop());
+    if (clip.current) URL.revokeObjectURL(clip.current);
+    clip.current = "";
+    setUrl("");
+    setTranscript("");
+    setUpload("idle");
+    setState("idle");
+    setSeconds(0);
+  }
+  useEffect(() => {
+    const synth = window.speechSynthesis;
+    function update() {
+      setVoices(synth?.getVoices().filter((v) => v.localService) ?? []);
+    }
+    update();
+    synth?.addEventListener("voiceschanged", update);
+    return () => {
+      synth?.removeEventListener("voiceschanged", update);
+      synth?.cancel();
+      discard();
+    };
+  }, [language]);
+  async function start() {
+    discard();
+    if (!consent) return;
+    const current = epoch.current;
+    setState("waiting");
+    try {
+      if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia)
+        throw Error();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (current !== epoch.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      track.current = stream;
+      const r = new MediaRecorder(stream);
+      recorder.current = r;
+      let bytes = 0;
+      const chunks: BlobPart[] = [];
+      r.ondataavailable = (e) => {
+        if (current !== epoch.current) return;
+        bytes += e.data.size;
+        if (bytes > 3000000) {
+          discard();
+          setState("error");
+          return;
+        }
+        chunks.push(e.data);
+      };
+      r.onerror = () => {
+        if (current === epoch.current) {
+          discard();
+          setState("error");
+        }
+      };
+      r.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (current !== epoch.current) return;
+        clearInterval(timer.current);
+        clip.current = URL.createObjectURL(
+          new Blob(chunks, { type: r.mimeType }),
+        );
+        setUrl(clip.current);
+        setState("idle");
+      };
+      r.start(250);
+      setState("recording");
+      const began = performance.now();
+      timer.current = setInterval(() => {
+        const n = Math.floor((performance.now() - began) / 1000);
+        setSeconds(n);
+        if (n >= 30 && r.state === "recording") r.stop();
+      }, 250);
+    } catch {
+      if (current === epoch.current) {
+        discard();
+        setState("error");
+      }
+    }
+  }
+  const voice = voices.find((v) => v.lang.split(/[-_]/)[0] === language);
+  return (
+    <fieldset>
+      <legend>{c[0]}</legend>
+      <label>
+        <input
+          type="checkbox"
+          checked={consent}
+          onChange={(e) => {
+            setConsent(e.target.checked);
+            if (!e.target.checked) discard();
+          }}
+        />
+        {c[1]}
+      </label>
+      <div>
+        <button
+          type="button"
+          disabled={!consent || state === "waiting" || state === "recording"}
+          onClick={() => void start()}
+        >
+          {c[2]}
+        </button>
+        <button
+          type="button"
+          disabled={state !== "recording"}
+          onClick={() => recorder.current?.stop()}
+        >
+          {c[3]}
+        </button>
+        <button type="button" onClick={discard}>
+          {c[4]}
+        </button>
+      </div>
+      <p role="status">
+        {state === "error"
+          ? c[6]
+          : state === "recording"
+            ? c[10] + " " + seconds + " s"
+            : c[5]}
+      </p>
+      {url && <audio controls src={url} aria-label={c[11]} />}
+      {eligible && draft && !draft.human_review_required && (
+        <div>
+          <label>
+            {
+              {
+                en: "Approved fictional WAV",
+                hi: "अनुमोदित काल्पनिक WAV",
+                mr: "मान्यताप्राप्त काल्पनिक WAV",
+              }[language]
+            }
+            <input
+              type="file"
+              accept="audio/wav"
+              onChange={(e) => {
+                setTranscript("");
+                setFile(e.target.files?.[0] ?? null);
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={
+              !file || file.size > 2880044 || !consent || upload === "busy"
+            }
+            onClick={async () => {
+              if (!file || !consent) return;
+              const current = epoch.current;
+              setUpload("busy");
+              setTranscript("");
+              try {
+                const reply = await api(
+                  "/voice/drafts/" +
+                    draft.id +
+                    "/transcript?version=" +
+                    draft.version +
+                    "&language=" +
+                    language,
+                  z.object({
+                    transcript: z.string().min(1).max(2000),
+                    source: z.literal("fictional_transport"),
+                  }),
+                  { method: "POST", approvedAudio: file },
+                );
+                if (current === epoch.current) {
+                  setTranscript(reply.transcript);
+                  setUpload("idle");
+                }
+              } catch {
+                if (current === epoch.current) setUpload("error");
+              }
+            }}
+          >
+            {
+              {
+                en: "Consent and transcribe fixture",
+                hi: "सहमति देकर लिप्यंतरण करें",
+                mr: "संमती देऊन लिप्यंतरण करा",
+              }[language]
+            }
+          </button>
+          {upload === "busy" && (
+            <p role="status" aria-busy="true">
+              …
+            </p>
+          )}
+          {upload === "error" && <p role="alert">{c[5]}</p>}
+          {transcript && (
+            <label>
+              {
+                {
+                  en: "Review fictional transcript",
+                  hi: "काल्पनिक प्रतिलेख देखें",
+                  mr: "काल्पनिक प्रतिलेख तपासा",
+                }[language]
+              }
+              <textarea
+                value={transcript}
+                maxLength={2000}
+                onChange={(e) => setTranscript(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  onUse(transcript);
+                  setTranscript("");
+                }}
+              >
+                {
+                  {
+                    en: "Use edited text",
+                    hi: "संपादित पाठ उपयोग करें",
+                    mr: "संपादित मजकूर वापरा",
+                  }[language]
+                }
+              </button>
+            </label>
+          )}
+        </div>
+      )}
+      <button
+        type="button"
+        disabled={!voice || muted}
+        onClick={() => {
+          if (!voice?.localService) return;
+          const speech = new SpeechSynthesisUtterance(c[5]);
+          speech.voice = voice;
+          speech.lang = voice.lang;
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(speech);
+        }}
+      >
+        {c[7]}
+      </button>
+      <button
+        type="button"
+        aria-pressed={muted}
+        onClick={() => {
+          window.speechSynthesis?.cancel();
+          setMuted(!muted);
+        }}
+      >
+        {c[8]}
+      </button>
+      {!voice && <small>{c[9]}</small>}
+    </fieldset>
+  );
+}

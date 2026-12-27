@@ -1,3 +1,4 @@
+import { Notifications } from "./notifications";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -39,6 +40,7 @@ export function Resolutions({ id }: { id: string }) {
   const [seen, setReviewedVersion] = useState<number | null>(null);
   return (
     <>
+      {import.meta.env.VITE_PHASE10_LAB === "true" && <Notifications id={id} />}
       <Notice error={query.error ?? a.error} />
       {query.isPending && t("loading")}
       {!query.isError && query.data && (

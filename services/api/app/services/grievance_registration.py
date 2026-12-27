@@ -25,6 +25,7 @@ from app.services.extraction import extract_local
 from app.services.grievance_draft import EDITABLE, inaccessible, require_read
 from app.services.grievance_lifecycle import validate_transition
 from app.services.grievance_resource import load_owned_grievance
+from app.services.mock_delivery import enqueue
 from app.services.preview_token import issue_preview, validate_preview
 from app.services.protected_mutation import ProtectedNoop, execute_protected_mutation
 from app.services.release_locks import actor_version, advance_domains, lock_domains, lock_rows
@@ -173,6 +174,7 @@ def confirm(
             )
         )
         db.flush()
+        enqueue(db, grievance.id, "registered", grievance.id, request_correlation_id.get())
         advance_domains(db, domains)
         return GrievanceView.model_validate(grievance)
 

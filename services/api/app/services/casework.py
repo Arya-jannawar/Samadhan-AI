@@ -14,6 +14,7 @@ from app.models import Category, Department, Grievance, GrievanceDraft, Grievanc
 from app.models.casework import CaseDecision, CaseMandate
 from app.services.audit import AuditInput, append_audit
 from app.services.authorization import authorize
+from app.services.mock_delivery import enqueue
 from app.services.release_locks import advance_domains, lock_domains
 
 INITIAL = "case.review_initial"
@@ -201,137 +202,150 @@ def history(db, gid, citizen=False, limit=25, offset=0):
 
 def change(sessions, actor, gid, dep, cmd, correlation):
     with transaction(sessions, write=True) as db:
-        domains = lock_domains(db)
-        citizen = dep is None
-        if citizen != (cmd.action in ("accept", "dispute")):
+        return apply_change(db, actor, gid, dep, cmd, correlation)
+
+
+def require_target_policy(db, actor, row, cat):
+    previous_category = db.get(Category, row.category_id) if row.category_id else None
+    for restricted, permission in (
+        (cat.is_sensitive, SENSITIVE),
+        (cat.is_identity_hiding, HIDDEN),
+    ):
+        prior = (
+            row.sensitive_snapshot if permission == SENSITIVE else row.identity_hiding_snapshot
+        )
+        previous_flag = getattr(
+            previous_category,
+            "is_sensitive" if permission == SENSITIVE else "is_identity_hiding",
+            None,
+        )
+        if (
+            restricted is not False or prior is not False or previous_flag is not False
+        ) and not db.get(CaseMandate, (actor, row.id, cat.responsible_department_id, permission)):
             raise hidden()
-        if citizen:
-            row = citizen_case(db, actor, gid)
-        else:
-            row = db.scalar(visible(db, actor, dep).where(Grievance.id == gid))
-            if row is None:
+    return previous_category
+
+
+def apply_change(db, actor, gid, dep, cmd, correlation):
+    domains = lock_domains(db)
+    citizen = dep is None
+    if citizen != (cmd.action in ("accept", "dispute")):
+        raise hidden()
+    if citizen:
+        row = citizen_case(db, actor, gid)
+    else:
+        row = db.scalar(visible(db, actor, dep).where(Grievance.id == gid))
+        if row is None:
+            raise hidden()
+        permission = (
+            "department.manage_assignments"
+            if cmd.action in ("assign", "transfer")
+            else "grievance.update_department"
+        )
+        if not authorize(db, actor, permission, department_id=dep).allowed:
+            raise hidden()
+    if row.version != cmd.version or row.status not in ALLOWED[cmd.action]:
+        raise conflict()
+    previous = row.status
+    if cmd.action in ("route", "transfer"):
+        cat = db.get(Category, str(cmd.category))
+        if cat is None or db.get(Department, cat.responsible_department_id) is None:
+            raise hidden()
+        target_dep = cat.responsible_department_id
+        if cmd.action == "route":
+            if row.department_id is not None or target_dep != dep:
                 raise hidden()
-            permission = (
-                "department.manage_assignments"
-                if cmd.action in ("assign", "transfer")
-                else "grievance.update_department"
-            )
-            if not authorize(db, actor, permission, department_id=dep).allowed:
-                raise hidden()
-        if row.version != cmd.version or row.status not in ALLOWED[cmd.action]:
+        elif (
+            row.department_id != dep
+            or target_dep == dep
+            or not authorize(
+                db, actor, "department.manage_assignments", department_id=target_dep
+            ).allowed
+        ):
+            raise hidden()
+        previous_category = require_target_policy(db, actor, row, cat)
+        row.category_id = cat.id
+        row.department_id = target_dep
+        # A later category decision can tighten the registration snapshot.
+        if cat.is_sensitive is not False or (
+            previous_category and previous_category.is_sensitive is not False
+        ):
+            row.sensitive_snapshot = True
+        if cat.is_identity_hiding is not False or (
+            previous_category and previous_category.is_identity_hiding is not False
+        ):
+            row.identity_hiding_snapshot = True
+        row.human_review_required = not (
+            row.sensitive_snapshot is False
+            and row.identity_hiding_snapshot is False
+            and cat.is_sensitive is False
+            and cat.is_identity_hiding is False
+        )
+    elif cmd.action == "assign":
+        target = str(cmd.officer)
+        if not authorize(db, target, "grievance.update_department", department_id=dep).allowed:
+            raise hidden()
+        if db.scalar(visible(db, target, dep).where(Grievance.id == gid)) is None:
+            raise hidden()
+    elif cmd.action in ("start", "resolve"):
+        assignment = latest(db, gid, "assign")
+        if assignment is None or assignment.assignee_id != actor or assignment.department_id != dep:
+            raise hidden()
+    else:
+        resolution = latest(db, gid, "resolve")
+        if resolution is None or resolution.id != str(cmd.resolution):
             raise conflict()
-        previous = row.status
-        if cmd.action in ("route", "transfer"):
-            cat = db.get(Category, str(cmd.category))
-            if cat is None or db.get(Department, cat.responsible_department_id) is None:
-                raise hidden()
-            target_dep = cat.responsible_department_id
-            if cmd.action == "route":
-                if row.department_id is not None or target_dep != dep:
-                    raise hidden()
-            elif (
-                row.department_id != dep
-                or target_dep == dep
-                or not authorize(
-                    db, actor, "department.manage_assignments", department_id=target_dep
-                ).allowed
-            ):
-                raise hidden()
-            previous_category = db.get(Category, row.category_id) if row.category_id else None
-            for restricted, permission in (
-                (cat.is_sensitive, SENSITIVE),
-                (cat.is_identity_hiding, HIDDEN),
-            ):
-                prior = (
-                    row.sensitive_snapshot
-                    if permission == SENSITIVE
-                    else row.identity_hiding_snapshot
-                )
-                previous_flag = getattr(
-                    previous_category,
-                    "is_sensitive" if permission == SENSITIVE else "is_identity_hiding",
-                    None,
-                )
-                if (
-                    restricted is not False or prior is not False or previous_flag is not False
-                ) and not db.get(CaseMandate, (actor, gid, target_dep, permission)):
-                    raise hidden()
-            row.category_id = cat.id
-            row.department_id = target_dep
-            # A later category decision can tighten the registration snapshot.
-            if cat.is_sensitive is not False or (
-                previous_category and previous_category.is_sensitive is not False
-            ):
-                row.sensitive_snapshot = True
-            if cat.is_identity_hiding is not False or (
-                previous_category and previous_category.is_identity_hiding is not False
-            ):
-                row.identity_hiding_snapshot = True
-            row.human_review_required = not (
-                row.sensitive_snapshot is False
-                and row.identity_hiding_snapshot is False
-                and cat.is_sensitive is False
-                and cat.is_identity_hiding is False
-            )
-        elif cmd.action == "assign":
-            target = str(cmd.officer)
-            if not authorize(db, target, "grievance.update_department", department_id=dep).allowed:
-                raise hidden()
-            if db.scalar(visible(db, target, dep).where(Grievance.id == gid)) is None:
-                raise hidden()
-        elif cmd.action in ("start", "resolve"):
-            assignment = latest(db, gid, "assign")
-            if (
-                assignment is None
-                or assignment.assignee_id != actor
-                or assignment.department_id != dep
-            ):
-                raise hidden()
-        else:
-            resolution = latest(db, gid, "resolve")
-            if resolution is None or resolution.id != str(cmd.resolution):
-                raise conflict()
-        row.version += 1
-        row.status = STATES.get(cmd.action, previous)
-        audit = append_audit(
-            db,
-            AuditInput(
-                "HUMAN",
-                actor,
-                "case." + cmd.action,
-                "grievance",
-                gid,
-                "succeeded",
-                REASONS[cmd.action],
-                correlation,
-            ),
+    row.version += 1
+    row.status = STATES.get(cmd.action, previous)
+    audit = append_audit(
+        db,
+        AuditInput(
+            "HUMAN",
+            actor,
+            "case." + cmd.action,
+            "grievance",
+            gid,
+            "succeeded",
+            REASONS[cmd.action],
+            correlation,
+        ),
+    )
+    db.add(
+        CaseDecision(
+            grievance_id=gid,
+            version=row.version,
+            action=cmd.action,
+            category_id=row.category_id,
+            department_id=row.department_id,
+            audit_id=audit.id,
+            note=cmd.note,
+            assignee_id=str(cmd.officer) if cmd.officer else None,
+            resolution_id=str(cmd.resolution) if cmd.resolution else None,
         )
+    )
+    if previous != row.status:
         db.add(
-            CaseDecision(
+            GrievanceStatusEvent(
                 grievance_id=gid,
-                version=row.version,
-                action=cmd.action,
-                category_id=row.category_id,
-                department_id=row.department_id,
-                audit_id=audit.id,
-                note=cmd.note,
-                assignee_id=str(cmd.officer) if cmd.officer else None,
-                resolution_id=str(cmd.resolution) if cmd.resolution else None,
+                previous_status=previous,
+                new_status=row.status,
+                actor_id=actor,
+                actor_type="HUMAN",
+                correlation_id=correlation,
+                reason_code=EVENTS[cmd.action],
+                created_at=datetime.now(UTC),
             )
         )
-        if previous != row.status:
-            db.add(
-                GrievanceStatusEvent(
-                    grievance_id=gid,
-                    previous_status=previous,
-                    new_status=row.status,
-                    actor_id=actor,
-                    actor_type="HUMAN",
-                    correlation_id=correlation,
-                    reason_code=EVENTS[cmd.action],
-                    created_at=datetime.now(UTC),
-                )
-            )
-        advance_domains(db, domains)
-        db.flush()
-        return summary(row)
+    kind = {
+        "route": "routed",
+        "transfer": "routed",
+        "assign": "assigned",
+        "resolve": "resolution_submitted",
+        "accept": "resolution_accepted",
+        "dispute": "reopened",
+    }.get(cmd.action)
+    if kind:
+        enqueue(db, gid, kind, audit.id, correlation)
+    advance_domains(db, domains)
+    db.flush()
+    return summary(row)

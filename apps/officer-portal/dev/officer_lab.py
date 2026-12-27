@@ -8,10 +8,12 @@ from sqlalchemy.engine import make_url
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse
 
-from app.api.v1 import casework, duplicates, rag, sla, workflows
+from app.api.v1 import actions, casework, duplicates, rag, sla, voice, workflows
 from app.core.config import settings
 from app.db.session import SessionLocal
 from app.main import create_app
+from app.services.mock_delivery import lab_notifications
+from app.services.voice_provider import GroqLabProvider
 from app.workflow.runtime import WorkflowRuntime
 from app.workflow.tools import Tools
 
@@ -33,20 +35,30 @@ def lab_path():
     return db
 
 
-def create_officer_lab():
+def create_officer_lab(
+    *, provider: GroqLabProvider | None = None, approved_voice_fixture: bytes | None = None
+):
     lab_path()
     app = create_app()
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]"])
-    runtime = WorkflowRuntime(Tools(SessionLocal, settings))
+    if provider is not None and (type(provider) is not GroqLabProvider or not provider.available):
+        raise ValueError("Only the reviewed fictional transport may be bound")
+    app.state.voice_provider = provider
+    app.state.approved_voice_fixture = approved_voice_fixture
+    runtime = WorkflowRuntime(Tools(SessionLocal, settings, provider=provider))
     app.dependency_overrides[workflows.runtime] = lambda: runtime
-    for module in (casework, duplicates, sla, rag, workflows):
+    for module in (actions, casework, duplicates, sla, rag, voice, workflows):
         app.include_router(module.router, prefix=settings.api_v1_prefix)
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
         if not request.client or request.client.host not in ("127.0.0.1", "::1"):
             return JSONResponse({"detail": "Local lab required"}, 403)
-        response = await call_next(request)
+        token = lab_notifications.set(True)
+        try:
+            response = await call_next(request)
+        finally:
+            lab_notifications.reset(token)
         response.headers["Cache-Control"] = "no-store"
         return response
 

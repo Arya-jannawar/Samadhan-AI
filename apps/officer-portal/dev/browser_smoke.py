@@ -33,6 +33,7 @@ env = dict(
     os.environ,
     SAMADHAN_OFFICER_LAB=str(tmp),
     VITE_CASEWORK_ENABLED="true",
+    VITE_PHASE10_LAB="true",
     SAMADHAN_DATABASE_URL="sqlite:///" + (tmp / "fictional.sqlite").as_posix(),
     SAMADHAN_AUTH_ENABLED="true",
     SAMADHAN_JWT_SECRET=base64.b64encode(secrets.token_bytes(48)).decode(),
@@ -198,13 +199,16 @@ try:
     js('document.querySelector("form").requestSubmit()')
     heading("My dashboard")
     click("Submit a grievance")
+    wait(lambda: js('document.body.innerText.includes("Voice intake")'), "voice controls")
+    assert js('Array.from(document.querySelectorAll("button")).find(b=>b.textContent==="Start recording").disabled')
+    wait(lambda: js('document.body.innerText.includes("Use the text field below")'), "text fallback")
     field("textarea", "Fictional browser test of a path light.")
     click("Save draft")
     click("Analyze draft")
     wait(lambda: js('!!document.querySelector("input[type=checkbox]")'), "actual preview")
     click("Review preview")
     time.sleep(0.3)
-    js('document.querySelector("input[type=checkbox]").click()')
+    js('Array.from(document.querySelectorAll("input[type=checkbox]")).at(-1).click()')
     click("Confirm registration")
     heading("Status history")
     wait(lambda: js('document.querySelectorAll(".timeline li").length>0'), "recorded timeline")
@@ -279,6 +283,12 @@ try:
             ),
             action,
         )
+        if action == "resolve":
+            click("Propose simulated work order")
+            click("Approve proposal")
+            wait(lambda: js('document.body.innerText.includes("succeeded")'), "simulated order")
+            click("Simulate delivery")
+            wait(lambda: js('Array.from(document.querySelectorAll("main p")).some(e=>e.textContent.trim().endsWith("simulated"))'), "simulated delivery")
         select_option(0, action)
         if action in ("route", "assign"):
             select_option(1, None)

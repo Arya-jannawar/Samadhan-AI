@@ -19,6 +19,7 @@ from app.schemas.sla import Alert, Deadline, MockAction, Policy, Proposal, Signa
 from app.services.audit import AuditInput, append_audit
 from app.services.authorization import authorize
 from app.services.duplicates import DuplicateService
+from app.services.mock_delivery import enqueue
 from app.services.release_locks import lock_domains
 from app.services.sla_analysis import Baseline, History, RiskEngine, deadline, summarize, utc
 
@@ -473,6 +474,8 @@ class SlaService:
                 )
                 .values(active_slot=None)
             )
+            if accepted:
+                enqueue(db, gid, "escalation_approved", pid, str(correlation))
             return MockAction(
                 proposal_id=pid,
                 grievance_id=gid,

@@ -68,6 +68,7 @@ type Options = {
   method?: "GET" | "POST" | "PATCH";
   body?: unknown;
   signal?: AbortSignal;
+  approvedAudio?: Blob;
 };
 export async function api<T>(
   path: string,
@@ -82,6 +83,10 @@ export async function api<T>(
     "X-Correlation-ID": crypto.randomUUID(),
   };
   if (auth) headers.Authorization = "Bearer " + auth;
+  if (opts.approvedAudio) {
+    headers["Content-Type"] = "audio/wav";
+    headers["X-Audio-Consent"] = "explicit";
+  }
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   const controller = new AbortController(),
     abort = () => controller.abort();
@@ -91,7 +96,9 @@ export async function api<T>(
   try {
     const res = await fetch(prefix + path, {
       method,
-      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+      body:
+        opts.approvedAudio ??
+        (opts.body === undefined ? undefined : JSON.stringify(opts.body)),
       headers,
       signal: controller.signal,
       cache: "no-store",

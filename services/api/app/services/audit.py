@@ -85,7 +85,7 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
         or not _uuid(item.target_id) or not _uuid(item.correlation_id)
     ):
         raise ValueError("Invalid duplicate audit")
-    if item.action.startswith(("sla.", "case.")) and (
+    if item.action.startswith(("sla.", "case.", "agent.")) and (
         item.actor_type != "HUMAN" or item.target_type != "grievance"
         or not _uuid(item.target_id) or not _uuid(item.correlation_id)
     ):
@@ -96,6 +96,9 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
             ("start", "work_started"), ("resolve", "resolution_submitted"),
             ("accept", "citizen_accepted"), ("dispute", "citizen_dispute"),
         )},
+        "voice.fixture_transcription": {("allowed","reviewed_fixture")},
+        "agent.propose": {("succeeded","proposal_recorded")},
+        "agent.review": {("succeeded","human_rejected"),("succeeded","human_approved")},
         "sla.refresh": {("succeeded", "assessment_recorded")},
         "sla.adjust": {("succeeded","policy_correction"), ("succeeded","authorized_extension")},
         "sla.review": {("succeeded","supervisor_review_needed"), ("succeeded","already_addressed"), ("succeeded","not_warranted")},

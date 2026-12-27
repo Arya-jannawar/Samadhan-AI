@@ -23,7 +23,7 @@ function mock(custom?: (p: string, o: RequestInit) => unknown) {
     vi.fn(async (p: string, o: RequestInit) => {
       const data =
         custom?.(p, o) ??
-        (p.endsWith("/auth/login")
+        (p.includes("/automation/departments/") ? {proposals:[],notifications:[],suggested:[],provider:"disabled"} : p.endsWith("/auth/login")
           ? { access_token: "fictional", expires_in: 600, token_type: "bearer" }
           : p.endsWith("/auth/me")
             ? {
@@ -298,4 +298,32 @@ it("rejects escalation context mismatches and sends a versioned supervisor decis
     decision: "accept",
     reason: "supervisor_review_needed",
   });
+});
+
+
+it("marks work orders as simulated and requires a second human decision", async () => {
+  vi.stubEnv("VITE_PHASE10_LAB","true");
+  let state = "";
+  const item=()=>({id:dep,kind:"work_order",state,version:4,simulated:true,target_id:null});
+  mock((p,o)=>{
+    if(p.includes("/automation/")){
+      if(o.method==="POST" && p.endsWith("/proposals")){
+        expect(JSON.parse(String(o.body))).toMatchObject({kind:"work_order",version:4});
+        state="awaiting_approval";return item();
+      }
+      if(o.method==="POST" && p.endsWith("/proposals/"+dep)){
+        expect(JSON.parse(String(o.body))).toEqual({decision:"approve",expected_version:4,resolution_note:null});
+        state="succeeded";return item();
+      }
+      return {proposals:state?[item()]:[],suggested:["work_order"],notifications:[],provider:"disabled"};
+    }
+    if(p.includes("/cases/"))return {...row,status:"in_progress",version:4,department:dep,assignee:gid,statement:null,locality:null,taluka:null,history:[],events:[]};
+  });
+  await login();page("/cases/"+gid);
+  fireEvent.click(await screen.findByRole("button",{name:"Propose simulated work order"}));
+  const approve=await screen.findByRole("button",{name:"Approve proposal"});
+  expect(state).toBe("awaiting_approval");fireEvent.click(approve);
+  await waitFor(()=>expect(state).toBe("succeeded"));
+  await waitFor(()=>expect(screen.queryByRole("button",{name:"Approve proposal"})).toBeNull());
+  expect(screen.getByText("Simulated work order")).toBeVisible();
 });

@@ -8,7 +8,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from app.core.errors import DomainError
-from app.workflow.contracts import Event, EventSink, State
+from app.workflow.contracts import Event, EventSink, ProjectionWithheld, State
 
 
 def wait_for(gate, **fields):
@@ -31,7 +31,10 @@ def build(tools, emit: EventSink):
         )
 
     def intake(s):
-        question = tools.intake(s)
+        try:
+            question = tools.intake(s)
+        except ProjectionWithheld:
+            return wait_for("classification_review")
         if question:
             return wait_for("clarification", question=question)
         return dict(node="classification", question=None)
@@ -146,7 +149,7 @@ def build(tools, emit: EventSink):
                     started=start,
                     tool={
                         "privacy": "current_scope",
-                        "intake": "local_extraction",
+                        "intake": "structured_extraction" if tools.provider is not None else "local_extraction",
                         "classification": "category_check",
                         "rag": "recommendation_receipt",
                         "duplicate": "duplicate_detection",

@@ -104,12 +104,22 @@ class Tools:
             questions = questions_for(db, s["actor"], draft)
             if draft.version != s["resource_version"]:
                 raise conflict()
+            statement = draft.complaint_text
             extraction = ExtractionOutput(missing=tuple(extract_local(draft).missing_information))
         if self.provider is not None:
             # Structured output may never suppress a server-required question.
-            reply = ExtractionOutput.model_validate(
-                self.provider.extract(s["language"], extraction)
-            )
+            from app.services.voice_provider import GroqLabProvider
+
+            if isinstance(self.provider, GroqLabProvider):
+                current = self.facts(s)
+                if not current["approved_policy"] or any(
+                    current[name] != s[name] for name in ("category","department","resource_version")
+                ):
+                    raise conflict()
+                raw = self.provider.extract_draft(s["language"], extraction, statement)
+            else:
+                raw = self.provider.extract(s["language"], extraction)
+            reply = ExtractionOutput.model_validate(raw)
             if reply != extraction:
                 raise ValueError("Invalid extraction")
         return questions[0].id if questions else None
