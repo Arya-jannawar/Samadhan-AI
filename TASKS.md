@@ -50,3 +50,13 @@ See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages 
 - [x] Implement the HackFusion v1 semantic validator and verify strict import using fictional fixtures.
 - [x] Rehearse historical review boundaries with fictional data and document the owner review procedure.
 - [ ] Approve a scoped, transactionally audited reviewer workflow before any actual historical review. Genuine PostgreSQL, model and activation gates remain open.
+
+## Phase 4 handoff
+
+- [x] Bind new strict import batches to immutable per-record provenance and protect the historical reviewer boundary with current authentication, department authorization and operation-specific mandates.
+- [x] Exercise independent fictional approval and attestation through indexing, finalization, audit, revocation and preserved receipt history.
+- [x] Prepare bounded offline model evaluation, hash verification and opt-in PostgreSQL lab scenarios.
+- [ ] Owner review of the additive migration, protected reviewer identities, mandate operator, review inputs and compromise procedures.
+- [ ] Run the isolated PostgreSQL deployment, privilege, concurrency, failure and recovery lanes. Verify actual role separation for every supported operation.
+- [ ] Approve dependency remediation, acquire verified artifacts, enforce outbound denial and run genuine E5 with independently adjudicated labels.
+- [ ] Authorize controlled official ingestion with review witnesses, two-person review, advisory integration acceptance and separate production deployment review. See [the acceptance matrix](docs/PHASE4_TASKS.md).

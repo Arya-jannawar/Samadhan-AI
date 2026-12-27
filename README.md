@@ -8,13 +8,9 @@ Civic complaints can be difficult to submit, route and track across departments.
 
 ## Current status
 
-Phase 2B adds opt-in database-backed registration, login and short-lived access tokens to the FastAPI foundation. Authentication is disabled by default until configured. The repository also contains SQLAlchemy models, Alembic migrations, a deterministic privacy decision function, health endpoints and an importer tested with fictional fixtures. Authentic dataset validation and PostgreSQL execution remain pending. The application is not production-ready.
+The FastAPI backend supports opt-in authentication, scoped authorization, privacy controls, citizen intake and confirmed registration. Phase 4 implements historical retrieval, immutable SQLite vector generations, authenticated historical review and transactional advisory receipts. The complete release path runs with fictional fixtures. The controlled HackFusion ingestion was validated separately. Actual historical review, PostgreSQL enforcement, offline multilingual E5 evaluation and deployment acceptance remain pending. Production release domains are disabled and the recommendation router is unmounted.
 
-Phase 2C adds reusable database-backed authorization guards with explicit role permissions, ownership primitives and department isolation. Citizen draft and tracking endpoints enforce current ownership and permissions; authentication alone does not authorize business access. LangGraph agents, historical RAG, duplicate detection, SLA intelligence, voice, dashboards, notifications and government integrations remain planned.
-
-Phase 2D adds a conservative category-policy provider boundary and transaction-aware durable audit service. The boundary forwards fixed metadata only; no complaint text or personal data is sent. These foundations are not yet integrated into grievance intake or a real AI provider.
-
-Phase 2E adds a protected-mutation transaction pattern, server-generated request IDs, migration-aware readiness and a restricted mock-provider result contract. These are foundations, not production clearance; real-data provider processing remains disabled pending a concurrency and privacy design.
+See the [Phase 4 acceptance tracker](docs/PHASE4_TASKS.md) for the distinction between local test evidence and external acceptance gates.
 
 ## Stack and architecture
 

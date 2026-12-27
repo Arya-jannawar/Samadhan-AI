@@ -176,10 +176,19 @@ def contention(open_connection):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "lane", choices=["migrations", "contention", "privileges", "bootstrap", "connection-loss", "recovery-capture", "recovery-verify"]
+        "lane",
+        choices=[
+            "migrations",
+            "contention",
+            "privileges",
+            "bootstrap",
+            "connection-loss",
+            "recovery-capture",
+            "recovery-verify",
+        ],
     )
     parser.add_argument("--owner-approved-lab-id", required=True)
-    parser.add_argument("--recovery-inventory-id",type=UUID)
+    parser.add_argument("--recovery-inventory-id", type=UUID)
     args = parser.parse_args()
     marker, data, started = target(ROOT, args.owner_approved_lab_id)
     password = getpass("Dedicated lab operator password: ")
@@ -193,34 +202,54 @@ if __name__ == "__main__":
     if args.lane == "migrations":
         with checked() as conn:
             migrations(conn)
-    elif args.lane in ("recovery-capture","recovery-verify"):
+    elif args.lane in ("recovery-capture", "recovery-verify"):
         if not args.recovery_inventory_id:
             raise ValueError("Owner-controlled recovery inventory required")
-        directory=safe_path(ROOT/"recovery")
-        path=directory/(str(args.recovery_inventory_id)+".json")
+        directory = safe_path(ROOT / "recovery")
+        path = directory / (str(args.recovery_inventory_id) + ".json")
         with checked() as c:
             c.exec_driver_sql("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-            if (c.scalar(text("SELECT fenced FROM review_ops.maintenance_fence WHERE singleton")) is not True
-                or c.scalar(text("SELECT count(*) FROM rag_release_domains WHERE status<>'disabled'"))):
+            if c.scalar(
+                text("SELECT fenced FROM review_ops.maintenance_fence WHERE singleton")
+            ) is not True or c.scalar(
+                text("SELECT count(*) FROM rag_release_domains WHERE status<>'disabled'")
+            ):
                 raise ValueError("Recovery requires an independently fenced, disabled lab")
-            summaries={}
-            for table in ("dataset_import_runs","actor_authorization_versions","rag_release_domains",
-                    "rag_review_mandates","rag_review_sources","rag_review_decisions","rag_historical_approvals",
-                    "rag_resolution_attestations","rag_generations","rag_generation_integrity","rag_query_projections",
-                    "rag_release_receipts","rag_receipt_evidence","audit_events"):
-                digest=hashlib.sha256()
-                count=0
+            summaries = {}
+            for table in (
+                "dataset_import_runs",
+                "actor_authorization_versions",
+                "rag_release_domains",
+                "rag_review_mandates",
+                "rag_review_sources",
+                "rag_review_decisions",
+                "rag_historical_approvals",
+                "rag_resolution_attestations",
+                "rag_generations",
+                "rag_generation_integrity",
+                "rag_query_projections",
+                "rag_release_receipts",
+                "rag_receipt_evidence",
+                "audit_events",
+            ):
+                digest = hashlib.sha256()
+                count = 0
                 c.exec_driver_sql("SET LOCAL TIME ZONE 'UTC'")
                 query = f'SELECT to_jsonb(t)::text FROM public.{table} t ORDER BY (to_jsonb(t)::text) COLLATE "C"'
                 for encoded in c.exec_driver_sql(query).scalars():
-                    payload=encoded.encode()
-                    digest.update(len(payload).to_bytes(8,"big")+payload);count+=1
-                summaries[table]=[count,digest.hexdigest()]
-            inventory={"migration":c.scalar(text("SELECT version_num FROM alembic_version")),"tables":summaries}
-        if args.lane=="recovery-capture":
-            safe_path(path,missing_leaf=True)
-            with path.open("x",encoding="utf8") as f:json.dump(inventory,f,sort_keys=True)
-        elif json.loads(safe_path(path,regular_file=True).read_text(encoding="utf8"))!=inventory:
+                    payload = encoded.encode()
+                    digest.update(len(payload).to_bytes(8, "big") + payload)
+                    count += 1
+                summaries[table] = [count, digest.hexdigest()]
+            inventory = {
+                "migration": c.scalar(text("SELECT version_num FROM alembic_version")),
+                "tables": summaries,
+            }
+        if args.lane == "recovery-capture":
+            safe_path(path, missing_leaf=True)
+            with path.open("x", encoding="utf8") as f:
+                json.dump(inventory, f, sort_keys=True)
+        elif json.loads(safe_path(path, regular_file=True).read_text(encoding="utf8")) != inventory:
             raise ValueError("Retained authority differs after restore")
     elif args.lane == "bootstrap":
         with checked() as c:

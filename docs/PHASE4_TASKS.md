@@ -32,12 +32,29 @@ Arya owns all rows. Activate only after owner review of the [data pipeline](RAG_
 | --- | --- |
 | 1 resource preflight | Blocked pending owner confirmation of freed resources. |
 | PostgreSQL lab, migrations, concurrency and transaction failures | Deferred until a genuine disposable PostgreSQL lab is available. |
-| 6 database security | [Privilege and maintenance design](DATABASE_SECURITY.md) published at `1ea7aa6`. PostgreSQL implementation, privilege tests and recovery rehearsals are pending. |
+| 6 database security | [Privilege and maintenance design](DATABASE_SECURITY.md) published at `1ea7aa6`. Lab reviewer routines, role grants and recovery verification are prepared. Genuine enforcement, remaining deployment procedure bindings and rehearsal are pending. |
 | 7 immutable vector artifacts | Published at `19c5010`. See [integrity and retention](RAG_DATA_PIPELINE.md#sqlite-artifact-integrity-and-retention). |
 | 8 import integrity and mutable policy | Published at `342b61c`. Original payloads and coordinated privacy changes verified separately. See [dataset setup](DATASET_SETUP.md#identical-imports-after-a-policy-change). |
-| 12A/12B dataset reconciliation and import | Owner-authorized SQLite import and source checksum verification passed. Sanitized projections and historical evidence review remain pending. |
+| 12A/12B dataset reconciliation and import | Owner-authorized SQLite import and source checksum verification passed. Authenticated projection review is implemented. Genuine evidence review remains pending. |
 | E5, offline isolation and multilingual evaluation | Pending genuine runtimes, isolation and reviewed evaluation inputs. |
 | 12C reusable semantic validation | Published at 86e113b. Local v1 strict import and fictional regression coverage verified. Human approvals and resolution attestations remain separate. |
-| 12D historical evidence review | Fictional import isolation, coordinated withdrawal and revision replacement rehearsed. Authenticated reviewer provenance and genuine PostgreSQL enforcement remain pending. |
+| 12D historical evidence review | Fictional import isolation, coordinated withdrawal and revision replacement rehearsed. Superseded for authenticated review by the local validation below. Genuine PostgreSQL enforcement remains pending. |
 | 13 recommendation integration | Dependency-independent fictional HTTP pipeline published at e0dc6e9. Production domains remain disabled and the production router remains unmounted. |
 | Final Phase 4 acceptance | Pending genuine runtime, database, data and deployment validation. |
+
+## Phase 4 acceptance matrix after authenticated review implementation
+
+| Requirement | Status | Acceptance evidence or outstanding gate |
+| --- | --- | --- |
+| A. Scoped reviewer identity, independent attestation, retained decisions and atomicity | Implemented and locally verified | Disposable SQLite integration and negative cases. New tables start empty. |
+| B. Continuous historical lifecycle | Implemented and locally verified | Fictional strict import through receipt, withdrawal, revocation and exclusion. Prior receipts retain their original references. |
+| C. Source and projection review | Implemented and locally verified for fixtures. Actual review blocked by human authorization | Historic screening counts are inventory estimates. Each released revision requires a protected reviewed projection, source witness and independent attest decision. |
+| D. Official recommendation path | Implemented but external validation pending | Server-selected domain, source hashes, approved fields, verified local model, SQL generation seal, final revalidation and audit. Actual official advisory acceptance requires reviewed inputs. |
+| E. PostgreSQL | Design or harness complete for lab preparation. Execution blocked by infrastructure | Approve isolated target and identities, run migrations, real privilege probes, both commit orders, transaction failures, restore and retained artifact checks. Complete deployment command bindings before opening any runtime role. |
+| F. Genuine E5 | Implemented but external validation pending | Pinned six-file CPU model, offline plugin and checked wheelhouse. Current dependency approvals, protected artifact acquisition and genuine execution pending. |
+| G. Offline security | Blocked by infrastructure | Independent OS outbound denial, DNS and direct-IP controls and observed native egress required. |
+| H. Multilingual evaluation | Design or harness complete | Deterministic scoring and fictional wiring verified. Freeze independently adjudicated labels and run genuine E5 before reporting model metrics. |
+| I/J. Security and combined regression | Implemented and locally verified on SQLite | See the execution record in PROJECT_STATUS.md. Production privilege and isolation assertions require their own runtime evidence. |
+| K. Handoff | Implemented | See DATASET_SETUP, DATABASE_SECURITY and RAG_DATA_PIPELINE for candidate review, guarded lab and model procedures. |
+
+Phase 4 deployment acceptance remains open. With separate owner approval, Phase 5 may use isolated mock contracts and disposable data. Any downstream feature relying on real evidence, live authorization guarantees or production recommendations must wait for those gates.

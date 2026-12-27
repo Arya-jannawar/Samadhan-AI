@@ -21,9 +21,11 @@ from app.core.config import Settings
 from app.core.errors import DomainError
 from app.models import Department, ImportRun, ReleaseDomain, ReleaseReceipt, Role, User
 from app.rag.finalization import finalize
+from app.rag.generation_authority import record_generation
+from app.rag.indexer import rebuild
 from app.rag.integrated import ApprovedQueryProjection
 from app.rag.preprocessing import content_digest
-from app.rag.release_authority import publish_projection
+from app.rag.release_authority import lock_expected_domain, publish_projection
 from app.rag.reviewer import set_mandate
 from app.services.release_writers import (
     reassign_for_review,
@@ -89,6 +91,31 @@ def test_real_release_order(reviewed_case):
                     set_role_assignment(db, c.people[0].id, role.id, c.dep, granted=False)
                 elif scenario == "reassignment":
                     reassign_for_review(db, c.grievance.id, 1, transfer_id, c.history.category_id)
+                elif scenario == "generation":
+                    domain = lock_expected_domain(db, c.spec.dataset, c.domain().epoch)
+                    assert domain.dataset == "fictional_fixture" and domain.status == "enabled"
+                    domain.status = "disabled"
+                    domain.epoch += 1
+                    db.flush()
+                    old = backend.store.current()
+                    with c.sessions() as staging:
+                        new = rebuild(
+                            staging,
+                            c.spec,
+                            backend.authority,
+                            c.encoder,
+                            backend.store,
+                            previous=old,
+                        )
+                    record_generation(
+                        db,
+                        backend.store,
+                        backend.authority,
+                        c.spec,
+                        new,
+                        expected_epoch=domain.epoch,
+                        previous_id=str(old.id),
+                    )
                 elif scenario == "projection":
                     value = "Fictional replacement projection"
                     projection = ApprovedQueryProjection(
