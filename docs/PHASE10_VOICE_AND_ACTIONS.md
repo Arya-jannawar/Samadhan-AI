@@ -102,12 +102,11 @@ $lab = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid(
 
 | Check | Observed result |
 | --- | --- |
-| Python 3.11.9 regression | 505 passed, 3 skipped, 0 failed in 28m 19s. Two optional NumPy skips and one Windows symlink skip. 68 SQLAlchemy Result.tuples() deprecation warnings at generation_authority.py line 82. This run collected 508 tests before the additional cases were added. |
-| Final focused regression | 56 passed including 40 Phase 10 and 16 LangGraph cases, one existing SQLAlchemy warning. Includes intercepted HTTPX, multilingual clarification and classification review, malformed output, injection, both flags, consent, replay, scope, audit rollback, lost commit acknowledgement and retention. Final collection counted 529 tests. The runs overlap and do not represent a single 529-test run. |
+| Final Python 3.11.9 regression on ae94808 | 529 collected, 526 passed, 3 skipped, 0 failed in 658.73 seconds. Windows symlink creation unavailable at test_rag_pipeline.py line 248. Optional NumPy unavailable at test_sqlite_storage.py lines 42 and 274. All 68 warnings were SQLAlchemy Result.tuples() deprecations at generation_authority.py line 82. |
 | SQLite | One head. Disposable upgrade, alembic check, empty downgrade to c91e5a20d4f7, re-upgrade and check passed. Populated downgrade and deletion rejected. |
 | Citizen and officer | 24 and 10 tests passed respectively. Both type checks, ESLint and production builds passed. Bundler directive warnings observed. Both npm audits reported zero vulnerabilities. |
 | Static checks | Ruff, pip check and whitespace checks passed. Direct production OpenAPI inspection found 17 paths and no experimental operations. |
-| Edge on loopback | Real browser with fictional accounts and disposable SQLite. Consent-disabled recording control and text fallback, draft analysis, preview, registration, route, assignment, investigation, approved simulated work order, simulated delivery, resolution and citizen acceptance passed. No microphone or live speech. |
+| Earlier Edge run on matching implementation | Real browser with fictional accounts and disposable SQLite. Consent-disabled recording control and text fallback, draft analysis, preview, registration, route, assignment, investigation, approved simulated work order, simulated delivery, resolution and citizen acceptance passed. No microphone or live speech. |
 | Evaluation scope | Three language fixtures tested with fictional responses. Edited transcript transfer and playback controls tested with browser mocks. No live model evaluation, recording-to-transcript E2E, pronunciation, semantic relevance or external service metrics. |
 
 The production gates include live account and cost approval, verified privacy and retention controls, wider reviewed projections, multilingual human evaluation, a safe pre-transcription policy or approved local recognizer, real device testing, cross-process recovery and PostgreSQL review. Production routers, historical release, external tracing and all real dispatch remain closed. Phase 11 has not started. Offline contracts are available for planning after owner acceptance.
@@ -148,7 +147,7 @@ services/api/tests/test_phase10_boundaries.py
 services/api/tests/test_voice_actions.py
 ```
 
-Unstaged follow-up relative to df3086b, 23 files including this guide. HEAD and the index remain owner-managed.
+Commit ae94808 contains exactly the following 23 follow-up paths relative to df3086b. The only subsequent working-tree edit is this acceptance report.
 
 ```text
 README.md
@@ -176,16 +175,126 @@ services/api/tests/test_voice_actions.py
 docs/PHASE10_VOICE_AND_ACTIONS.md
 ```
 
-Only Arya should run publication commands after reviewing these paths, checking the remote again and resolving any divergence. These commands include the earlier local commit in the eventual push.
+## Candidate verification
+
+Both commits are by Arya-jannawar <aryajannawar07@gmail.com> as author and committer. On 27 December 2026, df3086b was recorded at 18:56:21 +0530 with subject “feat: Implement voice transcription and automation notification systems” and ae94808 at 21:28:41 +0530 with subject “Harden Phase 10 offline voice, controlled actions, and recovery”. The first commit introduced the 29 files or file changes above (+2235/-144). The second covers the exact approved follow-up inventory. Both advertised teammate PR heads are ancestors.
+
+| Git record | Value |
+| --- | --- |
+| Branch | samadhan-rebuild |
+| Remote HEAD, branch and parent of df3086b | e278c6f113d953f430108780f5b100a53dc63bb3 |
+| Parent of candidate | df3086b46f57d8fffef2d26eb9b8b1496f8fa3aa |
+| Candidate before and after regression | ae9480833810d429f80164a5927929da3b9b45ec |
+| Candidate tree | be12319ba51a5f44d896b4e08fed256d91e003f8 |
+| Index SHA-256 before and after | 12BDD09AF788EE43DF3B65B2141AB91B0D77FE7037FBF6D055F3DEE0255C6403 |
+
+The clean candidate reproduced the retained pre-commit SHA-256 values below before and after the full suite. Each digest covers sorted UTF-8 paths, each followed by a NUL byte and the binary SHA-256 of the working-file bytes. Source covers non-test publication files under services, apps, packages and infra. Tests cover paths containing /tests/ or /test/. The snapshot covers every publication file except this guide.
+
+```text
+tests 53 61cc86b222a529847e28034a740891d8e04c477f9c6456a649d226dc667a2e33
+source 188 12ce229ed8f4595d2670b60cd86b9a99a5dbe89de459de4b9f784fb012ec3621
+snapshot 278 4d9b9a6a146b10e1c827a0d61533ecb3ca421c78ad4a3a819a2e598504cb4f5c
+```
+
+The guide was excluded from the earlier fingerprint. Its exact earlier bytes cannot be independently authenticated by that evidence. Its candidate working-file SHA-256 before the documentation update was CF388A42FB0469D25FA57AF0AEDD53D0D560EC2638B7357FC964B1FC134328E4. The candidate passed the inventory review. The 279-file publication scan identified only example configuration and fictional or generated credentials in relevant configuration and test contexts. Common credential signatures, raw media, database dumps and restricted transcript archives produced no findings. Ignored local environment files are outside publication scope.
+
+The regression used the repository virtual environment, a fresh pytest temporary root and disposable SQLite resources. The evaluation provider was disabled and tracing switched off. Candidate tests exercise intercepted HTTP, independent privacy flags, authorized fixture matching, consent, stale and revoked approvals, repeated actions, lost commit responses, retained records, simulated notification delivery and in-process webhook replay protection. The application factory excludes the real evaluation adapter and Twilio routes. Live inference, real speech quality and real-device audio eligibility require separate owner acceptance. Candidate verification reran both frontend pipelines, both audits, Ruff, pip check, Git whitespace checks, the SQLite cycle and the production OpenAPI check. The Edge entry above records the earlier browser run.
+
+<details><summary>Installed Python distributions for the candidate regression</summary>
+
+```text
+alembic==1.20.1
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+colorama==0.4.6
+distro==1.9.0
+dnspython==2.9.2
+email-validator==2.4.0
+fastapi==0.168.5
+h11==0.16.0
+httpcore==1.0.9
+httpcore2==2.18.2
+httptools==0.9.0
+httpx==0.29.0
+httpx2==2.18.2
+idna==3.22
+iniconfig==2.3.1
+jsonpatch==1.49
+jsonpointer==3.13
+langchain-core==1.9.7
+langchain-protocol==0.0.22
+langgraph==1.3.6
+langgraph-checkpoint==4.4.2
+langgraph-prebuilt==1.2.0
+langgraph-sdk==0.4.17
+langsmith==0.18.3
+Mako==1.4.3
+MarkupSafe==3.0.4
+meteorjson==3.13.0
+opentelemetry-api==1.46.2
+ormsgpack==1.13.1
+packaging==26.4
+pip==24.0
+pluggy==1.7.0
+pwdlib==0.4.2
+pycparser==3.12
+pydantic==2.14.4
+pydantic_core==2.50.5
+pydantic-settings==2.16.4
+Pygments==2.21.1
+PyJWT==2.15.1
+pytest==8.4.2
+python-dotenv==1.2.5
+PyYAML==6.0.5
+requests==2.34.2
+requests-toolbelt==1.0.0
+ruff==0.17.8
+samadhan-ai-api==0.1.0
+setuptools==65.5.0
+sniffio==1.3.1
+SQLAlchemy==2.1.10
+starlette==1.11.2
+tenacity==9.2.1
+truststore==0.10.5
+typing_extensions==4.16.0
+typing-inspection==0.4.5
+urllib3==2.8.1
+uuid_utils==1.3.0
+uvicorn==0.58.0
+watchfiles==1.3.0
+websockets==17.4
+xxhash==4.1.0
+zstandard==0.26.0
+```
+
+</details>
+
+## Owner publication
+
+From the repository root on the verified branch, review and publish the acceptance record with the two implementation commits.
 
 ```powershell
-git status -sb
-git ls-remote origin refs/heads/samadhan-rebuild
-git diff --check
-git diff
-git add -- README.md TASKS.md apps/citizen-portal/src/notifications.tsx apps/citizen-portal/src/test/voice.test.tsx apps/citizen-portal/src/voice.tsx apps/officer-portal/src/automation.tsx apps/officer-portal/src/test/officer.test.tsx docs/AGENT_WORKFLOWS.md docs/API_CONTRACTS.md docs/ARCHITECTURE.md docs/DATABASE_DESIGN.md docs/IMPLEMENTATION_PLAN.md docs/LOCAL_SETUP.md docs/PROJECT_STATUS.md docs/SECURITY.md services/api/app/api/v1/actions.py services/api/app/api/v1/voice.py services/api/app/services/mock_delivery.py services/api/app/services/voice_provider.py services/api/app/workflow/tools.py services/api/tests/test_phase10_boundaries.py services/api/tests/test_voice_actions.py docs/PHASE10_VOICE_AND_ACTIONS.md
+if ((git branch --show-current) -ne 'samadhan-rebuild') { throw 'Review current branch' }
+if ((git rev-parse HEAD) -ne 'ae9480833810d429f80164a5927929da3b9b45ec') { throw 'Review local HEAD' }
+$remoteRef = git ls-remote origin refs/heads/samadhan-rebuild
+if (($remoteRef -split '\s+')[0] -ne 'e278c6f113d953f430108780f5b100a53dc63bb3') { throw 'Review remote history' }
+git status --short
+git diff --cached --quiet
+if ($LASTEXITCODE) { throw 'Review staged changes' }
+git diff -- docs/PHASE10_VOICE_AND_ACTIONS.md
+git add -- docs/PHASE10_VOICE_AND_ACTIONS.md
+if ($LASTEXITCODE) { throw 'Staging failed' }
 git diff --cached --check
-git diff --cached
-git commit -m "Harden Phase 10 offline voice, controlled actions and recovery"
-git push origin samadhan-rebuild
+if ($LASTEXITCODE) { throw 'Review whitespace' }
+git diff --cached --stat
+git commit -m "Record final Phase 10 offline acceptance"
+if ($LASTEXITCODE) { throw 'Documentation commit failed' }
+git push origin HEAD:refs/heads/samadhan-rebuild
 ```
