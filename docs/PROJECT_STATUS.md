@@ -179,3 +179,7 @@ Phase 5 local acceptance used fictional fixtures and disposable SQLite databases
 ## Phase 6 SLA intelligence
 
 Phase 6 adds a dependency-independent, fictional-fixture SLA evaluation lane on revision `24c6a19be803`. The published Phase 5 baseline is `a947372d72122ccd9c579cefe08b3fc1785b2f87`. Operational policies, representative outcome evaluation, PostgreSQL concurrency and privilege checks, delivery approval and the outstanding Phase 4/5 gates remain open. See [Phase 6](PHASE6_SLA.md).
+
+## Phase 7 workflow integration
+
+The optional graph runtime composes existing services with an ephemeral checkpointer. Runtime topology, limits and external gates are documented in [Phase 7 workflows](PHASE7_WORKFLOWS.md).

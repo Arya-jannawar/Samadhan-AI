@@ -1,5 +1,9 @@
 # Agent Workflows and Safety Gates
 
+## Isolated Phase 7 runtime
+
+The [implemented topology, checkpoint boundary and approval contracts](PHASE7_WORKFLOWS.md) describe the current experimental runtime. The sections below record earlier phase designs.
+
 ## Governing rule
 
 Phase 2D provides internal privacy and audit primitives only; no LangGraph agents or real provider integrations exist. Future intake must resolve category policy from persisted authoritative data before external processing; routing, resolution and closure must recheck current authorization and privacy in their own transaction, require human review for restricted or unknown cases, and never automatically reject or determine legal liability. AI output is advisory. Ownership, department and permissions can change between a prior check and an action, so action services must revalidate at execution time and use appropriate transactional locking/isolation.

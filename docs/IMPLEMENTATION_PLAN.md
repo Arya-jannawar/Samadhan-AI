@@ -35,3 +35,7 @@ Phase 5 supplies a single backend implementation for future staff portals. Reuse
 ## Phase 6 SLA intelligence
 
 Publish and review the isolated evaluator first. Validate operational policy, historical eligibility and scoring separately. Exercise assignment, policy, mandate and simultaneous decision writers against PostgreSQL before any activation decision. A future orchestrator can consume the typed review result only after explicit owner approval. See [Phase 6](PHASE6_SLA.md).
+
+## Phase 7 workflow integration
+
+Review the isolated graph, approve a durable store and run restart, retention and multiprocess reconciliation tests before exposing an operational workflow API. [Phase 7 controls](PHASE7_WORKFLOWS.md)

@@ -70,3 +70,7 @@ Phase 5 provides a backend-only advisory duplicate workflow for authorized staff
 ## Phase 6 SLA intelligence
 
 The isolated Phase 6 backend calculates individual deadlines, ranks authorized work and records human escalation decisions. Start with the [SLA policy and evaluation guide](docs/PHASE6_SLA.md). The API requires explicit test composition.
+
+## Phase 7 workflow integration
+
+The [isolated Phase 7 workflow](docs/PHASE7_WORKFLOWS.md) uses LangGraph with local checkpoints and explicit citizen and staff decisions.

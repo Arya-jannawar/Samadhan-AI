@@ -77,3 +77,7 @@ sequenceDiagram
   DB-->>API: Commit atomically
   API-->>Citizen: Owner-only tracking reference
 ```
+
+## Phase 7 workflow integration
+
+An explicitly composed LangGraph StateGraph now coordinates local service handoffs. The [implemented graph](PHASE7_WORKFLOWS.md) has separate citizen and department staff entry paths.

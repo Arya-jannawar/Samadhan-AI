@@ -131,3 +131,7 @@ The unmounted duplicate router uses current authentication, scoped authorization
 ## Phase 6 SLA intelligence
 
 Individual SLA access rechecks the live grievance, current department authorization, confirmed ownership provenance and current privacy eligibility. Review and adjustment require additional scoped mandates. Persisted decisions reference transactional, allowlisted audits. Experimental HTTP responses carry `Cache-Control: no-store`. New routes have no production mount. See [SLA controls and remaining gates](PHASE6_SLA.md).
+
+## Phase 7 workflow integration
+
+A checkpoint carries references and safe codes only. The isolated runtime rechecks SQL ownership, scope and policy, consumes versioned actor-bound interrupts and permits only named human commands. Unknown commitment stops replay. [Phase 7 boundaries](PHASE7_WORKFLOWS.md)

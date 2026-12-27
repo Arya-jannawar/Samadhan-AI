@@ -71,3 +71,8 @@ See the [Phase 4 checklist](docs/PHASE4_TASKS.md). The repository owner manages 
 - [x] Implement the bounded evaluator, policy snapshots, scoped alerts, human review and SQLite retention tests.
 - [ ] Obtain operational clock and adjustment rules, validate the scoring policy with independently reviewed outcomes, and exercise database enforcement on PostgreSQL.
 - [ ] Review publication and production controls separately. Keep notification delivery and Phase 7 orchestration disabled.
+
+## Phase 7 workflow integration
+
+- [x] Implement the isolated LangGraph runtime and fictional workflow tests.
+- [ ] Review the workflow candidate, real PostgreSQL and durable recovery gates before deployment or frontend integration.

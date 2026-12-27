@@ -90,3 +90,7 @@ To clean up a **disposable** local database, stop the server and other processes
 ## Phase 3 workflow and migration
 
 From an activated development environment and after configuring a disposable database, run `python -m alembic upgrade head`, `python -m alembic current` and `python -m alembic check`. Revision `a48f2b63091c` adds optional clarification answers. Downgrading it deletes those answers; never test downgrade on a user database. Authenticate with the configured opt-in authentication settings before using the citizen routes documented in [API contracts](API_CONTRACTS.md). Run `python -m pytest -v` and `python -m ruff check services/api`. PostgreSQL runtime testing remains pending.
+
+## Phase 7 workflow integration
+
+The isolated workflow test lane uses Python 3.11 with the reviewed optional workflow extra. After approval in a separate environment, the CI-equivalent dependency command is `python -m pip install -c services/api/workflow-constraints.txt -e '.[dev,workflow]'`. Run `python -m pip check` and `python -m pytest services/api/tests/test_workflow.py`. The ordinary application does not mount the router. [Dependency and runtime gates](PHASE7_WORKFLOWS.md)

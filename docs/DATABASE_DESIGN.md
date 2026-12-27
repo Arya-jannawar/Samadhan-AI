@@ -160,3 +160,7 @@ Migration 174bb971a05d adds scoped mandates, unique grievance pairs, audited dec
 ## Phase 6 SLA intelligence
 
 Revision `24c6a19be803` follows `174bb971a05d`. `sla_clocks` binds the original policy to the individual grievance. `sla_adjustments` appends numbered changes. `sla_assessments` retains the evaluated snapshot and audit reference. `sla_alerts` identifies open conditions by grievance and kind. `sla_proposals` binds one immutable assessment per decision context, records one terminal disposition and references its audit. `sla_mandates` scopes review and adjustment authority by actor and department. Every table starts empty. Downgrade refuses retained rows. See [Phase 6](PHASE6_SLA.md).
+
+## Phase 7 workflow integration
+
+Phase 7 has no new SQL tables. The experimental checkpointer and interrupt registry are process-local. Existing business transactions retain their own audited outcomes. [Persistence and reconciliation](PHASE7_WORKFLOWS.md)
