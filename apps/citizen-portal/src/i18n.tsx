@@ -190,14 +190,14 @@ const words = {
   ],
   analyze: ["Analyze draft", "मसौदे का विश्लेषण", "मसुदा तपासा"],
   structuredAnalyze: [
-    "Structured summary (Groq lab)",
-    "संरचित सारांश (Groq लैब)",
-    "संरचित सारांश (Groq लॅब)",
+    "Structured summary (AI lab)",
+    "संरचित सारांश (AI लैब)",
+    "संरचित सारांश (AI लॅब)",
   ],
   structuredNote: [
-    "Approved fictional water fixtures only. Original text is not sent to the model.",
-    "केवल अनुमोदित काल्पनिक पानी के उदाहरण। मूल पाठ मॉडल को नहीं भेजा जाता।",
-    "फक्त मंजूर काल्पनिक पाण्याचे उदाहरण. मूळ मजकूर मॉडेलला पाठविला जात नाही.",
+    "OpenAI first, Groq fallback. Approved fictional water fixtures only; verbatim text is not sent.",
+    "पहले OpenAI, फिर Groq। केवल अनुमोदित काल्पनिक पानी के उदाहरण; मूल पाठ नहीं भेजा जाता।",
+    "प्रथम OpenAI, नंतर Groq. फक्त मंजूर काल्पनिक पाण्याचे उदाहरण; मूळ मजकूर पाठविला जात नाही.",
   ],
   structuredSummary: [
     "Structured summary",

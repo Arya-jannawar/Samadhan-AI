@@ -82,7 +82,7 @@ FieldCode = Literal["locality", "taluka", "incident_date"]
 class IntakeAdvisoryView(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     source: Literal["groq_advisory"] = "groq_advisory"
-    provider: Literal["fictional_transport", "groq_intake"]
+    provider: Literal["fictional_transport", "groq_intake", "openai_intake"]
     summary: str = Field(min_length=1, max_length=400)
     clarification_field: FieldCode | None
     clarification: str | None = Field(default=None, max_length=240)

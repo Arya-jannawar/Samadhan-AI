@@ -1,4 +1,4 @@
-"""Bounded Groq advisory for reviewed fictional intake fixtures only."""
+"""Bounded structured advisory for reviewed fictional intake fixtures only."""
 
 from datetime import UTC, datetime
 
@@ -19,7 +19,8 @@ from app.services.extraction import extract_local
 from app.services.grievance_draft import EDITABLE, inaccessible, require_read
 from app.services.privacy import load_category_policy
 from app.services.protected_mutation import execute_protected_mutation
-from app.services.voice_provider import GroqLabProvider, ProviderUnavailable
+from app.services.structured_intake_llm import ProviderUnavailable, reviewed_issue
+from app.services.voice_provider import GroqLabProvider
 from app.workflow.contracts import ProjectionWithheld
 
 
@@ -46,7 +47,7 @@ def eligibility(
     eligible = False
     if provider_available and draft.version == version and draft.state in EDITABLE:
         try:
-            GroqLabProvider.reviewed_issue(draft.language, draft.complaint_text)
+            reviewed_issue(draft.language, draft.complaint_text)
             _policy_allows(session, draft.complaint_text)
             eligible = True
         except (ProjectionWithheld, DomainError):
@@ -84,7 +85,7 @@ def structured_intake_draft(
         if resource.version != expected_version or resource.state not in EDITABLE:
             raise DomainError("draft_conflict", "Draft state or version conflict", 409)
         try:
-            issue = GroqLabProvider.reviewed_issue(resource.language, resource.complaint_text)
+            issue = reviewed_issue(resource.language, resource.complaint_text)
         except ProjectionWithheld as exc:
             raise DomainError(
                 "intake_withheld",
@@ -110,7 +111,7 @@ def structured_intake_draft(
                 "grievance_draft",
                 draft_id,
                 "allowed",
-                provider.source,
+                getattr(provider, "source", "openai_intake"),
                 correlation_id,
             ),
         )
@@ -137,7 +138,7 @@ def structured_intake_draft(
         db.expire_all()
         row = db.get(GrievanceDraft, draft_id)
         advisory = IntakeAdvisoryView(
-            provider=provider.source,
+            provider=getattr(provider, "source", "openai_intake"),
             summary=parsed.summary,
             clarification_field=parsed.clarification_field,
             clarification=parsed.clarification,

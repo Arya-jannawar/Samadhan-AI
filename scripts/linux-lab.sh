@@ -21,7 +21,7 @@ SAMADHAN_DATABASE_URL=sqlite:////$LAB/fictional.sqlite
 SAMADHAN_AUTH_ENABLED=true
 SAMADHAN_JWT_SECRET=$JWT
 PYTHONPATH=$ROOT/services/api
-# Optional: SAMADHAN_GROQ_INTAKE=approved and GROQ_API_KEY for bounded structured intake
+# Optional structured intake: SAMADHAN_STRUCTURED_INTAKE=approved, OPENAI_API_KEY, GROQ_API_KEY (fallback)
 EOF
 set -a
 # shellcheck source=/dev/null

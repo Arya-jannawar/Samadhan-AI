@@ -2,19 +2,117 @@
 
 import json
 
+import httpx
 import pytest
 from test_draft_api import citizen
 from test_voice_actions import provider, reply
 
+from app.services.intake_provider import FallbackIntakeProvider, OpenAIIntakeProvider
 from app.services.voice_provider import GroqIntakeProvider
 
 
 def test_intake_provider_gate(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
-    monkeypatch.setenv("SAMADHAN_GROQ_INTAKE", "approved")
+    monkeypatch.setenv("SAMADHAN_STRUCTURED_INTAKE", "approved")
+    assert not OpenAIIntakeProvider().available
     assert not GroqIntakeProvider().available
+    monkeypatch.setenv("OPENAI_API_KEY", "fictional")
+    assert OpenAIIntakeProvider().available
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.setenv("GROQ_API_KEY", "fictional")
     assert GroqIntakeProvider().available
+
+
+def test_openai_intake_http(auth_context):
+    def fake(request):
+        assert "api.openai.com" in str(request.url)
+        projection = json.loads(json.loads(request.content)["messages"][1]["content"])
+        field = next(iter(projection["missing"]), "incident_date")
+        result = dict(
+            summary="OpenAI summary",
+            issue="water_service",
+            missing=list(projection["missing"]),
+            category=None,
+            department=None,
+            clarification_field=field,
+            clarification="?",
+            reason="insufficient_information",
+        )
+        return reply(
+            {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(result)}}]}
+        )
+
+    client, _engine = auth_context
+    from pydantic import SecretStr
+
+    client.app.state.intake_provider = OpenAIIntakeProvider(
+        credential=SecretStr("fictional"), transport=httpx.MockTransport(fake)
+    )
+    owner = citizen(client, "owner")
+    draft = client.post(
+        "/api/v1/grievance-drafts",
+        headers=owner,
+        json={"complaint_text": "Fictional water issue", "language": "en"},
+    ).json()
+    headers = owner | {"X-Structured-Intake-Consent": "explicit"}
+    out = client.post(
+        f"/api/v1/grievance-drafts/{draft['id']}/structured-intake",
+        headers=headers,
+        json={"expected_version": 1},
+    ).json()
+    assert out["advisory"]["provider"] == "openai_intake"
+    assert out["advisory"]["summary"] == "OpenAI summary"
+
+
+def test_intake_fallback_to_groq(auth_context):
+    calls = {"openai": 0, "groq": 0}
+
+    def openai_fail(request):
+        calls["openai"] += 1
+        return reply({}, 503)
+
+    def groq_ok(request):
+        calls["groq"] += 1
+        projection = json.loads(json.loads(request.content)["messages"][1]["content"])
+        field = next(iter(projection["missing"]), "incident_date")
+        result = dict(
+            summary="Groq fallback summary",
+            issue="water_service",
+            missing=list(projection["missing"]),
+            category=None,
+            department=None,
+            clarification_field=field,
+            clarification="?",
+            reason="insufficient_information",
+        )
+        return reply(
+            {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(result)}}]}
+        )
+
+    from pydantic import SecretStr
+
+    primary = OpenAIIntakeProvider(
+        credential=SecretStr("fictional"), transport=httpx.MockTransport(openai_fail)
+    )
+    fallback = GroqIntakeProvider(credential=SecretStr("fictional"), transport=httpx.MockTransport(groq_ok))
+    client, _engine = auth_context
+    client.app.state.intake_provider = FallbackIntakeProvider(primary, fallback)
+    owner = citizen(client, "owner")
+    draft = client.post(
+        "/api/v1/grievance-drafts",
+        headers=owner,
+        json={"complaint_text": "Fictional water issue", "language": "en"},
+    ).json()
+    headers = owner | {"X-Structured-Intake-Consent": "explicit"}
+    out = client.post(
+        f"/api/v1/grievance-drafts/{draft['id']}/structured-intake",
+        headers=headers,
+        json={"expected_version": 1},
+    ).json()
+    assert calls == {"openai": 1, "groq": 1}
+    assert out["advisory"]["provider"] == "groq_intake"
+    assert out["advisory"]["summary"] == "Groq fallback summary"
 
 
 def test_structured_intake_http(auth_context):  # noqa: F811

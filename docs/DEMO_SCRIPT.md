@@ -43,12 +43,14 @@ Officer sign-in: `officer@phase9.example.com` (password chosen at `--create-fict
 Optional **Groq structured intake** (lab only, bounded fixtures):
 
 ```bash
-export SAMADHAN_GROQ_INTAKE=approved
-export GROQ_API_KEY=<your key>
+export SAMADHAN_STRUCTURED_INTAKE=approved
+export OPENAI_API_KEY=<your key>
+# optional Groq fallback if OpenAI is down or unset:
+export GROQ_API_KEY=<groq key>
 # restart API via linux-lab.sh with those exports in lab.env
 ```
 
-Citizen draft with exact fictional water text in **en / hi / mr** (`Fictional water issue`, etc.) shows **Structured summary (Groq lab)**. Citizen must send `X-Structured-Intake-Consent: explicit`; complaint verbatim text never leaves the server—only coded projection reaches Groq.
+Citizen draft with exact fictional water text in **en / hi / mr** (`Fictional water issue`, etc.) shows **Structured summary (AI lab)**. Uses **OpenAI** first (`OPENAI_INTAKE_MODEL` defaults to `gpt-4o-mini`), then **Groq** on failure. Citizen must send `X-Structured-Intake-Consent: explicit`; complaint verbatim text never leaves the server—only coded projection reaches the model.
 4. Officer: sign in → queue → **Classify and route** to *Fictional civic issue* → assign → start work.
 5. Grant initial review if required:  
    `.venv/bin/python apps/officer-portal/dev/fictional_authority.py --grant-fictional-case <REFERENCE>`

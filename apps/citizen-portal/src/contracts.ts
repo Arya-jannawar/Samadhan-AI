@@ -60,7 +60,7 @@ export const structuredIntake = z.object({
   }),
   advisory: z.object({
     source: z.literal("groq_advisory"),
-    provider: z.enum(["fictional_transport", "groq_intake"]),
+    provider: z.enum(["fictional_transport", "groq_intake", "openai_intake"]),
     summary: z.string(),
     clarification_field: z
       .enum(["locality", "taluka", "incident_date"])

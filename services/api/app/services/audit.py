@@ -112,7 +112,11 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
             ("accept", "citizen_accepted"), ("dispute", "citizen_dispute"),
         )},
         "voice.fixture_transcription": {("allowed","reviewed_fixture")},
-        "intake.structured_advisory": {("allowed", "fictional_transport"), ("allowed", "groq_intake")},
+        "intake.structured_advisory": {
+            ("allowed", "fictional_transport"),
+            ("allowed", "groq_intake"),
+            ("allowed", "openai_intake"),
+        },
         "agent.propose": {("succeeded","proposal_recorded")},
         "agent.review": {("succeeded","human_rejected"),("succeeded","human_approved")},
         "sla.refresh": {("succeeded", "assessment_recorded")},

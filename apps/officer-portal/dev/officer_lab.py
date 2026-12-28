@@ -13,7 +13,8 @@ from app.core.config import settings
 from app.db.session import SessionLocal
 from app.main import create_app
 from app.services.mock_delivery import lab_notifications
-from app.services.voice_provider import GroqIntakeProvider, GroqLabProvider
+from app.services.intake_provider import lab_mock_allowed, resolve_intake_provider
+from app.services.voice_provider import GroqLabProvider
 from app.workflow.runtime import WorkflowRuntime
 from app.workflow.tools import Tools
 
@@ -49,15 +50,9 @@ def create_officer_lab(
         raise ValueError("Only the reviewed fictional transport may be bound")
     app.state.voice_provider = provider
     app.state.approved_voice_fixture = approved_voice_fixture
-    if intake_provider is None:
-        intake_provider = GroqIntakeProvider()
-        if not intake_provider.available:
-            intake_provider = None
-    elif isinstance(intake_provider, GroqLabProvider):
-        if type(intake_provider) is not GroqLabProvider or not intake_provider.available:
-            raise ValueError("Only the reviewed fictional transport may be bound for intake")
-    elif not intake_provider.available:
+    if intake_provider is not None and not lab_mock_allowed(intake_provider):
         raise ValueError("Structured intake provider is not available")
+    intake_provider = resolve_intake_provider(intake_provider)
     app.state.intake_provider = intake_provider
     runtime = WorkflowRuntime(Tools(SessionLocal, settings, provider=provider, receipt_service=True))
     app.dependency_overrides[workflows.runtime] = lambda: runtime
