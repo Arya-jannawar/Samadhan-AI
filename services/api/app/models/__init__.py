@@ -3,6 +3,7 @@ from app.models import casework as casework
 from app.models import duplicates as duplicates
 from app.models import review as review
 from app.models import sla as sla
+from app.models.attachment import DraftAttachment
 from app.models.clarification import ClarificationAnswer
 from app.models.core import (
     AuditEvent,
@@ -38,6 +39,7 @@ __all__ = [
     "Category",
     "ClarificationAnswer",
     "Department",
+    "DraftAttachment",
     "Grievance",
     "GrievanceDraft",
     "GrievanceStatusEvent",

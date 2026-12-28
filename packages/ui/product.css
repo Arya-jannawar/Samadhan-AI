@@ -1,0 +1,143 @@
+:root {
+  color-scheme: light;
+  --canvas: #f7f8fa;
+  --surface: #fff;
+  --raised: #f4f5f6;
+  --ink: #14263e;
+  --muted: #556172;
+  --line: #dfe3e7;
+  --brand: #143b60;
+  --brand-hover: #0d2d4c;
+  --accent: #0d2d4c;
+  --tint: #eaf3f9;
+  --positive: #16753a;
+  --positive-bg: #e9f8ee;
+  --warning: #a24b09;
+  --warning-bg: #fff4df;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+  --focus: #143b60;
+  --saffron: #dc5006;
+  --action: #c44505;
+  --action-hover: #aa3900;
+  --card-shadow: 0 1px 1px #14263e12, 0 2px 5px #14263e06;
+  --control-shadow: inset 0 1px 0 #ffffff45, 0 1px 1px #14263e24, 0 2px 3px #14263e08;
+  --civic-stripe: linear-gradient(90deg, #ff8426 33.33%, #fff 33.33% 66.67%, #13815a 66.67%);
+  --ease-press: cubic-bezier(.23, 1, .32, 1);
+  --product-sans: "Geist Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif;
+  --product-mono: "Geist Mono Variable", ui-monospace, monospace;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --canvas: #0d1421;
+  --surface: #131d2d;
+  --raised: #1b293c;
+  --ink: #edf3ff;
+  --muted: #a6b6cd;
+  --line: #34445b;
+  --brand-hover: #0d2d4c;
+  --accent: #abd6fa;
+  --tint: #192d50;
+  --positive: #8ee3a5;
+  --positive-bg: #18382c;
+  --warning: #ffd091;
+  --warning-bg: #3e2b1b;
+  --danger: #ffaaaa;
+  --danger-bg: #3d222b;
+  --focus: #91baff;
+  --saffron: #ff995b;
+  --brand: #255485;
+  --control-shadow: inset 0 1px 0 #ffffff15, 0 2px 3px #0003;
+}
+body { font-family: var(--product-sans); color: var(--ink); background: var(--canvas); }
+button, a { transition: background-color 160ms var(--ease-press), color 160ms var(--ease-press), border-color 160ms var(--ease-press); }
+[data-slot=button]:active { scale: .98; }
+:focus-visible:not(main) { outline: 2px solid var(--focus); outline-offset: 3px; }
+code, kbd, .record-id { font-family: var(--product-mono); }
+.product-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 11px;
+  box-shadow: var(--control-shadow);
+  color: #fff;
+  background: var(--brand);
+}
+.product-mark svg { width: 19px; height: 19px; }
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.icon-button:hover { background: var(--raised); color: var(--ink); }
+.icon-button svg { width: 17px; height: 17px; }
+.metric-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr)); gap: 12px; }
+.metric-card {
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+  min-width: 0;
+}
+.metric-card svg { width: 17px; color: var(--accent); }
+.metric-card strong { display: block; font-size: 28px; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.metric-card span { font-size: 13px; color: var(--muted); font-weight: 500; }
+.tile-icon { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; background: var(--tint); color: var(--accent); flex: none; }
+.tile-icon svg { width: 19px; height: 19px; }
+.product-kicker { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.product-title { font-size: clamp(28px, 4vw, 40px); line-height: 1.12; letter-spacing: -.05em; font-weight: 680; }
+.product-muted { color: var(--muted); }
+[data-slot=button], .icon-button, select, .lang select {
+  border-radius: 11px;
+  box-shadow: var(--control-shadow);
+}
+[data-slot=button]:active, .icon-button:active { box-shadow: inset 0 1px 3px #14263e29; }
+.product-primary {
+  background: linear-gradient(#ffffff0a, transparent), var(--action);
+  border: 1px solid #9130004d;
+  color: #fff;
+}
+.product-primary:hover { background-color: var(--action-hover); }
+.product-outline { background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.product-outline:hover { background: var(--raised); }
+.product-ghost[data-slot] { color: var(--muted); box-shadow: none; }
+.product-ghost:hover { background: var(--raised); color: var(--ink); }
+.product-status { border-radius: 5px; padding: 4px 8px; font-size: 11px; font-weight: 650; background: var(--tint); color: var(--accent); display: inline-flex; align-items: center; gap: 6px; }
+.product-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.product-status[data-state=resolved], .product-status[data-state=closed] { background: var(--positive-bg); color: var(--positive); }
+.product-status[data-state=awaiting_human_review], .product-status[data-state=reopened] { background: var(--warning-bg); color: var(--warning); }
+select, .lang select {
+  color-scheme: inherit;
+  color: var(--ink);
+  background-color: var(--surface);
+  border-color: var(--line);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' stroke='%237486a0' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+select:hover { border-color: var(--muted); }
+@supports (appearance: base-select) {
+  ::picker(select) { color: var(--ink); background: var(--surface); border-color: var(--line); border-radius: 10px; }
+  option:checked { background: var(--tint); color: var(--accent); }
+  option:hover, option:focus { background: var(--raised); color: var(--ink); }
+}
+input:not([type=checkbox]), textarea { color: var(--ink); background: var(--surface); border-color: var(--line); }
+input[type=checkbox] { accent-color: var(--brand); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; }
+  [data-slot=button]:active { scale: 1; }
+}
+.citizen-topbar::before, .officer-sidebar + .content > header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--civic-stripe);
+}

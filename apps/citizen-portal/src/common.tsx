@@ -80,13 +80,15 @@ export function Panel({
 export function Frame({
   title,
   children,
+  wide = false,
 }: {
   title: string;
   children: ReactNode;
+  wide?: boolean;
 }) {
   const { t } = useLang();
   return (
-    <div className="gov-container space-y-6 py-8 pb-16 lg:max-w-4xl">
+    <div className={`gov-container space-y-6 py-8 pb-16 ${wide ? "max-w-[1480px]" : "lg:max-w-4xl"}`}>
       <Link
         className="inline-flex items-center gap-2 text-sm font-semibold text-gov-blue hover:text-gov-navy"
         to="/dashboard"

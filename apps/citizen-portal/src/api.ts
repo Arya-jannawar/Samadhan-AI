@@ -65,10 +65,12 @@ export const session = {
   },
 };
 type Options = {
-  method?: "GET" | "POST" | "PATCH";
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
   approvedAudio?: Blob;
+  file?: File;
+  download?: boolean;
   headers?: Record<string, string>;
 };
 export async function api<T>(
@@ -89,6 +91,7 @@ export async function api<T>(
     headers["X-Audio-Consent"] = "explicit";
   }
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  if (opts.file) headers["Content-Type"] = opts.file.type;
   if (opts.headers) Object.assign(headers, opts.headers);
   const controller = new AbortController(),
     abort = () => controller.abort();
@@ -99,7 +102,7 @@ export async function api<T>(
     const res = await fetch(prefix + path, {
       method,
       body:
-        opts.approvedAudio ??
+        opts.file ?? opts.approvedAudio ??
         (opts.body === undefined ? undefined : JSON.stringify(opts.body)),
       headers,
       signal: controller.signal,
@@ -112,7 +115,7 @@ export async function api<T>(
       if (res.status === 401 && auth) session.logout();
       throw new ApiError(res.status);
     }
-    const parsed = schema.safeParse(await res.json());
+    const parsed = schema.safeParse(await (opts.download ? res.blob() : res.json()));
     if (!parsed.success) throw new ApiError(502);
     if (start !== epoch) throw new ApiError(401);
     return parsed.data;

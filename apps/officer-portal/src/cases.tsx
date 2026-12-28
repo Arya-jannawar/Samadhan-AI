@@ -1,14 +1,16 @@
 import { Button } from "./components/ui/button";
+import { SupportingFile } from "./supportingFile";
 import { Automation } from "./automation";
 import { CaseTrace } from "./trace";
 import { z } from "zod";
-import { useContext, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useContext, useEffect, useState } from "react";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
   ClipboardList,
   Clock3,
+  Files,
   FolderOpen,
   Search,
   ShieldCheck,
@@ -128,8 +130,15 @@ function AgentCockpit({
     </Panel>
   );
 }
-export function Queue({ dep }: { dep: string }) {
-  const [filters, setFilters] = useState<Record<string, string>>({}),
+export function Queue({ dep, overview = false, view, reference = "" }: {
+  dep: string; overview?: boolean; view?: "assigned" | "reviews" | "escalations"; reference?: string;
+}) {
+  const [filters, setFilters] = useState<Record<string, string>>({
+    reference,
+    ...(view === "assigned" ? { assignment: "mine" } : {}),
+    ...(view === "reviews" ? { review: "true" } : {}),
+    ...(view === "escalations" ? { sla: "elevated_risk" } : {}),
+  }),
     [page, setPage] = useState(0),
     lang = useContext(Language),
     t = useText(),
@@ -150,22 +159,32 @@ export function Queue({ dep }: { dep: string }) {
     setFilters({ ...filters, [k]: v });
     setPage(0);
   };
+  const counts = q.data?.counts;
   return (
     <>
-      <h1>{t("Case queue", "प्रकरण सूची", "प्रकरण सूची")}</h1>
-      <div className="metrics">
+      <div className="officer-heading">
+        <div><h1>{view === "assigned" ? "Assigned to me" : view === "reviews" ? "Review queue" : view === "escalations" ? "Escalation watch"
+          : t(overview ? "Grievance command center" : "All grievances", "प्रकरण सूची", "प्रकरण सूची")}</h1>
+        <p>{view === "escalations" ? "Find elevated risks and breaches, then inspect escalation proposals on the case." : "Prioritize, review and resolve cases in your department."}</p></div>
+        <Link className="officer-heading-link" to="/analytics">Department analytics <ArrowRight size={15}/></Link>
+      </div>
+      <div className={overview ? "metrics metrics-overview" : "metrics"}>
         {(
           [
+            ...(overview ? [[Files, "Visible grievances", "total"] as const] : []),
             [ClipboardList, "Review required", "awaiting_human_review"],
             [FolderOpen, "In progress", "in_progress"],
             [Clock3, "Approaching deadline", "approaching_deadline"],
             [ShieldCheck, "Resolved", "resolved"],
+            ...(overview ? [[Clock3, "Recorded breaches", "actual_breach"] as const] : []),
           ] as const
         ).map(([Icon, title, k]) => (
           <div key={k}>
             <Icon />
             <span>{label(title)}</span>
-            <strong>{q.data ? (q.data.counts[k] ?? 0) : "—"}</strong>
+            <strong>{counts ? (k === "total"
+              ? ["registered", ...states].reduce((total, state) => total + (counts[state] ?? 0), 0)
+              : counts[k] ?? 0) : "—"}</strong>
           </div>
         ))}
       </div>
@@ -179,6 +198,7 @@ export function Queue({ dep }: { dep: string }) {
               {label("Tracking reference")}
             </span>
             <input
+              maxLength={64}
               value={filters.reference ?? ""}
               onChange={(e) => field("reference", e.target.value)}
             />
@@ -215,7 +235,7 @@ export function Queue({ dep }: { dep: string }) {
           ))}
           <label>
             {label("Category")}
-            <select onChange={(e) => field("category", e.target.value)}>
+            <select value={filters.category ?? ""} onChange={(e) => field("category", e.target.value)}>
               <option value="">{label("All")}</option>
               {directories.data?.categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -228,6 +248,7 @@ export function Queue({ dep }: { dep: string }) {
             {label("Submission date")}
             <input
               type="date"
+              value={filters.submitted ?? ""}
               onChange={(e) => field("submitted", e.target.value)}
             />
           </label>
@@ -235,12 +256,15 @@ export function Queue({ dep }: { dep: string }) {
         <Notice error={q.error} />
         {q.data && (
           <p className="totals">
-            My assignments {q.data.counts.mine} · Unassigned{" "}
+              My assignments {q.data.counts.mine} · Unassigned{" "}
             {q.data.counts.unassigned} · Breaches{" "}
             {q.data.counts.actual_breach ?? 0} · Pending pairs{" "}
             {q.data.counts.pending_pairs} · Pending escalations{" "}
             {q.data.counts.pending_escalations}
           </p>
+        )}
+        {Object.values(filters).some(Boolean) && (
+          <Button type="button" variant="ghost" onClick={() => {setFilters({}); setPage(0);}}>Clear filters</Button>
         )}
         <div className="scroll">
           <table>
@@ -256,12 +280,12 @@ export function Queue({ dep }: { dep: string }) {
               {q.data?.items.map((r) => (
                 <tr key={r.id}>
                   <td>
-                    <Link to={"/cases/" + r.id}>
+                    <Link className="record-id" to={"/cases/" + r.id + (view === "escalations" ? "?view=sla" : "")}>
                       {r.reference} <ArrowRight size={13} />
                     </Link>
                   </td>
                   <td>
-                    <span className="badge">{label(pretty(r.status))}</span>
+                    <span className="product-status" data-state={r.status}>{label(pretty(r.status))}</span>
                   </td>
                   <td>{stamp(r.created_at, lang)}</td>
                   <td>{label(r.review ? "Required" : "Reviewed")}</td>
@@ -282,8 +306,9 @@ export function Queue({ dep }: { dep: string }) {
     </>
   );
 }
-export function CasePage({ dep, manage, audit }: { dep: string; manage: boolean; audit?: boolean }) {
+export function CasePage({ dep, departmentName, manage, audit }: { dep: string; departmentName: string; manage: boolean; audit?: boolean }) {
   const { id } = useParams(),
+    [params] = useSearchParams(),
     base = "/casework/departments/" + dep,
     url = base + "/cases/" + encodeURIComponent(id ?? ""),
     validId = z.uuid().safeParse(id).success,
@@ -292,6 +317,10 @@ export function CasePage({ dep, manage, audit }: { dep: string; manage: boolean;
     directories = useRead(base + "/options", options),
     lang = useContext(Language),
     label = useLabel();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (q.data && hash === "#case-work-orders") document.getElementById("case-work-orders")?.scrollIntoView();
+  }, [q.data, hash]);
   return (
     <>
       <Link to="/">
@@ -305,8 +334,10 @@ export function CasePage({ dep, manage, audit }: { dep: string; manage: boolean;
       )}
       {q.data && (
         <>
-          <h1>{q.data.reference}</h1>
-          <span className="badge">{label(pretty(q.data.status))}</span>
+          <div className="officer-heading"><div><p className="product-kicker">Case record</p><h1 className="case-reference">{q.data.reference}</h1></div>
+          <span className="product-status" data-state={q.data.status}>{label(pretty(q.data.status))}</span></div>
+          <div className="case-columns">
+          <div className="case-column">
           <Panel title={label("Case information")}>
             <dl>
               {[
@@ -319,7 +350,7 @@ export function CasePage({ dep, manage, audit }: { dep: string; manage: boolean;
                     q.data.category ??
                     "Awaiting classification",
                 ],
-                ["Department", q.data.department ?? "Awaiting routing"],
+                ["Department", q.data.department === dep ? departmentName : q.data.department ?? "Awaiting routing"],
                 [
                   "Assigned officer",
                   directories.data?.officers.find(
@@ -342,13 +373,29 @@ export function CasePage({ dep, manage, audit }: { dep: string; manage: boolean;
             <h3>{label("Original citizen statement")}</h3>
             <p>{q.data.statement ?? "Content withheld by privacy policy."}</p>
           </Panel>
+          {import.meta.env.VITE_PHASE10_LAB === "true" && id && (
+            <SupportingFile key={id + ":" + q.data.version} caseId={id} />
+          )}
+          <Panel title={label("Case history")}>
+            {q.data.events.map((e, i) => <p key={i}><time>{stamp(e.at, lang)}</time> · {pretty(e.status)}</p>)}
+            {q.data.history.map((d) => <p key={d.id}>{d.actor_type === "SYSTEM" ? "Automated decision" : "Human decision"} · {pretty(d.action)} · {d.note ?? stamp(d.at, lang)}</p>)}
+            <Pager page={page} set={setPage} more={q.data.history.length === 25 || q.data.events.length === 25} />
+          </Panel>
+          </div>
+          <div className="case-column">
           <AgentCockpit row={q.data} />
           <Intelligence
-            key={id}
+            key={id + ":" + params.get("view")}
             gid={id!}
             dep={dep}
             proposals={q.data.pending_escalations}
+            defaultTab={params.get("view") === "incidents" ? "Duplicate review" : params.get("view") === "sla" ? "SLA and escalation" : undefined}
           />
+          {audit && import.meta.env.VITE_PHASE11_LAB === "true" && (
+            <CaseTrace key={url} path={url} />
+          )}
+          </div>
+          <div className="case-column">
           <Decisions
             key={id + ":" + q.data.version}
             url={url}
@@ -356,28 +403,8 @@ export function CasePage({ dep, manage, audit }: { dep: string; manage: boolean;
             choices={directories.data}
             manage={manage}
           />
-          <Panel title={label("Case history")}>
-            {q.data.events.map((e, i) => (
-              <p key={i}>
-                <time>{stamp(e.at, lang)}</time> · {pretty(e.status)}
-              </p>
-            ))}
-            {q.data.history.map((d) => (
-              <p key={d.id}>
-                {d.actor_type === "SYSTEM" ? "Automated decision" : "Human decision"} · {pretty(d.action)} ·{" "}
-                {d.note ?? stamp(d.at, lang)}
-              </p>
-            ))}
-            <Pager
-              page={page}
-              set={setPage}
-              more={q.data.history.length === 25 || q.data.events.length === 25}
-            />
-          </Panel>
-          {audit && import.meta.env.VITE_PHASE11_LAB === "true" && (
-            <CaseTrace key={url} path={url} />
-          )}
           {import.meta.env.VITE_PHASE10_LAB === "true" && (
+            <div id="case-work-orders">
             <Automation
               dep={dep}
               gid={id!}
@@ -386,7 +413,10 @@ export function CasePage({ dep, manage, audit }: { dep: string; manage: boolean;
               assigned={q.data.assignee === session.get()?.id}
               manage={manage}
             />
+            </div>
           )}
+          </div>
+          </div>
         </>
       )}
     </>

@@ -570,6 +570,33 @@ class SlaService:
                 items.append(view)
             return summary(items, "authorized_page")
 
+    def monitor_page(self, actor, dep, correlation, *, after=None):
+        """Refresh one page of active cases, with the same visibility checks as the desk."""
+        with transaction(self.sessions) as db:
+            if not authorize(db, actor, "grievance.read_department", department_id=dep).allowed:
+                raise hidden()
+            query = (
+                select(Grievance.id)
+                .where(
+                    Grievance.department_id == dep,
+                    Grievance.status.in_(("routed", "in_progress", "reopened")),
+                )
+                .order_by(Grievance.id)
+                .limit(51)
+            )
+            if after is not None:
+                query = query.where(Grievance.id > after)
+            ids = db.scalars(query).all()
+            now = utc(self.clock())
+            items = []
+            for gid in ids[:50]:
+                try:
+                    items.append(self._refresh(db, actor, gid, now, correlation)[0])
+                except DomainError as exc:
+                    if exc.status_code != 404:
+                        raise
+            return summary(items, "authorized_page"), ids[49] if len(ids) > 50 else None
+
     def group(self, actor, group_id):
         with transaction(self.sessions) as db:
             group = DuplicateService(self.sessions).visible_group(db, actor, group_id)

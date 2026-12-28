@@ -1,7 +1,7 @@
 import { Routes, Route, Link } from "react-router-dom";
 import { Shell, Home } from "./shell";
 import { Auth, Protected } from "./auth";
-import { Dashboard, Lookup, Tracking } from "./dashboard";
+import { Dashboard, Lookup, Tracking, MyGrievances, SettingsPage, UpdatesPage } from "./dashboard";
 import { NewDraft, DraftPage } from "./intake";
 import { useLang } from "./i18n";
 export default function App() {
@@ -14,7 +14,22 @@ export default function App() {
         <Route path="register" element={<Auth key="register" registering />} />
         <Route element={<Protected />}>
           <Route path="dashboard" element={<Dashboard />} />
-          <Route path="intake" element={<NewDraft />} />
+          <Route path="citizen/dashboard" element={<Dashboard />} />
+          <Route path="intake" element={<NewDraft key="intake" />} />
+          <Route path="citizen/chat" element={<NewDraft key="chat" />} />
+          <Route path="citizen/grievances" element={<MyGrievances />} />
+          <Route path="citizen/grievances/:id" element={<Tracking />} />
+          <Route path="citizen/settings" element={<SettingsPage />} />
+          <Route path="citizen/notifications" element={<UpdatesPage />} />
+          {import.meta.env.VITE_PHASE10_LAB === "true" && (
+            <Route path="whatsapp-sandbox" element={<NewDraft key="whatsapp" whatsapp />} />
+          )}
+          {import.meta.env.VITE_PHASE10_LAB === "true" && (
+            <>
+              <Route path="citizen/whatsapp" element={<NewDraft key="whatsapp-alias" whatsapp />} />
+              <Route path="citizen/voice" element={<NewDraft key="voice" voiceMode />} />
+            </>
+          )}
           <Route path="draft/:id" element={<DraftPage />} />
           <Route path="track" element={<Lookup />} />
           <Route path="track/:id" element={<Tracking />} />

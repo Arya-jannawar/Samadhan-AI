@@ -1,9 +1,10 @@
 """Owner-only, transaction-owning draft operations."""
 
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import UUID, uuid4, uuid5
 
 from sqlalchemy import select, update
+from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
 from app.core.errors import DomainError
@@ -11,7 +12,9 @@ from app.models import ClarificationAnswer, GrievanceDraft
 from app.schemas.grievance_draft import DraftCreate, DraftView
 from app.services.authorization import authorize
 from app.services.grievance_lifecycle import validate_transition
-from app.services.protected_mutation import execute_protected_mutation
+from app.services.protected_mutation import ProtectedNoop, execute_protected_mutation
+
+WHATSAPP_SANDBOX_NAMESPACE = UUID("cbda7b4d-048b-4c9a-b146-5cf94ef755b1")
 
 EDITABLE = (
     "captured",
@@ -33,10 +36,30 @@ def require_read(session: Session, actor_id: str, owner_id: str) -> None:
         raise inaccessible()
 
 
-def create_draft(session: Session, actor_id: str, payload: DraftCreate) -> DraftView:
-    draft = GrievanceDraft(id=str(uuid4()), owner_id=actor_id, **payload.model_dump())
+def create_draft(
+    session: Session, actor_id: str, payload: DraftCreate, *, sandbox_message_id: UUID | None = None
+) -> DraftView:
+    fields = payload.model_dump()
+    identifier = (
+        uuid5(WHATSAPP_SANDBOX_NAMESPACE, f"{actor_id}:{sandbox_message_id}")
+        if sandbox_message_id is not None
+        else uuid4()
+    )
+    draft = GrievanceDraft(id=str(identifier), owner_id=actor_id, **fields)
 
     def mutate(db, resource):
+        if sandbox_message_id is not None:
+            # The local SQLite lab treats the first delivery for each account/message as authoritative.
+            statement = (
+                insert(GrievanceDraft)
+                .values(id=resource.id, owner_id=actor_id, **fields)
+                .on_conflict_do_nothing(index_elements=[GrievanceDraft.id])
+                .returning(GrievanceDraft)
+            )
+            created = db.scalars(statement).one_or_none()
+            if created is None:
+                return ProtectedNoop(get_draft(db, actor_id, resource.id))
+            return DraftView.model_validate(created)
         db.add(resource)
         db.flush()
         return DraftView.model_validate(resource)

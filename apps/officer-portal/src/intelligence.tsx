@@ -601,12 +601,15 @@ export function Workflow({dep}:{dep:string}) {
             </select>
           </label>
         )}
-        {events.data?.map((e, i) => (
-          <p key={i}>
-            {stamp(e.started)} · {e.node} → {e.handoff} · {e.tool ?? "—"} ·{" "}
-            {e.execution==="human" ? "Human decision" : e.execution==="provider_configured" ? "Provider configured; inference unverified" : "Local execution"} · {e.finished && Number.isFinite(Date.parse(e.finished)-Date.parse(e.started)) && Math.max(0,Date.parse(e.finished)-Date.parse(e.started))+" ms"} · {e.outcome} · {e.reason ?? "No review decision"} · {e.finished && stamp(e.finished)} · retry {e.retry} · {e.error ?? "—"} · {e.correlation}
-          </p>
-        ))}
+        {events.data && <ol className="run-timeline">{events.data.map((e, i) => {
+          const elapsed = e.finished ? Date.parse(e.finished) - Date.parse(e.started) : NaN;
+          return <li key={e.correlation + ":" + i}>
+            <div><b>{pretty(e.node)} → {pretty(e.handoff)}</b><span className="product-status">{pretty(e.outcome)}</span></div>
+            <small>{stamp(e.started)}{Number.isFinite(elapsed) ? " · " + Math.max(0, elapsed) + " ms" : ""}</small>
+            <p>{e.tool ? pretty(e.tool) : "No tool"} · {e.execution === "human" ? "Human decision" : e.execution === "provider_configured" ? "Provider configured" : "Local execution"}</p>
+            <details><summary>Event details</summary><p>{e.reason ?? "No review decision"} · Retry {e.retry}{e.error ? " · " + e.error : ""}</p><code>{e.correlation}</code></details>
+          </li>;
+        })}</ol>}
         {events.data && (
           <div className="pager">
             <Button disabled={!page} onClick={() => setPage(page - 1)}>

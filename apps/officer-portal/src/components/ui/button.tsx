@@ -7,9 +7,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "border-transparent bg-[#08725a] text-white hover:bg-[#103c35]",
-        outline: "border-[#d1ded8] bg-white text-[#103c35] hover:bg-[#eff7f3] aria-pressed:bg-[#d9f2e7]",
-        ghost: "border-transparent bg-transparent text-white hover:bg-white/10",
+        primary: "border-transparent product-primary",
+        outline: "product-outline aria-pressed:bg-[var(--tint)]",
+        ghost: "border-transparent product-ghost",
       },
     },
     defaultVariants: { variant: "outline" },

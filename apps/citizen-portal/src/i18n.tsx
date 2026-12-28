@@ -27,10 +27,10 @@ const words = {
     "सामुदायिक शिकायत सेवा",
     "सामुदायिक तक्रार सेवा",
   ],
-  hero1: ["Your concerns,", "आपकी समस्याएँ,", "तुमच्या समस्या,"],
-  hero2: ["heard here.", "आपकी आवाज़।", "तुमचा आवाज."],
+  hero1: ["Your voice matters.", "आपकी आवाज़ मायने रखती है।", "तुमच्या समस्यांना आवाज द्या."],
+  hero2: ["Track every step.", "हर चरण पर नज़र रखें।", "प्रत्येक टप्पा पाहा."],
   intro: [
-    "Report a local issue, review it in your language, and follow its progress from one citizen portal.",
+    "Report a local issue in your language. Review your grievance before sending it to the department, then follow its progress here.",
     "स्थानीय समस्या दर्ज करें, अपनी भाषा में उसकी जाँच करें और उसकी स्थिति देखें।",
     "स्थानिक समस्या नोंदवा, आपल्या भाषेत तपासा आणि तिची स्थिती पाहा.",
   ],
@@ -330,9 +330,13 @@ const Context = createContext<{
   setLocale: (v: Locale) => void;
 }>({ locale: "en", setLocale: () => {} });
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocale] = useState<Locale>("en");
+  const [locale, setLocale] = useState<Locale>(() => {
+    const stored = localStorage.getItem("samadhan.language");
+    return stored === "hi" || stored === "mr" ? stored : "en";
+  });
   useEffect(() => {
     document.documentElement.lang = locale;
+    localStorage.setItem("samadhan.language", locale);
   }, [locale]);
   return (
     <Context.Provider value={{ locale, setLocale }}>
@@ -346,6 +350,7 @@ export function useLang() {
     locale,
     setLocale,
     t: (k: Key) => words[k][locales[locale]],
+    tr: (en: string, hi: string, mr: string) => [en, hi, mr][locales[locale]],
     label: (k: string) =>
       labels[k]?.[locales[locale]] ?? k.replaceAll("_", " "),
     date: (s: string | null) =>

@@ -10,10 +10,10 @@ const variants = cva(
     variants: {
       variant: {
         primary:
-          "bg-gov-blue text-white shadow-sm hover:bg-gov-navy focus-visible:outline-gov-blue",
+          "product-primary",
         secondary:
-          "border border-gov-border bg-white text-gov-navy shadow-sm hover:bg-slate-50",
-        quiet: "text-gov-blue hover:bg-gov-sky/60",
+          "product-outline",
+        quiet: "product-ghost",
       },
     },
     defaultVariants: { variant: "primary" },
@@ -32,6 +32,7 @@ export function Button({
   const Component = asChild ? Slot : "button";
   return (
     <Component
+      data-slot="button"
       className={twMerge(clsx(variants({ variant }), className))}
       {...props}
     />

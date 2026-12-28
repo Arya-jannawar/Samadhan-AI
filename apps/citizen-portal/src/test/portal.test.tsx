@@ -135,6 +135,27 @@ describe("citizen portal, fictional transport only", () => {
     fill("भाषा", "hi");
     expect(document.documentElement.lang).toBe("hi");
   });
+  it("retries the same sandbox message and opens the shared draft", async () => {
+    vi.stubEnv("VITE_PHASE10_LAB", "true");
+    const deliveries: Array<{ message_id: string; complaint_text: string }> = [];
+    backend((path, init) => {
+      if (path !== "/whatsapp-sandbox/messages") return;
+      deliveries.push(JSON.parse(String(init.body)));
+      return deliveries.length === 1
+        ? new Response(null, { status: 503 })
+        : { draft_id: id };
+    });
+    await login();
+    page("/intake");
+    fireEvent.click(screen.getByRole("link", { name: "WhatsApp sandbox" }));
+    fill("Grievance description", "Fictional water issue");
+    press("Save draft");
+    await screen.findByRole("alert");
+    press("Try again");
+    expect(await screen.findByText(d.complaint_text, { selector: ".chat-message" })).toBeVisible();
+    expect(deliveries).toHaveLength(2);
+    expect(deliveries[0]).toEqual(deliveries[1]);
+  });
   it("registers with validation and signs in using the real contract", async () => {
     let reg = 0;
     backend((u) => {
@@ -156,7 +177,7 @@ describe("citizen portal, fictional transport only", () => {
     fill("Password", "fictional password");
     fireEvent.submit(screen.getByLabelText("Password").closest("form")!);
     expect(
-      await screen.findByRole("heading", { name: "My dashboard" }),
+      await screen.findByRole("heading", { name: "Welcome, Fictional Citizen" }),
     ).toBeVisible();
     expect(reg).toBe(1);
     await waitFor(() =>
@@ -211,7 +232,7 @@ describe("citizen portal, fictional transport only", () => {
     expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
     fill("Grievance description", "Fictional service issue");
     press("Save draft");
-    await screen.findByText(d.complaint_text);
+    await screen.findByText(d.complaint_text, { selector: ".chat-message" });
     expect(body).toMatchObject({
       complaint_text: "Fictional service issue",
       language: "en",
@@ -266,7 +287,7 @@ describe("citizen portal, fictional transport only", () => {
     });
     await login();
     page("/draft/" + id);
-    await screen.findByText(d.complaint_text);
+    await screen.findByText(d.complaint_text, { selector: ".chat-message" });
     press("Review preview");
     const confirm = await screen.findByRole("button", {
       name: "Confirm registration",
@@ -289,7 +310,7 @@ describe("citizen portal, fictional transport only", () => {
     );
     await login();
     page("/draft/" + id);
-    await screen.findByText(d.complaint_text);
+    await screen.findByText(d.complaint_text, { selector: ".chat-message" });
     press("Review preview");
     fireEvent.click(await screen.findByRole("checkbox"));
     press("Confirm registration");
@@ -312,7 +333,7 @@ describe("citizen portal, fictional transport only", () => {
     );
     await login();
     page("/track/" + id);
-    const timeline = await screen.findByRole("list");
+    const timeline = await screen.findByRole("list", { name: "Status history" });
     expect(await within(timeline).findByText("Registered")).toBeVisible();
     expect(
       screen.getByText(/dispute submission are currently unavailable/),

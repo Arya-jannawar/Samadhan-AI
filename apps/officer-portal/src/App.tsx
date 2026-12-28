@@ -1,13 +1,14 @@
 import { SemanticPilot } from "./semanticPilot";
 import { PilotIntake } from "./pilotIntake";
 import { Button } from "./components/ui/button";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Link,
   NavLink,
   Navigate,
   Route,
   Routes,
+  useLocation,
   useNavigate,
 } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -16,6 +17,17 @@ import {
   Inbox,
   ShieldCheck,
   Activity,
+  LayoutDashboard,
+  ClipboardList,
+  Clock3,
+  BookOpen,
+  GitMerge,
+  BarChart3,
+  Search,
+  Menu,
+  X,
+  Moon,
+  Sun,
   LogOut,
 
   LockKeyhole,
@@ -36,6 +48,8 @@ import {
 import { Queue, CasePage } from "./cases";
 import { Analytics, Intake } from "./operations";
 import { Workflow } from "./intelligence";
+import { isDarkTheme, setDarkTheme } from "../../../packages/ui/theme";
+import { CaseExplorer, SlaBoard } from "./desks";
 
 function Login() {
   const {
@@ -52,7 +66,7 @@ function Login() {
         <div className="brand">
           <Landmark /> Samadhan AI
         </div>
-        <p className="prototype">HackFusion prototype</p>
+        <p className="prototype">Staff access</p>
         <h1>
           {t(
             "Officer workspace",
@@ -107,9 +121,9 @@ function Login() {
     </main>
   );
 }
-function Admin({ audit }: { audit: boolean }) {
+function Admin({ audit, initial = "departments" }: { audit: boolean; initial?: Exclude<keyof typeof adminSchemas, "audit"> }) {
   const [section, setSection] = useState<keyof typeof adminSchemas>(
-      audit ? "audit" : "departments",
+      audit ? "audit" : initial,
     ),
     [page, setPage] = useState(0),
     [filter, setCorrelation] = useState("");
@@ -123,7 +137,10 @@ function Admin({ audit }: { audit: boolean }) {
   );
   return (
     <>
-      <h1>{audit ? "Audit review" : "Administration"}</h1>
+      <div className="officer-heading">
+        <div><h1>{audit ? "Audit review" : "Administration"}</h1>
+        <p>{audit ? "Inspect authorized human decisions by correlation ID." : "Review the department directory, category policies and account permissions."}</p></div>
+      </div>
       <Panel title={audit ? "Human case decisions" : "Directory and access"}>
         {!audit && (
           <label>
@@ -191,61 +208,106 @@ function Admin({ audit }: { audit: boolean }) {
     </>
   );
 }
-function Desk() {
+type NavItem = { to: string; label: string; icon: typeof Landmark };
+
+function Desk({ controls }: { controls: React.ReactNode }) {
   const q = useRead("/casework/access", access),
     [selected, setDepartment] = useState(""),
     nav = useNavigate(),
     t = useText(),
     label = useLabel(),
+    location = useLocation(),
     dep =
       q.data?.departments.find((x) => x.id === selected) ??
       q.data?.departments[0];
+  const [menu, setMenu] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [command, setCommand] = useState("");
+  const menuOpen = menu === location.key;
+  const openSearch = () => { setCommand(""); dialog.current?.showModal(); };
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && dialog.current && !dialog.current.open) {
+        event.preventDefault();
+        dialog.current.showModal();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const sections: { title: string; items: NavItem[] }[] = [
+    { title: "Workspace", items: dep ? [
+      { to: "/", label: "Overview", icon: LayoutDashboard },
+      { to: "/officer/grievances", label: "All grievances", icon: Inbox },
+      { to: "/officer/assigned", label: "Assigned to me", icon: ClipboardList },
+      { to: "/officer/reviews", label: "Review queue", icon: ShieldCheck },
+      { to: "/officer/incidents", label: "Incidents", icon: GitMerge },
+      { to: "/officer/work-orders", label: "Work orders", icon: ClipboardList },
+    ] : [] },
+    { title: "Intelligence", items: dep ? [
+      { to: "/officer/sla", label: "SLA monitor", icon: Clock3 },
+      { to: "/officer/escalations", label: "Escalations", icon: ShieldCheck },
+      { to: "/officer/knowledge", label: "Historical evidence", icon: BookOpen },
+      { to: "/workflow", label: label("Workflow monitor"), icon: Activity },
+      { to: "/analytics", label: "Department analytics", icon: BarChart3 },
+    ] : [] },
+    { title: "Management", items: [
+      ...(q.data?.admin && q.data.audit ? [{ to: "/intake", label: "Initial review", icon: Inbox }] : []),
+      ...(q.data?.admin ? [{ to: "/admin", label: label("Administration"), icon: Landmark }] : []),
+      ...(q.data?.audit ? [{ to: "/audit", label: label("Audit review"), icon: ShieldCheck }] : []),
+    ] },
+  ];
+  const links = sections.flatMap((group) => group.items);
+  const commandLinks = links.filter(item => item.label.toLowerCase().includes(command.trim().toLowerCase()));
+  const title = links.find(item => item.to === location.pathname)?.label ?? "Case details";
   return (
     <div className="workspace">
-      <aside>
+      <aside className={menuOpen ? "officer-sidebar is-open" : "officer-sidebar"} id="officer-sidebar">
         <Link className="brand" to="/">
-          <Landmark />
+          <span className="product-mark"><Landmark /></span>
           Samadhan AI
         </Link>
-        <small>Officer workspace</small>
-        <nav>
-          {dep && (
-            <NavLink to="/" end>
-              <Inbox />
-              {t("Case queue", "प्रकरण सूची", "प्रकरण सूची")}
-            </NavLink>
-          )}
-          {dep && (
-            <NavLink to="/workflow">
-              <Activity />
-              {label("Workflow monitor")}
-            </NavLink>
-          )}
-          {dep && <NavLink to="/analytics"><Activity/>Department analytics</NavLink>}
-          {q.data?.admin && q.data.audit && <NavLink to="/intake"><Inbox/>Initial review</NavLink>}
-          {q.data?.admin && (
-            <NavLink to="/admin">
-              <Landmark />
-              {label("Administration")}
-            </NavLink>
-          )}
-          {q.data?.audit && (
-            <NavLink to="/audit">
-              <ShieldCheck />
-              {label("Audit review")}
-            </NavLink>
-          )}
+        <nav aria-label="Officer navigation">
+          {sections.filter(group => group.items.length).map(group => <div key={group.title} className="officer-nav-group">
+            <p>{group.title}</p>
+            {group.items.map(({ to, icon: Icon, label: itemLabel }) => <NavLink to={to} end key={to}><Icon />{itemLabel}</NavLink>)}
+          </div>)}
         </nav>
-        <Button variant="ghost" className="logout" onClick={() => session.logout()}>
-          <LogOut />
-          {t("Sign out", "साइन आउट", "साइन आउट")}
-        </Button>
+        <div className="officer-account">
+          <span className="officer-avatar">{session.get()?.display_name.trim().charAt(0).toUpperCase()}</span>
+          <div><strong>{session.get()?.display_name}</strong><small>Officer workspace</small></div>
+          <button className="icon-button" type="button" title={t("Sign out", "साइन आउट", "साइन आउट")}
+            aria-label={t("Sign out", "साइन आउट", "साइन आउट")} onClick={() => session.logout()}><LogOut /></button>
+        </div>
       </aside>
       <div className="content">
         <header>
-          <span>Department workspace</span>
-          <strong>{session.get()?.display_name}</strong>
+          <div className="officer-crumb">
+            <button className="icon-button officer-menu-toggle" type="button" aria-label="Officer navigation"
+              aria-expanded={menuOpen} aria-controls="officer-sidebar" onClick={() => setMenu(menuOpen ? "" : location.key)}>{menuOpen ? <X /> : <Menu />}</button>
+            <span>Officer workspace</span><b>/</b><strong>{title}</strong>
+          </div>
+          <div className="officer-tools">
+            {dep && <button type="button" className="command-trigger" onClick={openSearch} aria-label="Search workspace">
+              <Search size={16} /><span>Search workspace</span><kbd>Ctrl K</kbd>
+            </button>}
+            {controls}
+          </div>
         </header>
+        <dialog className="command-dialog" ref={dialog} aria-label="Search workspace" onClose={() => setCommand("")}>
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            if (dep && command.trim()) {
+              dialog.current?.close();
+              nav("/officer/grievances?reference=" + encodeURIComponent(command.trim()));
+            }
+          }}>
+            <label>Search pages or enter a tracking reference<input value={command} onChange={(e) => setCommand(e.target.value)} /></label>
+            {command.trim() && dep && <Button type="submit" variant="primary"><Search size={15}/>Find grievance</Button>}
+          </form>
+          <ul>{commandLinks.map(item => <li key={item.to}><Link to={item.to} onClick={() => dialog.current?.close()}>{item.label}</Link></li>)}</ul>
+          <Button type="button" variant="ghost" onClick={() => dialog.current?.close()}>Close</Button>
+        </dialog>
         <main id="main" tabIndex={-1}>
           <Notice error={q.error} />
           {q.isPending ? (
@@ -259,7 +321,7 @@ function Desk() {
                     value={dep.id}
                     onChange={(e) => {
                       setDepartment(e.target.value);
-                      nav("/");
+                      if (location.pathname.includes("/cases/") || location.pathname.includes("/grievances/")) nav("/officer/grievances");
                     }}
                   >
                     {q.data?.departments.map((d) => (
@@ -275,7 +337,7 @@ function Desk() {
                   path="/"
                   element={
                     dep ? (
-                      <><Queue key={dep.id} dep={dep.id} />{import.meta.env.VITE_NATIVE_FIXTURE_PILOT === "true" && <><PilotIntake /><SemanticPilot /></>}</>
+                      <><Queue key={dep.id} dep={dep.id} overview />{import.meta.env.VITE_NATIVE_FIXTURE_PILOT === "true" && <><PilotIntake /><SemanticPilot /></>}</>
                     ) : q.data?.admin ? (
                       <Navigate to="/admin" />
                     ) : (
@@ -287,7 +349,7 @@ function Desk() {
                   <Route
                     path="/cases/:id"
                     element={
-                      <CasePage key={dep.id} dep={dep.id} manage={dep.assign} audit={q.data?.audit} />
+                      <CasePage key={dep.id} dep={dep.id} departmentName={dep.name} manage={dep.assign} audit={q.data?.audit} />
                     }
                   />
                 )}{" "}
@@ -298,9 +360,32 @@ function Desk() {
                     element={<Admin key="admin" audit={false} />}
                   />
                 )}
+                {q.data?.admin && (
+                  <>
+                    <Route path="/admin/dashboard" element={<Admin key="admin-dashboard" audit={false} />} />
+                    <Route path="/admin/departments" element={<Admin key="admin-departments" audit={false} initial="departments" />} />
+                    <Route path="/admin/categories" element={<Admin key="admin-categories" audit={false} initial="categories" />} />
+                    <Route path="/admin/users" element={<Admin key="admin-users" audit={false} initial="users" />} />
+                  </>
+                )}
+                {dep && <>
+                  <Route path="/officer/dashboard" element={<Queue key={dep.id} dep={dep.id} overview />} />
+                  <Route path="/officer/grievances" element={<Queue key={dep.id + location.search} dep={dep.id} reference={new URLSearchParams(location.search).get("reference") ?? ""} />} />
+                  <Route path="/officer/assigned" element={<Queue key={dep.id + "assigned"} dep={dep.id} view="assigned" />} />
+                  <Route path="/officer/reviews" element={<Queue key={dep.id + "reviews"} dep={dep.id} view="reviews" />} />
+                  <Route path="/officer/grievances/:id" element={<CasePage key={dep.id} dep={dep.id} departmentName={dep.name} manage={dep.assign} audit={q.data?.audit} />} />
+                  <Route path="/officer/sla" element={<SlaBoard key={dep.id} dep={dep.id} />} />
+                  <Route path="/officer/escalations" element={<Queue key={dep.id + "escalations"} dep={dep.id} view="escalations" />} />
+                  <Route path="/officer/incidents" element={<CaseExplorer key={dep.id + "incidents"} dep={dep.id} view="incidents" />} />
+                  <Route path="/officer/work-orders" element={<CaseExplorer key={dep.id + "work-orders"} dep={dep.id} view="work-orders" />} />
+                  <Route path="/officer/knowledge" element={<CaseExplorer key={dep.id + "knowledge"} dep={dep.id} view="knowledge" />} />
+                  <Route path="/officer/analytics" element={<Analytics dep={dep.id}/>} />
+                  <Route path="/officer/agents" element={<Workflow key={dep.id} dep={dep.id}/>} />
+                </>}
                 {q.data?.audit && (
                   <Route path="/audit" element={<Admin key="audit" audit />} />
                 )}
+                {q.data?.audit && <Route path="/admin/audit-logs" element={<Admin key="admin-audit" audit />} />}
                 {dep && <Route path="/analytics" element={<Analytics dep={dep.id}/>}/>}
                 {q.data?.admin && q.data.audit && <Route path="/intake" element={<Intake/>}/>}
                 <Route path="*" element={<Navigate to="/" replace />} />
@@ -313,29 +398,29 @@ function Desk() {
   );
 }
 export default function App() {
-  const [lang, setLanguage] = useState("en"),
+  const [lang, setLanguage] = useState(() => localStorage.getItem("samadhan.officer.language") ?? "en"),
+    [dark, setDark] = useState(isDarkTheme),
     user = useSyncExternalStore(session.subscribe, session.get);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    localStorage.setItem("samadhan.officer.language", lang);
+  }, [lang]);
+  const controls = <div className="officer-preferences">
+    <label className="lang">
+      <Globe size={15} />
+      <select aria-label="Language" value={lang} onChange={(e) => setLanguage(e.target.value)}>
+        <option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option>
+      </select>
+    </label>
+    <button className="icon-button" type="button" aria-label="Dark theme" aria-pressed={dark}
+      onClick={() => {setDarkTheme(!dark); setDark(!dark);}}>{dark ? <Sun /> : <Moon />}</button>
+  </div>;
   return (
     <Language.Provider value={lang}>
       <a className="skip" href="#main">
         {lang === "hi" ? "मुख्य भाग पर जाएँ" : lang === "mr" ? "मुख्य मजकुरावर जा" : "Skip to content"}
       </a>
-      <label className="lang">
-        <Globe size={15} />
-        <select
-          aria-label="Language"
-          value={lang}
-          onChange={(e) => {
-            setLanguage(e.target.value);
-            document.documentElement.lang = e.target.value;
-          }}
-        >
-          <option value="en">English</option>
-          <option value="hi">हिन्दी</option>
-          <option value="mr">मराठी</option>
-        </select>
-      </label>
-      {user ? <Desk key={user.id} /> : <Login />}
+      {user ? <Desk key={user.id} controls={controls} /> : <><div className="login-preferences">{controls}</div><Login /></>}
     </Language.Provider>
   );
 }

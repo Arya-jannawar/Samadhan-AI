@@ -115,6 +115,7 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
             ("accept", "citizen_accepted"), ("dispute", "citizen_dispute"),
         )},
         "voice.fixture_transcription": {("allowed","reviewed_fixture")},
+        "attachment.download": {("allowed", "private_file_released")},
         "intake.structured_advisory": {
             ("allowed", "fictional_transport"),
             ("allowed", "groq_intake"),
