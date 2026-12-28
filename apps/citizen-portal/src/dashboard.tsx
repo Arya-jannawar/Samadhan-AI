@@ -2,13 +2,15 @@ import { Resolutions } from "./resolutions";
 import { useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FilePenLine, Search, ArrowRight } from "lucide-react";
+import { FilePenLine, Search, ArrowRight, FolderOpen, Inbox } from "lucide-react";
 import { api, session } from "./api";
 import { draft, grievance, event } from "./contracts";
 import { useLang } from "./i18n";
 import { Button } from "./components/ui/button";
 import { Field, Frame, Notice, Panel, submit, useAction } from "./common";
+
 const size = 10;
+
 function Pager({
   page,
   set,
@@ -20,11 +22,13 @@ function Pager({
 }) {
   const { t } = useLang();
   return (
-    <div className="pager">
+    <div className="mt-4 flex items-center justify-end gap-2 border-t border-gov-border pt-3">
       <Button variant="quiet" disabled={!page} onClick={() => set(page - 1)}>
         {t("prev")}
       </Button>
-      <span>{page + 1}</span>
+      <span className="min-w-[2rem] text-center text-sm font-semibold text-gov-muted">
+        {page + 1}
+      </span>
       <Button
         variant="quiet"
         disabled={!more || page >= 999}
@@ -35,6 +39,7 @@ function Pager({
     </div>
   );
 }
+
 function Listing({ drafts }: { drafts: boolean }) {
   const { t, label, date } = useLang(),
     [page, set] = useState(0);
@@ -64,22 +69,42 @@ function Listing({ drafts }: { drafts: boolean }) {
             })),
           ),
   });
+  const Icon = drafts ? FolderOpen : Inbox;
   return (
     <Panel title={t(drafts ? "drafts" : "cases")}>
-      {q.isPending && <p role="status">{t("loading")}</p>}
+      {q.isPending && (
+        <p role="status" className="text-sm text-gov-muted">
+          {t("loading")}
+        </p>
+      )}
       <Notice error={q.error} />
       {q.isError && <Button onClick={() => q.refetch()}>{t("retry")}</Button>}
-      {q.data?.length === 0 && <p>{t("empty")}</p>}
-      <ul className="records">
+      {q.data?.length === 0 && (
+        <p className="rounded-lg border border-dashed border-gov-border bg-slate-50 py-8 text-center text-sm text-gov-muted">
+          {t("empty")}
+        </p>
+      )}
+      <ul className="divide-y divide-gov-border">
         {q.data?.map((x) => (
           <li key={x.id}>
-            <Link to={(drafts ? "/draft/" : "/track/") + x.id}>
-              <span>
-                <strong>{x.title}</strong>
-                <small>{date(x.date)}</small>
+            <Link
+              className="group flex items-center gap-3 py-3.5 transition-colors hover:bg-slate-50 -mx-2 px-2 rounded-md"
+              to={(drafts ? "/draft/" : "/track/") + x.id}
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-gov-sky text-gov-blue">
+                <Icon size={18} />
               </span>
-              <span className="pill">{label(x.state)}</span>
-              <ArrowRight size={16} />
+              <span className="min-w-0 flex-1">
+                <strong className="block truncate font-semibold text-gov-navy group-hover:text-gov-blue">
+                  {x.title}
+                </strong>
+                <small className="text-xs text-gov-muted">{date(x.date)}</small>
+              </span>
+              <span className="gov-pill shrink-0">{label(x.state)}</span>
+              <ArrowRight
+                size={16}
+                className="shrink-0 text-slate-400 group-hover:text-gov-blue"
+              />
             </Link>
           </li>
         ))}
@@ -88,28 +113,33 @@ function Listing({ drafts }: { drafts: boolean }) {
     </Panel>
   );
 }
+
 export function Dashboard() {
   const { t } = useLang(),
     me = useSyncExternalStore(session.subscribe, session.get);
   return (
-    <section className="wrap inner">
-      <div className="page-head">
+    <section className="gov-container space-y-8 py-8 pb-16">
+      <div className="flex flex-col gap-4 border-b border-gov-border pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="eyebrow">{me?.display_name}</p>
-          <h1>{t("dashboard")}</h1>
+          <p className="gov-eyebrow">{me?.display_name}</p>
+          <h1 className="gov-section-title mt-1">{t("dashboard")}</h1>
+          <p className="mt-2 text-sm text-gov-muted">{t("guide")}</p>
         </div>
-        <Button asChild>
+        <Button asChild className="shrink-0">
           <Link to="/intake">
             <FilePenLine size={17} />
             {t("submit")}
           </Link>
         </Button>
       </div>
-      <Listing drafts={false} />
-      <Listing drafts />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Listing drafts={false} />
+        <Listing drafts />
+      </div>
     </section>
   );
 }
+
 export function Lookup() {
   const { t } = useLang(),
     nav = useNavigate(),
@@ -150,6 +180,7 @@ export function Lookup() {
     </Frame>
   );
 }
+
 export function Tracking() {
   const { id } = useParams(),
     { t, label, date } = useLang(),
@@ -170,36 +201,37 @@ export function Tracking() {
   return (
     <Frame title={t("track")}>
       <Notice error={q.error} />
-      {q.isPending && <p>{t("loading")}</p>}
+      {q.isPending && <p className="text-gov-muted">{t("loading")}</p>}
       {q.data && (
         <>
           <Panel title={q.data.reference}>
-            <span className="pill">{label(q.data.status)}</span>
-            <p>{date(q.data.created_at)}</p>
-            <p className="verbatim">{q.data.complaint_text}</p>
+            <span className="gov-pill">{label(q.data.status)}</span>
+            <p className="text-sm text-gov-muted">{date(q.data.created_at)}</p>
+            <p className="mt-3 rounded-md border border-gov-border bg-slate-50 p-4 text-sm leading-relaxed whitespace-pre-wrap">
+              {q.data.complaint_text}
+            </p>
           </Panel>
           <Panel title={t("timeline")}>
             <Notice error={h.error} />
             {h.isPending && t("loading")}
             {h.data?.length === 0 && t("empty")}
-            <ol className="timeline">
+            <ol className="relative ml-3 space-y-4 border-l-2 border-gov-blue/30 pl-6">
               {h.data?.map((x, i) => (
-                <li key={i}>
-                  <strong>{label(x.new_status)}</strong>
-                  <time>{date(x.created_at)}</time>
+                <li key={i} className="relative">
+                  <span className="absolute -left-[1.6rem] top-1 h-3 w-3 rounded-full border-2 border-white bg-gov-blue shadow-sm" />
+                  <strong className="block text-gov-navy">{label(x.new_status)}</strong>
+                  <time className="text-xs text-gov-muted">{date(x.created_at)}</time>
                 </li>
               ))}
             </ol>
             <Pager page={page} set={set} more={h.data?.length === size} />
           </Panel>
           <Panel title={t("feedback")}>
-            <>
-              {import.meta.env.VITE_CASEWORK_ENABLED === "true" && id ? (
-                <Resolutions id={id} />
-              ) : (
-                <p>{t("unavailable")}</p>
-              )}
-            </>
+            {import.meta.env.VITE_CASEWORK_ENABLED === "true" && id ? (
+              <Resolutions id={id} />
+            ) : (
+              <p className="text-sm text-gov-muted">{t("unavailable")}</p>
+            )}
           </Panel>
         </>
       )}

@@ -31,12 +31,22 @@ function ChatMessage({
   label?: string;
   children: ReactNode;
 }) {
+  const align =
+    role === "citizen" ? "ml-auto items-end text-right" : "mr-auto items-start";
+  const bubble =
+    role === "citizen"
+      ? "rounded-2xl rounded-br-sm bg-gov-blue px-4 py-3 text-white shadow-sm"
+      : role === "assistant"
+        ? "rounded-2xl rounded-bl-sm border border-gov-border bg-gov-sky/80 px-4 py-3 text-gov-navy"
+        : "rounded-lg bg-slate-100 px-3 py-2 text-sm text-gov-muted";
   return (
-    <div className={`chat-message ${role}`}>
-      {label ? <span className="chat-author">{label}</span> : null}
-      <div className={role === "citizen" ? "bubble citizen" : "bubble"}>
-        {children}
-      </div>
+    <div className={`flex max-w-[92%] flex-col gap-1 ${align}`}>
+      {label ? (
+        <span className="text-[0.7rem] font-bold tracking-wide text-gov-muted uppercase">
+          {label}
+        </span>
+      ) : null}
+      <div className={bubble}>{children}</div>
     </div>
   );
 }
@@ -91,7 +101,7 @@ function Editor({
           onChange={(e) => setText(e.target.value)}
         />
       </Field>
-      <div className="columns">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("locality") + " · " + t("optional")}>
           <input
             maxLength={255}
@@ -135,8 +145,12 @@ export function NewDraft() {
     [lang, setLang] = useState<Locale>(locale);
   return (
     <Frame title={t("submit")}>
-      <div className="chat-intake">
-        <div className="chat-thread" role="log" aria-live="polite">
+      <div className="gov-card flex flex-col overflow-hidden">
+        <div
+          className="flex max-h-[min(62vh,540px)] flex-col gap-3 overflow-y-auto px-4 py-4"
+          role="log"
+          aria-live="polite"
+        >
           <ChatMessage role="assistant" label={t("chatAssistant")}>
             {t("describeBody")}
           </ChatMessage>
@@ -145,7 +159,7 @@ export function NewDraft() {
           </ChatMessage>
           <ChatMessage role="system">{t("chatStartHint")}</ChatMessage>
         </div>
-        <div className="chat-composer">
+        <div className="sticky bottom-0 border-t border-gov-border bg-white px-4 py-4">
           <form
             onSubmit={(e) =>
               submit(e, () => {
@@ -180,7 +194,7 @@ export function NewDraft() {
                 onUse={(spoken) => setText((v) => (v ? v + "\n" + spoken : spoken))}
               />
             )}
-            <div className="columns">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("locality") + " · " + t("optional")}>
                 <input
                   maxLength={255}
@@ -408,8 +422,12 @@ function Conversation({ initial }: { initial: Draft }) {
     !editing &&
     (!f || (active && f.gate === "confirmation"));
   return (
-    <div className="chat-intake">
-      <div className="chat-thread" role="log" aria-live="polite">
+    <div className="gov-card flex flex-col overflow-hidden">
+      <div
+        className="flex max-h-[min(62vh,540px)] flex-col gap-3 overflow-y-auto px-4 py-4"
+        role="log"
+        aria-live="polite"
+      >
         <ChatMessage role="system" label={t("private")}>
           <ShieldCheck size={17} /> {t("localNote")}
         </ChatMessage>
@@ -418,12 +436,12 @@ function Conversation({ initial }: { initial: Draft }) {
         </ChatMessage>
         {(structuredSummary ?? d.summary) && (
           <ChatMessage role="assistant" label={t("chatAssistant")}>
-            <p className="pill">{t("structuredSummary")}</p>
+            <p className="gov-pill mb-2">{t("structuredSummary")}</p>
             <p>{structuredSummary ?? d.summary}</p>
           </ChatMessage>
         )}
         <p>
-          <span className="pill">{label(d.state)}</span>
+          <span className="gov-pill">{label(d.state)}</span>
         </p>
         {history.map((v, i) => (
           <div key={i}>
@@ -445,9 +463,11 @@ function Conversation({ initial }: { initial: Draft }) {
           </ChatMessage>
         ) : null}
         {showConfirm && p ? (
-          <div className="chat-message assistant">
-            <span className="chat-author">{t("chatAssistant")}</span>
-            <div className="chat-card">
+          <div className="mr-auto max-w-[92%]">
+            <span className="text-[0.7rem] font-bold tracking-wide text-gov-muted uppercase">
+              {t("chatAssistant")}
+            </span>
+            <div className="mt-1 rounded-lg border border-gov-border bg-white p-4 shadow-sm">
               <dl>
                 {(
                   [
@@ -485,7 +505,7 @@ function Conversation({ initial }: { initial: Draft }) {
                 )}
               </dl>
               {p.draft.human_review_required && (
-                <p className="pill">{t("reviewNeeded")}</p>
+                <p className="gov-pill mt-3">{t("reviewNeeded")}</p>
               )}
             </div>
           </div>
@@ -504,7 +524,7 @@ function Conversation({ initial }: { initial: Draft }) {
               <ChatMessage role="assistant" label={t("workflow")}>
                 <p>{t("workflowNote")}</p>
                 {!f ? (
-                  <div className="chat-actions">
+                  <div className="mt-2 flex flex-wrap gap-2">
                     <Button
                       variant="secondary"
                       disabled={a.pending}
@@ -526,7 +546,7 @@ function Conversation({ initial }: { initial: Draft }) {
                 ) : (
                   <>
                     <p aria-live="polite">{label(f.gate ?? f.outcome)}</p>
-                    <div className="chat-actions">
+                    <div className="mt-2 flex flex-wrap gap-2">
                       <Button
                         variant="secondary"
                         disabled={a.pending}
@@ -579,7 +599,7 @@ function Conversation({ initial }: { initial: Draft }) {
               </ChatMessage>
             )}
             {!f && (
-              <div className="chat-actions">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
                   disabled={a.pending}
@@ -642,7 +662,7 @@ function Conversation({ initial }: { initial: Draft }) {
           </>
         )}
       </div>
-      <div className="chat-composer">
+      <div className="sticky bottom-0 border-t border-gov-border bg-white px-4 py-4">
         {editing ? (
           <Editor
             initial={d}
@@ -670,7 +690,7 @@ function Conversation({ initial }: { initial: Draft }) {
                 maxLength={255}
               />
             </Field>
-            <div className="actions">
+            <div className="flex flex-wrap gap-2">
               <Button disabled={a.pending || !answer.trim()}>
                 {t("send")}
               </Button>
@@ -686,7 +706,7 @@ function Conversation({ initial }: { initial: Draft }) {
           </form>
         ) : showConfirm && p && !locked && !ambiguous && !lost ? (
           <>
-            <label className="check">
+            <label className="mt-3 flex items-start gap-2 text-sm text-gov-navy">
               <input
                 type="checkbox"
                 checked={agree}
