@@ -22,9 +22,14 @@ export default function App() {
         <Route
           path="*"
           element={
-            <section className="wrap inner">
-              <h1>{t("noPage")}</h1>
-              <Link to="/">{t("home")}</Link>
+            <section className="gov-container py-16 text-center">
+              <h1 className="gov-section-title">{t("noPage")}</h1>
+              <Link
+                className="mt-4 inline-block font-semibold text-gov-blue hover:underline"
+                to="/"
+              >
+                {t("home")}
+              </Link>
             </section>
           }
         />

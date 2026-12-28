@@ -1,13 +1,17 @@
 @import "tailwindcss";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/source-serif-4";
+@import "../../../packages/ui/controls.css";
+
 :root {
   font:
-    15px/1.5 "Segoe UI",
+    15px/1.5 "DM Sans Variable",
     system-ui,
     sans-serif;
-  color: #172d3d;
-  background: #f5f6f3;
-  --teal: #076d64;
-  --navy: #142f40;
+  color: #193c35;
+  background: #f5f8f6;
+  --teal: #08725a;
+  --navy: #103c35;
   --line: #d7dfdb;
 }
 * {
@@ -21,7 +25,7 @@ p {
 }
 h1 {
   font:
-    500 clamp(2rem, 4vw, 3.35rem)/1.14 Georgia,
+    600 clamp(2rem, 4vw, 3rem)/1.14 "Source Serif 4 Variable",
     serif;
   letter-spacing: -0.035em;
 }
@@ -33,6 +37,17 @@ h3 {
   font-weight: 650;
   margin-top: 1.2em;
 }
+.muted {
+  color: #4d646f;
+  font-size: 0.92rem;
+}
+.agent-policy ul {
+  margin: 0.4em 0 1em;
+  padding-left: 1.2em;
+}
+.agent-policy li {
+  margin: 0.25em 0;
+}
 a {
   color: var(--teal);
   font-weight: 600;
@@ -41,32 +56,13 @@ a svg,
 label span svg {
   display: inline;
 }
-button,
 input,
-select,
 textarea {
   font: inherit;
-  border: 1px solid #a8bbb5;
-  border-radius: 6px;
+  border: 1px solid #c8d8d1;
+  border-radius: 10px;
   padding: 8px 12px;
   background: white;
-}
-button {
-  cursor: pointer;
-  font-weight: 600;
-}
-button:disabled {
-  opacity: 0.48;
-  cursor: default;
-}
-button.primary {
-  background: var(--teal);
-  color: white;
-  border-color: var(--teal);
-}
-:focus-visible {
-  outline: 3px solid #de9428;
-  outline-offset: 3px;
 }
 .workspace {
   display: grid;
@@ -114,10 +110,11 @@ nav a,
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border-radius: 6px;
+  border-radius: 10px;
 }
 nav a.active {
-  background: #25564f;
+  background: #086953;
+  box-shadow: inset 3px 0 #edac58;
 }
 nav svg,
 .logout svg {
@@ -148,7 +145,7 @@ nav svg,
   margin: 0;
 }
 .lang select {
-  padding: 3px;
+  max-width: 125px;
 }
 .content main {
   max-width: 1500px;
@@ -169,8 +166,9 @@ nav svg,
 .login form {
   background: white;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 20px;
+  border-radius: 16px;
+  box-shadow: 0 3px 12px #103c3506;
+  padding: 24px;
 }
 .metrics svg {
   color: var(--teal);
@@ -189,8 +187,9 @@ nav svg,
 }
 .filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px 16px;
+  align-items: end;
 }
 .totals,
 .pager,
@@ -211,16 +210,16 @@ table {
 }
 th,
 td {
-  padding: 12px 8px;
+  padding: 14px 10px;
   border-bottom: 1px solid var(--line);
 }
 th {
-  background: #f2f5f1;
+  background: #eff6f2;
   font-size: 0.82rem;
 }
 .badge {
   display: inline-block;
-  border-radius: 5px;
+  border-radius: 20px;
   background: #e4f2ec;
   color: #175449;
   padding: 3px 8px;
@@ -290,19 +289,20 @@ textarea {
 .login {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  max-width: 860px;
-  margin: 15vh auto 0;
+  max-width: min(940px, 92%);
+  box-shadow: 0 20px 60px #103c3512;
+  margin: max(80px, 14vh) auto 48px;
   background: white;
-  border-radius: 12px;
+  border-radius: 22px;
   overflow: hidden;
   border: 1px solid var(--line);
 }
 .login-intro,
 .login form {
-  padding: 40px;
+  padding: clamp(26px, 4vw, 56px);
 }
 .login-intro h1 {
-  margin-top: 50px;
+  margin: 22px 0 16px;
 }
 .login form {
   border: none;
@@ -313,6 +313,13 @@ textarea {
 }
 .login form button {
   width: 100%;
+}
+.lab-hint {
+  font-size: 0.9rem;
+  color: #4d646f;
+}
+.lab-hint code {
+  font-size: 0.88rem;
 }
 dl {
   display: grid;
@@ -348,7 +355,7 @@ p {
     display: block;
   }
   .login {
-    margin: 65px 12px;
+    margin: 22px auto;
   }
   .login-intro,
   .login form {
@@ -403,7 +410,7 @@ p {
 .compare section {
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 10px;
 }
 
 .case-trace {
@@ -412,3 +419,58 @@ p {
 }
 .case-trace li + li { margin-block-start: 1rem; }
 .case-trace p { margin-block: 0.25rem; }
+
+body:has(.login) {
+  background: radial-gradient(circle at 85% 75%, #d9f1e8, transparent 55%),
+    linear-gradient(120deg, #fff9ed, #f4faf5);
+  display: flow-root;
+  min-height: 100dvh;
+}
+.login-intro {
+  background: repeating-radial-gradient(circle at 103% 118%, transparent 0 19px, #ffffff0c 20px 21px),
+    linear-gradient(135deg, #103c35, #085744);
+}
+.login-intro .prototype {
+  margin-top: 68px;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: .14em;
+  font-weight: 700;
+  color: #ffce8c;
+}
+.login-intro p:last-child { max-width: 28ch; color: #d9efe4; font-size: 17px; }
+.login form > svg, .metrics svg {
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  border-radius: 50%;
+  background: #e4f5ed;
+  color: var(--teal);
+}
+.login h2 { font: 600 2rem/1.2 "Source Serif 4 Variable", serif; letter-spacing: -.03em; }
+.login input { padding: 12px; font-weight: 400; }
+.login form button { margin-top: 12px; padding: 12px; }
+.login [role=alert] { color: #a53333; }
+nav a:hover { background-color: #ffffff16; }
+.metrics > div:nth-child(2) svg { background: #fff1df; color: #b4610d; }
+.metrics > div:nth-child(3) svg { background: #e8f0ff; color: #365fa4; }
+.metrics strong { font-variant-numeric: tabular-nums; }
+.panel h2 { letter-spacing: -.025em; }
+.panel label, .filters > *, .metrics > div { min-width: 0; overflow-wrap: anywhere; }
+.panel fieldset { min-inline-size: 0; }
+.panel input:not([type=checkbox]), .panel textarea { font-weight: 400; }
+tbody tr:hover { background: #f7fbf9; }
+.notice { border-radius: 10px; padding: 14px; }
+@media (max-width: 650px) {
+  .login-intro .prototype { margin-top: 24px; }
+  .login-intro p:last-child { margin: 0; max-width: none; }
+  .lang { background: #103c35; color: white; }
+  .login h2 { font-size: 1.75rem; }
+}
+
+@media (max-width: 1000px) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 400px) {
+  .filters { grid-template-columns: 1fr; }
+}

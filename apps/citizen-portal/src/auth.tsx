@@ -14,6 +14,7 @@ import { profile } from "./contracts";
 import { Button } from "./components/ui/button";
 import { Field, Notice, useAction } from "./common";
 import { useLang } from "./i18n";
+
 export function Protected() {
   const me = useSyncExternalStore(session.subscribe, session.get),
     loc = useLocation();
@@ -23,6 +24,7 @@ export function Protected() {
     <Navigate to="/login" replace state={{ to: loc.pathname }} />
   );
 }
+
 export function Auth({ registering = false }: { registering?: boolean }) {
   const { t } = useLang(),
     nav = useNavigate(),
@@ -39,73 +41,101 @@ export function Auth({ registering = false }: { registering?: boolean }) {
       ? loc.state.to
       : "/dashboard";
   return (
-    <section className="auth panel">
-      <div className="symbol">
-        <LockKeyhole />
+    <section className="gov-container flex min-h-[calc(100dvh-12rem)] items-center justify-center py-12">
+      <div className="gov-card w-full max-w-md overflow-hidden shadow-md">
+        <div className="bg-gov-sky px-6 py-7 text-center text-gov-navy">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-gov-blue">
+            <LockKeyhole size={22} />
+          </div>
+          <h1 className="font-display text-3xl font-semibold">
+            {t(registering ? "register" : "login")}
+          </h1>
+          <p className="mt-1 text-sm text-gov-muted">{t("authNote")}</p>
+        </div>
+        <div className="p-7">
+          {loc.state?.created && (
+            <p
+              role="status"
+              className="mb-4 rounded-[var(--radius-gov)] border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+            >
+              {t("created")}
+            </p>
+          )}
+          <form
+            noValidate
+            className="space-y-1"
+            onSubmit={handleSubmit((v) =>
+              a.act(async () => {
+                if (registering) {
+                  await api("/auth/register", profile, { method: "POST", body: v });
+                  nav("/login", { replace: true, state: { created: true, to } });
+                } else {
+                  await session.login(v.email, v.password);
+                  nav(to, { replace: true });
+                }
+              }),
+            )}
+          >
+            {registering && (
+              <Field label={t("name")}>
+                <input
+                  autoComplete="name"
+                  maxLength={255}
+                  aria-invalid={!!errors.display_name}
+                  {...register("display_name", { validate: (v) => !!v.trim() })}
+                />
+              </Field>
+            )}
+            <Field label={t("email")}>
+              <input
+                type="email"
+                autoComplete="username"
+                maxLength={320}
+                aria-invalid={!!errors.email}
+                {...register("email", {
+                  validate: (v) => z.email().safeParse(v).success,
+                })}
+              />
+            </Field>
+            <Field label={t("password")}>
+              <input
+                type="password"
+                autoComplete={registering ? "new-password" : "current-password"}
+                aria-invalid={!!errors.password}
+                {...register("password", {
+                  required: true,
+                  minLength: registering ? 12 : 1,
+                  maxLength: 128,
+                })}
+              />
+            </Field>
+            {registering && (
+              <small className="mb-3 block text-xs text-gov-muted">
+                {t("passwordHint")}
+              </small>
+            )}
+            {Object.keys(errors).length > 0 && (
+              <p role="alert" className="text-sm text-red-700">
+                {t("required")}
+              </p>
+            )}
+            <Notice error={a.error} login />
+            <Button className="mt-2 w-full" disabled={a.pending}>
+              {t(a.pending ? "wait" : registering ? "register" : "login")}
+            </Button>
+          </form>
+          <p className="mt-5 text-center text-sm text-gov-muted">
+            {t(registering ? "existing" : "newAccount")}{" "}
+            <Link
+              className="font-semibold text-gov-blue hover:underline"
+              to={registering ? "/login" : "/register"}
+              state={{ to }}
+            >
+              {t(registering ? "login" : "register")}
+            </Link>
+          </p>
+        </div>
       </div>
-      <h1>{t(registering ? "register" : "login")}</h1>
-      <p>{t("authNote")}</p>
-      {loc.state?.created && <p role="status">{t("created")}</p>}
-      <form
-        noValidate
-        onSubmit={handleSubmit((v) =>
-          a.act(async () => {
-            if (registering) {
-              await api("/auth/register", profile, { method: "POST", body: v });
-              nav("/login", { replace: true, state: { created: true, to } });
-            } else {
-              await session.login(v.email, v.password);
-              nav(to, { replace: true });
-            }
-          }),
-        )}
-      >
-        {registering && (
-          <Field label={t("name")}>
-            <input
-              autoComplete="name"
-              maxLength={255}
-              aria-invalid={!!errors.display_name}
-              {...register("display_name", { validate: (v) => !!v.trim() })}
-            />
-          </Field>
-        )}
-        <Field label={t("email")}>
-          <input
-            type="email"
-            autoComplete="username"
-            maxLength={320}
-            aria-invalid={!!errors.email}
-            {...register("email", {
-              validate: (v) => z.email().safeParse(v).success,
-            })}
-          />
-        </Field>
-        <Field label={t("password")}>
-          <input
-            type="password"
-            autoComplete={registering ? "new-password" : "current-password"}
-            aria-invalid={!!errors.password}
-            {...register("password", {
-              required: true,
-              minLength: registering ? 12 : 1,
-              maxLength: 128,
-            })}
-          />
-        </Field>
-        {registering && <small>{t("passwordHint")}</small>}
-        {Object.keys(errors).length > 0 && <p role="alert">{t("required")}</p>}
-        <Notice error={a.error} login />
-        <Button disabled={a.pending}>
-          {t(a.pending ? "wait" : registering ? "register" : "login")}
-        </Button>
-      </form>
-      <p>
-        {t(registering ? "existing" : "newAccount")}{" "}
-        <Link to={registering ? "/login" : "/register"} state={{ to }}>
-          {t(registering ? "login" : "register")}
-        </Link>
-      </p>
     </section>
   );
 }

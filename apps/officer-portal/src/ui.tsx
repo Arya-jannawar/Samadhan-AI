@@ -1,3 +1,4 @@
+import { Button } from "./components/ui/button";
 import { labels } from "./labels";
 import {
   createContext,
@@ -94,13 +95,13 @@ export function Pager({
   const label = useLabel();
   return (
     <div className="pager">
-      <button disabled={!page} onClick={() => set(page - 1)}>
+      <Button disabled={!page} onClick={() => set(page - 1)}>
         {label("Previous")}
-      </button>
+      </Button>
       <span>Page {page + 1}</span>
-      <button disabled={!more || page >= 499} onClick={() => set(page + 1)}>
+      <Button disabled={!more || page >= 499} onClick={() => set(page + 1)}>
         {label("Next")}
-      </button>
+      </Button>
     </div>
   );
 }

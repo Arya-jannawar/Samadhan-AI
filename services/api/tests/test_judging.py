@@ -1,5 +1,7 @@
 """Local fictional service requests and model behavior; no external evaluation inputs."""
 
+from types import SimpleNamespace
+
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -7,7 +9,7 @@ from test_casework import lab  # noqa: F401
 from test_registration import BASE, confirm
 
 from app.models import AuditEvent, Category, Grievance, GrievanceDraft
-from app.services import officer_advisory, routine_receipt
+from app.services import casework, officer_advisory, routine_receipt
 
 
 @pytest.fixture
@@ -43,6 +45,46 @@ def prepared(s):
     draft = r.json()
     preview = s.c.get(f"{BASE}/{draft['id']}/preview", headers=s.owner).json()
     return draft, preview["preview_token"]
+
+
+def test_policy_gate_marks_sensitive_fail_closed():
+    row = SimpleNamespace(
+        sensitive_snapshot=True,
+        identity_hiding_snapshot=False,
+        human_review_required=True,
+        category_id="cat",
+        department_id="dep",
+    )
+    cat = SimpleNamespace(
+        is_sensitive=True,
+        is_identity_hiding=False,
+        source_payload={"auto_resolution_allowed": True},
+        responsible_department_id="dep",
+    )
+    gate = casework.policy_gate(row, cat)
+    assert gate["reason"] == "restricted_category_policy"
+    assert gate["auto_close_forbidden"]
+    assert gate["auto_resolution_allowed"] is False
+    assert gate["advisory_withheld"]
+
+
+def test_policy_gate_routine_receipt_candidate():
+    row = SimpleNamespace(
+        sensitive_snapshot=False,
+        identity_hiding_snapshot=False,
+        human_review_required=False,
+        category_id="cat",
+        department_id="dep",
+    )
+    cat = SimpleNamespace(
+        is_sensitive=False,
+        is_identity_hiding=False,
+        source_payload={"auto_resolution_allowed": True},
+        responsible_department_id="dep",
+    )
+    gate = casework.policy_gate(row, cat)
+    assert gate["reason"] == "routine_auto_resolution_candidate"
+    assert gate["auto_resolution_allowed"]
 
 
 def test_receipt_lifecycle(eligible):

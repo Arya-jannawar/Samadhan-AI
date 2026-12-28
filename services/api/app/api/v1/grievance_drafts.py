@@ -3,11 +3,12 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import auth_settings, current_user
 from app.core.config import Settings
+from app.core.errors import DomainError
 from app.db.session import get_db
 from app.models import GrievanceDraft, User
 from app.schemas.clarification import ClarificationInput, QuestionView
@@ -17,6 +18,8 @@ from app.schemas.grievance_draft import (
     DraftEdit,
     DraftView,
     ExpectedVersion,
+    StructuredIntakeEligibility,
+    StructuredIntakeView,
 )
 from app.schemas.grievance_registration import ConfirmationInput, GrievanceView, PreviewView
 from app.services.clarification import answer_question, questions_for
@@ -29,6 +32,7 @@ from app.services.grievance_draft import (
     list_drafts,
 )
 from app.services.grievance_registration import confirm, preview
+from app.services.structured_intake import eligibility, structured_intake_draft
 
 router = APIRouter(prefix="/grievance-drafts", tags=["grievance drafts"])
 
@@ -99,6 +103,44 @@ def analyze(
 ):
     with Session(bind=session.get_bind(), expire_on_commit=False) as owned:
         return analyze_draft(owned, user.id, str(draft_id), payload.expected_version)
+
+
+@router.get("/{draft_id}/structured-intake/eligibility", response_model=StructuredIntakeEligibility)
+def structured_intake_eligibility(
+    draft_id: UUID,
+    version: Annotated[int, Query(ge=1)],
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_db)],
+    request: Request,
+):
+    provider = getattr(request.app.state, "intake_provider", None)
+    provider_available = bool(provider and provider.available)
+    return eligibility(
+        session, user.id, str(draft_id), version, provider_available=provider_available
+    )
+
+
+@router.post("/{draft_id}/structured-intake", response_model=StructuredIntakeView)
+def structured_intake(
+    draft_id: UUID,
+    payload: ExpectedVersion,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_db)],
+    request: Request,
+    consent: Annotated[str | None, Header(alias="X-Structured-Intake-Consent")] = None,
+):
+    if consent != "explicit":
+        raise DomainError("consent_required", "Structured intake consent required", 403)
+    provider = getattr(request.app.state, "intake_provider", None)
+    with Session(bind=session.get_bind(), expire_on_commit=False) as owned:
+        return structured_intake_draft(
+            owned,
+            user.id,
+            str(draft_id),
+            payload.expected_version,
+            provider,
+            correlation_id=getattr(request.state, "correlation_id", None),
+        )
 
 
 @router.get("/{draft_id}/clarifications", response_model=list[QuestionView])

@@ -1,5 +1,5 @@
 import { Voice } from "./voice";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { MessageCircle, FileCheck2, Send, ShieldCheck } from "lucide-react";
@@ -10,6 +10,8 @@ import {
   grievance,
   preview,
   question,
+  structuredIntake,
+  structuredIntakeEligibility,
   workflow,
   type Draft,
   type Flow,
@@ -17,8 +19,37 @@ import {
   type Preview,
 } from "./contracts";
 import { useLang } from "./i18n";
-import { Field, Frame, Notice, Panel, submit, useAction } from "./common";
+import { Field, Frame, Notice, submit, useAction } from "./common";
 import { Button } from "./components/ui/button";
+
+function ChatMessage({
+  role,
+  label,
+  children,
+}: {
+  role: "system" | "assistant" | "citizen";
+  label?: string;
+  children: ReactNode;
+}) {
+  const align =
+    role === "citizen" ? "ml-auto items-end text-right" : "mr-auto items-start";
+  const bubble =
+    role === "citizen"
+      ? "rounded-2xl rounded-br-sm bg-gov-blue px-4 py-3 text-white shadow-sm"
+      : role === "assistant"
+        ? "rounded-2xl rounded-bl-sm border border-gov-border bg-gov-sky/80 px-4 py-3 text-gov-navy"
+        : "rounded-lg bg-slate-100 px-3 py-2 text-sm text-gov-muted";
+  return (
+    <div className={`flex max-w-[92%] flex-col gap-1 ${align}`}>
+      {label ? (
+        <span className="text-[0.7rem] font-bold tracking-wide text-gov-muted uppercase">
+          {label}
+        </span>
+      ) : null}
+      <div className={bubble}>{children}</div>
+    </div>
+  );
+}
 
 function Editor({
   initial,
@@ -70,7 +101,7 @@ function Editor({
           onChange={(e) => setText(e.target.value)}
         />
       </Field>
-      <div className="columns">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("locality") + " · " + t("optional")}>
           <input
             maxLength={255}
@@ -104,38 +135,110 @@ function Editor({
   );
 }
 export function NewDraft() {
-  const { t } = useLang(),
+  const { t, locale } = useLang(),
     a = useAction(),
     nav = useNavigate();
-  const [uncertain, setUncertain] = useState(false);
+  const [uncertain, setUncertain] = useState(false),
+    [text, setText] = useState(""),
+    [loc, setLoc] = useState(""),
+    [area, setArea] = useState(""),
+    [lang, setLang] = useState<Locale>(locale);
   return (
     <Frame title={t("submit")}>
-      <Panel title={t("describe")}>
-        <p>{t("localNote")}</p>
-        <Editor
-          busy={a.pending || uncertain}
-          onSave={(x) =>
-            a.act(async () => {
-              try {
-                const d = await api("/grievance-drafts", draft, {
-                  method: "POST",
-                  body: x,
+      <div className="gov-card flex flex-col overflow-hidden">
+        <div
+          className="flex max-h-[min(62vh,540px)] flex-col gap-3 overflow-y-auto px-4 py-4"
+          role="log"
+          aria-live="polite"
+        >
+          <ChatMessage role="assistant" label={t("chatAssistant")}>
+            {t("describeBody")}
+          </ChatMessage>
+          <ChatMessage role="system" label={t("private")}>
+            {t("localNote")}
+          </ChatMessage>
+          <ChatMessage role="system">{t("chatStartHint")}</ChatMessage>
+        </div>
+        <div className="sticky bottom-0 border-t border-gov-border bg-white px-4 py-4">
+          <form
+            onSubmit={(e) =>
+              submit(e, () => {
+                if (!text.trim()) return;
+                void a.act(async () => {
+                  try {
+                    const d = await api("/grievance-drafts", draft, {
+                      method: "POST",
+                      body: {
+                        complaint_text: text.trim(),
+                        language: lang,
+                        locality: loc.trim() || null,
+                        taluka: area.trim() || null,
+                      },
+                    });
+                    nav("/draft/" + d.id, { replace: true });
+                  } catch (e) {
+                    if (
+                      e instanceof ApiError &&
+                      (e.status === 0 || e.status >= 500)
+                    )
+                      setUncertain(true);
+                    throw e;
+                  }
                 });
-                nav("/draft/" + d.id, { replace: true });
-              } catch (e) {
-                if (
-                  e instanceof ApiError &&
-                  (e.status === 0 || e.status >= 500)
-                )
-                  setUncertain(true);
-                throw e;
-              }
-            })
-          }
-        />
-        <Notice error={a.error} />
-        {uncertain && <Link to="/dashboard">{t("manual")}</Link>}
-      </Panel>
+              })
+            }
+          >
+            {import.meta.env.VITE_PHASE10_LAB === "true" && (
+              <Voice
+                language={lang}
+                onUse={(spoken) => setText((v) => (v ? v + "\n" + spoken : spoken))}
+              />
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t("locality") + " · " + t("optional")}>
+                <input
+                  maxLength={255}
+                  value={loc}
+                  onChange={(e) => setLoc(e.target.value)}
+                />
+              </Field>
+              <Field label={t("taluka") + " · " + t("optional")}>
+                <input
+                  maxLength={255}
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                />
+              </Field>
+            </div>
+            <Field label={t("description")}>
+              <textarea
+                required
+                rows={4}
+                maxLength={10000}
+                placeholder={t("chatPlaceholder")}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+            </Field>
+            <Field label={t("language")}>
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value as Locale)}
+              >
+                <option value="en">English</option>
+                <option value="hi">हिन्दी</option>
+                <option value="mr">मराठी</option>
+              </select>
+            </Field>
+            <Button disabled={a.pending || uncertain || !text.trim()}>
+              <Send size={17} />
+              {t("save")}
+            </Button>
+            <Notice error={a.error} />
+            {uncertain && <Link to="/dashboard">{t("manual")}</Link>}
+          </form>
+        </div>
+      </div>
     </Frame>
   );
 }
@@ -170,7 +273,8 @@ function Conversation({ initial }: { initial: Draft }) {
     [f, setF] = useState<Flow | null>(null),
     [history, setHistory] = useState<{ q: string; a: string }[]>([]),
     [lost, setLost] = useState(false),
-    [ambiguous, setAmbiguous] = useState(false);
+    [ambiguous, setAmbiguous] = useState(false),
+    [structuredSummary, setStructuredSummary] = useState<string | null>(null);
   const url = "/grievance-drafts/" + d.id,
     locked = ["abandoned", "confirmed"].includes(d.state);
   const qs = useQuery({
@@ -178,6 +282,19 @@ function Conversation({ initial }: { initial: Draft }) {
     enabled: !locked,
     queryFn: ({ signal }) =>
       api(url + "/clarifications", question.array(), { signal }),
+  });
+  const structured = useQuery({
+    queryKey: ["structured-intake", d.id, d.version],
+    enabled:
+      import.meta.env.VITE_PHASE11_LAB === "true" && !locked && !editing,
+    queryFn: ({ signal }) =>
+      api(
+        url +
+          "/structured-intake/eligibility?version=" +
+          encodeURIComponent(String(d.version)),
+        structuredIntakeEligibility,
+        { signal },
+      ),
   });
   const active = f && f.outcome === "waiting",
     current = active ? qs.data?.find((x) => x.id === f.target) : qs.data?.[0];
@@ -292,91 +409,151 @@ function Conversation({ initial }: { initial: Draft }) {
       throw e;
     }
   }
+  const showClarify =
+    !locked &&
+    !ambiguous &&
+    !lost &&
+    !editing &&
+    (!f || (active && f.gate === "clarification"));
+  const showConfirm =
+    !locked &&
+    !ambiguous &&
+    !lost &&
+    !editing &&
+    (!f || (active && f.gate === "confirmation"));
   return (
-    <>
-      <div className="notice info">
-        <ShieldCheck size={19} />
-        {t("localNote")}
-      </div>
-      <Panel title={t("description")}>
-        <div className="bubble citizen">{d.complaint_text}</div>
+    <div className="gov-card flex flex-col overflow-hidden">
+      <div
+        className="flex max-h-[min(62vh,540px)] flex-col gap-3 overflow-y-auto px-4 py-4"
+        role="log"
+        aria-live="polite"
+      >
+        <ChatMessage role="system" label={t("private")}>
+          <ShieldCheck size={17} /> {t("localNote")}
+        </ChatMessage>
+        <ChatMessage role="citizen" label={t("chatYou")}>
+          {d.complaint_text}
+        </ChatMessage>
+        {(structuredSummary ?? d.summary) && (
+          <ChatMessage role="assistant" label={t("chatAssistant")}>
+            <p className="gov-pill mb-2">{t("structuredSummary")}</p>
+            <p>{structuredSummary ?? d.summary}</p>
+          </ChatMessage>
+        )}
         <p>
-          <span className="pill">{label(d.state)}</span>
+          <span className="gov-pill">{label(d.state)}</span>
         </p>
-        {!locked && !f && (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              edit(!editing);
-              clear();
-            }}
-          >
-            {t(editing ? "cancel" : "edit")}
-          </Button>
-        )}
-        {editing && (
-          <Editor
-            initial={d}
-            busy={a.pending}
-            onSave={(x) =>
-              work(async () => {
-                setD(
-                  await api(url, draft, {
-                    method: "PATCH",
-                    body: { ...x, expected_version: d.version },
-                  }),
-                );
-                edit(false);
-                setHistory([]);
-                clear();
-              })
-            }
-          />
-        )}
-      </Panel>
-      <Notice error={a.error} />
-      {locked || ambiguous || lost ? (
-        <Panel title={t("status")}>
-          <p>{lost ? t("lost") : ambiguous ? t("error") : label(d.state)}</p>
-          <Link to="/dashboard">{t("manual")}</Link>
-        </Panel>
-      ) : (
-        !editing && (
+        {history.map((v, i) => (
+          <div key={i}>
+            <ChatMessage role="assistant" label={t("chatAssistant")}>
+              {v.q}
+            </ChatMessage>
+            <ChatMessage role="citizen" label={t("chatYou")}>
+              {v.a}
+            </ChatMessage>
+          </div>
+        ))}
+        {showClarify && current ? (
+          <ChatMessage role="assistant" label={t("chatAssistant")}>
+            <MessageCircle size={18} /> {current.question}
+          </ChatMessage>
+        ) : showClarify ? (
+          <ChatMessage role="assistant" label={t("chatAssistant")}>
+            {qs.isPending ? t("loading") : t("review")}
+          </ChatMessage>
+        ) : null}
+        {showConfirm && p ? (
+          <div className="mr-auto max-w-[92%]">
+            <span className="text-[0.7rem] font-bold tracking-wide text-gov-muted uppercase">
+              {t("chatAssistant")}
+            </span>
+            <div className="mt-1 rounded-lg border border-gov-border bg-white p-4 shadow-sm">
+              <dl>
+                {(
+                  [
+                    [t("description"), p.draft.summary ?? p.draft.complaint_text],
+                    [t("locality"), p.draft.locality],
+                    [t("taluka"), p.draft.taluka],
+                    [
+                      t("category"),
+                      p.classification.candidate_category_id ?? t("noProposal"),
+                    ],
+                    [
+                      t("dept"),
+                      p.classification.recommended_department_id ??
+                        t("noProposal"),
+                    ],
+                    ...p.clarification_answers.map((x) => [
+                      t(
+                        x.question_type === "locality"
+                          ? "locality"
+                          : x.question_type === "taluka"
+                            ? "taluka"
+                            : "onset",
+                      ),
+                      x.is_unknown ? t("unknown") : x.answer,
+                    ]),
+                  ] as (string | null)[][]
+                ).map(
+                  ([k, v], i) =>
+                    v && (
+                      <div key={i}>
+                        <dt>{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ),
+                )}
+              </dl>
+              {p.draft.human_review_required && (
+                <p className="gov-pill mt-3">{t("reviewNeeded")}</p>
+              )}
+            </div>
+          </div>
+        ) : null}
+        <Notice error={a.error} />
+        <Notice error={qs.error} />
+        {locked || ambiguous || lost ? (
+          <ChatMessage role="system" label={t("status")}>
+            <p>{lost ? t("lost") : ambiguous ? t("error") : label(d.state)}</p>
+            <Link to="/dashboard">{t("manual")}</Link>
+          </ChatMessage>
+        ) : null}
+        {!locked && !ambiguous && !lost && !editing && (
           <>
             {import.meta.env.VITE_WORKFLOW_ENABLED === "true" && (
-              <Panel title={t("workflow")}>
+              <ChatMessage role="assistant" label={t("workflow")}>
                 <p>{t("workflowNote")}</p>
                 {!f ? (
-                  <Button
-                    variant="secondary"
-                    disabled={a.pending}
-                    onClick={() =>
-                      work(async () => {
-                        clear();
-                        takeFlow(
-                          await api("/workflows", workflow, {
-                            method: "POST",
-                            body: { kind: "draft", resource: d.id },
-                          }),
-                        );
-                      })
-                    }
-                  >
-                    {t("start")}
-                  </Button>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button
+                      variant="secondary"
+                      disabled={a.pending}
+                      onClick={() =>
+                        work(async () => {
+                          clear();
+                          takeFlow(
+                            await api("/workflows", workflow, {
+                              method: "POST",
+                              body: { kind: "draft", resource: d.id },
+                            }),
+                          );
+                        })
+                      }
+                    >
+                      {t("start")}
+                    </Button>
+                  </div>
                 ) : (
                   <>
                     <p aria-live="polite">{label(f.gate ?? f.outcome)}</p>
-                    <div className="actions">
+                    <div className="mt-2 flex flex-wrap gap-2">
                       <Button
                         variant="secondary"
                         disabled={a.pending}
                         onClick={() =>
                           work(async () => {
                             try {
-                              takeFlow(
-                                await api("/workflows/" + f.run, workflow),
-                              );
+                              takeFlow(await api("/workflows/" + f.run, workflow));
                             } catch (e) {
                               if (e instanceof ApiError && e.status === 404)
                                 setLost(true);
@@ -419,10 +596,20 @@ function Conversation({ initial }: { initial: Draft }) {
                     </div>
                   </>
                 )}
-              </Panel>
+              </ChatMessage>
             )}
             {!f && (
-              <Panel title={t("local")}>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={a.pending}
+                  onClick={() => {
+                    edit(!editing);
+                    clear();
+                  }}
+                >
+                  {t(editing ? "cancel" : "edit")}
+                </Button>
                 <Button
                   variant="secondary"
                   disabled={a.pending}
@@ -439,127 +626,100 @@ function Conversation({ initial }: { initial: Draft }) {
                 >
                   {t("analyze")}
                 </Button>
-              </Panel>
-            )}
-            {(!f || (active && f.gate === "clarification")) && (
-              <Panel title={t("questions")}>
-                <Notice error={qs.error} />
-                {history.map((v, i) => (
-                  <div key={i}>
-                    <p className="bubble">{v.q}</p>
-                    <p className="bubble citizen">{v.a}</p>
-                  </div>
-                ))}
-                {current ? (
-                  <>
-                    <p className="bubble">
-                      <MessageCircle size={18} />
-                      {current.question}
-                    </p>
-                    <form onSubmit={(e) => submit(e, () => respond(false))}>
-                      <Field label={t("answer")}>
-                        <input
-                          value={answer}
-                          onChange={(e) => setAnswer(e.target.value)}
-                          maxLength={255}
-                        />
-                      </Field>
-                      <div className="actions">
-                        <Button disabled={a.pending || !answer.trim()}>
-                          {t("send")}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          disabled={a.pending}
-                          onClick={() => respond(true)}
-                        >
-                          {t("unknown")}
-                        </Button>
-                      </div>
-                    </form>
-                  </>
-                ) : (
-                  <p>{qs.isPending ? t("loading") : t("review")}</p>
+                {structured.data?.eligible && (
+                  <Button
+                    variant="secondary"
+                    disabled={a.pending}
+                    title={t("structuredNote")}
+                    onClick={() =>
+                      work(async () => {
+                        const r = await api(url + "/structured-intake", structuredIntake, {
+                          method: "POST",
+                          body: { expected_version: d.version },
+                          headers: { "X-Structured-Intake-Consent": "explicit" },
+                        });
+                        setD(r.draft);
+                        setStructuredSummary(r.advisory.summary);
+                        await getPreview();
+                      })
+                    }
+                  >
+                    {t("structuredAnalyze")}
+                  </Button>
                 )}
-              </Panel>
-            )}
-            {(!f || (active && f.gate === "confirmation")) && (
-              <Panel title={t("review")}>
-                <Button
-                  variant="secondary"
-                  disabled={a.pending}
-                  onClick={() => work(getPreview)}
-                >
-                  <FileCheck2 size={17} />
-                  {t("preview")}
-                </Button>
-                {p && (
-                  <>
-                    <dl>
-                      {(
-                        [
-                          [
-                            t("description"),
-                            p.draft.summary ?? p.draft.complaint_text,
-                          ],
-                          [t("locality"), p.draft.locality],
-                          [t("taluka"), p.draft.taluka],
-                          [
-                            t("category"),
-                            p.classification.candidate_category_id ??
-                              t("noProposal"),
-                          ],
-                          [
-                            t("dept"),
-                            p.classification.recommended_department_id ??
-                              t("noProposal"),
-                          ],
-                          ...p.clarification_answers.map((x) => [
-                            t(
-                              x.question_type === "locality"
-                                ? "locality"
-                                : x.question_type === "taluka"
-                                  ? "taluka"
-                                  : "onset",
-                            ),
-                            x.is_unknown ? t("unknown") : x.answer,
-                          ]),
-                        ] as (string | null)[][]
-                      ).map(
-                        ([k, v], i) =>
-                          v && (
-                            <div key={i}>
-                              <dt>{k}</dt>
-                              <dd>{v}</dd>
-                            </div>
-                          ),
-                      )}
-                    </dl>
-                    {p.draft.human_review_required && (
-                      <p className="pill">{t("reviewNeeded")}</p>
-                    )}
-                    <label className="check">
-                      <input
-                        type="checkbox"
-                        checked={agree}
-                        onChange={(e) => setAgree(e.target.checked)}
-                      />
-                      {t("agree")}
-                    </label>
-                    <Button
-                      disabled={!agree || a.pending}
-                      onClick={() => work(confirm)}
-                    >
-                      {t("confirm")}
-                    </Button>
-                  </>
+                {showConfirm && (
+                  <Button
+                    variant="secondary"
+                    disabled={a.pending}
+                    onClick={() => work(getPreview)}
+                  >
+                    <FileCheck2 size={17} />
+                    {t("preview")}
+                  </Button>
                 )}
-              </Panel>
+              </div>
             )}
           </>
-        )
-      )}
-    </>
+        )}
+      </div>
+      <div className="sticky bottom-0 border-t border-gov-border bg-white px-4 py-4">
+        {editing ? (
+          <Editor
+            initial={d}
+            busy={a.pending}
+            onSave={(x) =>
+              work(async () => {
+                setD(
+                  await api(url, draft, {
+                    method: "PATCH",
+                    body: { ...x, expected_version: d.version },
+                  }),
+                );
+                edit(false);
+                setHistory([]);
+                clear();
+              })
+            }
+          />
+        ) : showClarify && current ? (
+          <form onSubmit={(e) => submit(e, () => respond(false))}>
+            <Field label={t("answer")}>
+              <input
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                maxLength={255}
+              />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={a.pending || !answer.trim()}>
+                {t("send")}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={a.pending}
+                onClick={() => respond(true)}
+              >
+                {t("unknown")}
+              </Button>
+            </div>
+          </form>
+        ) : showConfirm && p && !locked && !ambiguous && !lost ? (
+          <>
+            <label className="mt-3 flex items-start gap-2 text-sm text-gov-navy">
+              <input
+                type="checkbox"
+                checked={agree}
+                onChange={(e) => setAgree(e.target.checked)}
+              />
+              {t("agree")}
+            </label>
+            <Button disabled={!agree || a.pending} onClick={() => work(confirm)}>
+              {t("confirm")}
+            </Button>
+          </>
+        ) : null}
+      </div>
+    </div>
   );
 }

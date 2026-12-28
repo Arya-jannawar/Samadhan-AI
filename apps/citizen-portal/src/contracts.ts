@@ -45,6 +45,32 @@ export const analysis = z.object({
     missing_information: z.array(z.string()),
   }),
 });
+export const structuredIntakeEligibility = z.object({
+  fixture_only: z.literal(true),
+  provider_available: z.boolean(),
+  eligible: z.boolean(),
+});
+export const structuredIntake = z.object({
+  draft,
+  classification,
+  extraction: z.object({
+    problem_description: z.string(),
+    source: z.literal("local_deterministic"),
+    missing_information: z.array(z.string()),
+  }),
+  advisory: z.object({
+    source: z.literal("groq_advisory"),
+    provider: z.enum(["fictional_transport", "groq_intake", "openai_intake"]),
+    summary: z.string(),
+    clarification_field: z
+      .enum(["locality", "taluka", "incident_date"])
+      .nullable(),
+    clarification: z.string().nullable(),
+    missing_information: z.array(
+      z.enum(["locality", "taluka", "incident_date"]),
+    ),
+  }),
+});
 export const question = z.object({
   id,
   question_type: z.enum(["locality", "taluka", "onset"]),

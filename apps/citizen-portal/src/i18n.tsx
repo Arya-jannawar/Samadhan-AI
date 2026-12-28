@@ -60,6 +60,22 @@ const words = {
     "नोंदणीपासून मागोव्यापर्यंत सोपे टप्पे.",
   ],
   describe: ["Describe your issue", "समस्या बताएँ", "समस्या सांगा"],
+  chatAssistant: [
+    "Samadhan assistant",
+    "समाधान सहायक",
+    "समाधान सहाय्यक",
+  ],
+  chatYou: ["You", "आप", "तुम्ही"],
+  chatPlaceholder: [
+    "Describe what happened in your own words…",
+    "अपने शब्दों में बताएँ क्या हुआ…",
+    "काय घडले ते आपल्या शब्दांत सांगा…",
+  ],
+  chatStartHint: [
+    "Send your message to start a confidential draft. You will review and confirm before anything is registered.",
+    "गोपनीय मसौदा शुरू करने के लिए संदेश भेजें। पंजीकरण से पहले आप समीक्षा और पुष्टि करेंगे।",
+    "गोपनीय मसुदा सुरू करण्यासाठी संदेश पाठवा. नोंदणीपूर्वी तुम्ही तपासणी व पुष्टी कराल.",
+  ],
   describeBody: [
     "Tell us what happened and add any broad location details you know.",
     "क्या हुआ और स्थान की सामान्य जानकारी दें।",
@@ -173,6 +189,21 @@ const words = {
     "स्थानिक नियमांवर आधारित सेवा माहिती मांडते. नोंदणीपूर्वी तुम्ही बदल करू शकता.",
   ],
   analyze: ["Analyze draft", "मसौदे का विश्लेषण", "मसुदा तपासा"],
+  structuredAnalyze: [
+    "Structured summary (AI lab)",
+    "संरचित सारांश (AI लैब)",
+    "संरचित सारांश (AI लॅब)",
+  ],
+  structuredNote: [
+    "OpenAI first, Groq fallback. Approved fictional water fixtures only; verbatim text is not sent.",
+    "पहले OpenAI, फिर Groq। केवल अनुमोदित काल्पनिक पानी के उदाहरण; मूल पाठ नहीं भेजा जाता।",
+    "प्रथम OpenAI, नंतर Groq. फक्त मंजूर काल्पनिक पाण्याचे उदाहरण; मूळ मजकूर पाठविला जात नाही.",
+  ],
+  structuredSummary: [
+    "Structured summary",
+    "संरचित सारांश",
+    "संरचित सारांश",
+  ],
   questions: ["Clarifications", "स्पष्टीकरण", "स्पष्टीकरण"],
   answer: ["Your answer", "आपका उत्तर", "तुमचे उत्तर"],
   send: ["Send answer", "उत्तर भेजें", "उत्तर पाठवा"],

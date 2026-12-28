@@ -1,0 +1,57 @@
+/* Keep native keyboard, form and mobile picker behavior. */
+select, .lang select {
+  appearance: none;
+  color-scheme: dark;
+  color: #fafafa;
+  background: #212121 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' stroke='%23c6c6c6' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border: 1px solid #404040;
+  border-radius: 10px;
+  padding: 10px 34px 10px 12px;
+  cursor: pointer;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.language, .lang {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.language select, .lang select {
+  width: auto;
+  padding-block: 4px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+select:hover { border-color: #777; }
+@supports (appearance: base-select) {
+  select, .lang select, ::picker(select) { appearance: base-select; }
+  select::picker-icon { display: none; }
+  ::picker(select) {
+    background: #202020;
+    color: white;
+    border: 1px solid #383838;
+    border-radius: 14px;
+    padding: 5px;
+    margin-block: 5px;
+    min-width: min(160px, 90vw);
+    max-width: 94vw;
+    box-shadow: 0 10px 30px #0003;
+  }
+  option {
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  option:checked { background: #303030; }
+  option:hover, option:focus { background: #404040; }
+  option::checkmark { order: 1; margin-left: auto; }
+}
+button:enabled { cursor: pointer; }
+input[type="checkbox"] { accent-color: #086953; }
+:focus-visible:not(main) { outline: 3px solid #d98624; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

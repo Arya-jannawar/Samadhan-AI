@@ -1,3 +1,4 @@
+import { Button } from "./components/ui/button";
 import { useState } from "react";
 import { detail } from "./contracts";
 import { z } from "zod";
@@ -89,24 +90,28 @@ const group = z.object({
   members: member.array(),
 });
 const relationship = z.union([pair, group]);
+export const slaView = view;
+
 export function Intelligence({
   gid,
   dep,
   proposals,
+  defaultTab = "Historical evidence",
 }: {
   gid: string;
   dep: string;
   proposals: string[];
+  defaultTab?: string;
 }) {
-  const [tab, setTab] = useState("");
+  const [tab, setTab] = useState(defaultTab);
   return (
     <Panel title="Decision support">
       <div className="tabs">
         {["Historical evidence", "Duplicate review", "SLA and escalation"].map(
           (v) => (
-            <button aria-pressed={tab === v} key={v} onClick={() => setTab(v)}>
+            <Button aria-pressed={tab === v} key={v} onClick={() => setTab(v)}>
               {v}
-            </button>
+            </Button>
           ),
         )}
       </div>
@@ -128,7 +133,7 @@ function Evidence({ gid }: { gid: string }) {
       <p>
         Only authorized, receipt-backed historical evidence may be released.
       </p>
-      <button
+      <Button
         disabled={a.busy || a.uncertain}
         onClick={() => {
           setRecommendation(undefined);
@@ -144,7 +149,7 @@ function Evidence({ gid }: { gid: string }) {
         }}
       >
         Request advisory
-      </button>
+      </Button>
       {a.error instanceof ApiError && a.error.status === 503 ? (
         <p role="alert">Historical evidence release is unavailable.</p>
       ) : (
@@ -190,7 +195,7 @@ function Duplicates({ gid, dep }: { gid: string; dep: string }) {
         Confirm the next review action
       </label>
       <fieldset disabled={a.busy || a.uncertain}>
-        <button
+        <Button
           disabled={!ack}
           onClick={() =>
             run(async () => {
@@ -199,7 +204,7 @@ function Duplicates({ gid, dep }: { gid: string; dep: string }) {
           }
         >
           Assess candidates
-        </button>
+        </Button>
         {list.data?.candidates.length === 0 && <p>No current candidates.</p>}
         {list.data?.candidates.map((c) => (
           <article key={c.pair_id}>
@@ -215,7 +220,7 @@ function Duplicates({ gid, dep }: { gid: string; dep: string }) {
                 .join(" · ")}
             </p>
             {["accept", "reject"].map((d) => (
-              <button
+              <Button
                 key={d}
                 disabled={!ack}
                 onClick={() =>
@@ -241,7 +246,7 @@ function Duplicates({ gid, dep }: { gid: string; dep: string }) {
                 }
               >
                 {d} pair
-              </button>
+              </Button>
             ))}
           </article>
         ))}
@@ -255,7 +260,7 @@ function Duplicates({ gid, dep }: { gid: string; dep: string }) {
             }}
           />
         </label>
-        <button
+        <Button
           disabled={!z.uuid().safeParse(id).success}
           onClick={() =>
             void a.act(async () =>
@@ -266,7 +271,7 @@ function Duplicates({ gid, dep }: { gid: string; dep: string }) {
           }
         >
           Inspect membership
-        </button>
+        </Button>
         {item && (
           <>
             <p>
@@ -281,7 +286,7 @@ function Duplicates({ gid, dep }: { gid: string; dep: string }) {
                 </li>
               ))}
             </ul>
-            <button
+            <Button
               disabled={!ack}
               onClick={() =>
                 run(async () =>
@@ -304,7 +309,7 @@ function Duplicates({ gid, dep }: { gid: string; dep: string }) {
               }
             >
               Withdraw incorrect link
-            </button>
+            </Button>
           </>
         )}
         <label>
@@ -314,7 +319,7 @@ function Duplicates({ gid, dep }: { gid: string; dep: string }) {
             onChange={(e) => setRoster(e.target.value)}
           />
         </label>
-        <button
+        <Button
           disabled={!ack}
           onClick={() =>
             run(async () => {
@@ -341,7 +346,7 @@ function Duplicates({ gid, dep }: { gid: string; dep: string }) {
           }
         >
           Assemble reviewed group
-        </button>
+        </Button>
       </fieldset>
     </>
   );
@@ -391,7 +396,7 @@ function Deadline({ gid, proposals }: { gid: string; proposals: string[] }) {
         </>
       )}
       <fieldset disabled={a.busy || a.uncertain}>
-        <button
+        <Button
           onClick={() =>
             void a.act(async () => {
               await api(url + "/assessments", view, { method: "POST" });
@@ -399,8 +404,8 @@ function Deadline({ gid, proposals }: { gid: string; proposals: string[] }) {
           }
         >
           Record assessment
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={() =>
             void a.act(async () =>
               inspectProposal(
@@ -410,9 +415,9 @@ function Deadline({ gid, proposals }: { gid: string; proposals: string[] }) {
           }
         >
           Propose escalation
-        </button>
+        </Button>
         {proposals.map((pid) => (
-          <button
+          <Button
             key={pid}
             onClick={() =>
               void a.act(async () =>
@@ -421,7 +426,7 @@ function Deadline({ gid, proposals }: { gid: string; proposals: string[] }) {
             }
           >
             Review pending proposal {pid}
-          </button>
+          </Button>
         ))}
         <label>
           Existing proposal ID
@@ -434,7 +439,7 @@ function Deadline({ gid, proposals }: { gid: string; proposals: string[] }) {
             }}
           />
         </label>
-        <button
+        <Button
           disabled={!z.uuid().safeParse(id).success}
           onClick={() =>
             void a.act(async () =>
@@ -443,7 +448,7 @@ function Deadline({ gid, proposals }: { gid: string; proposals: string[] }) {
           }
         >
           Inspect proposal
-        </button>
+        </Button>
         {p && (
           <>
             <p>
@@ -458,7 +463,7 @@ function Deadline({ gid, proposals }: { gid: string; proposals: string[] }) {
               Confirm supervisor decision
             </label>
             {["accept", "reject"].map((d) => (
-              <button
+              <Button
                 key={d}
                 disabled={!ack || p.state !== "pending"}
                 onClick={() =>
@@ -490,7 +495,7 @@ function Deadline({ gid, proposals }: { gid: string; proposals: string[] }) {
                 }
               >
                 {d} escalation
-              </button>
+              </Button>
             ))}
           </>
         )}
@@ -545,9 +550,9 @@ export function Workflow() {
             Authorized run ID
             <input value={input} onChange={(e) => setInput(e.target.value)} />
           </label>
-          <button disabled={!z.uuid().safeParse(input).success}>
+          <Button disabled={!z.uuid().safeParse(input).success}>
             Inspect run
-          </button>
+          </Button>
         </form>
         <Notice error={events.error ?? status.error} />
         {status.data && (
@@ -589,15 +594,15 @@ export function Workflow() {
         ))}
         {events.data && (
           <div className="pager">
-            <button disabled={!page} onClick={() => setPage(page - 1)}>
+            <Button disabled={!page} onClick={() => setPage(page - 1)}>
               Previous
-            </button>
-            <button
+            </Button>
+            <Button
               disabled={events.data.length < 10 || page >= 999}
               onClick={() => setPage(page + 1)}
             >
               Next
-            </button>
+            </Button>
           </div>
         )}
       </Panel>
@@ -620,9 +625,9 @@ function Comparison({
     b = useRead(base + other, detail, open);
   return (
     <>
-      <button onClick={() => setOpen(!open)} aria-expanded={open}>
+      <Button onClick={() => setOpen(!open)} aria-expanded={open}>
         Compare individual cases
-      </button>
+      </Button>
       {open && (
         <>
           <Notice error={a.error ?? b.error} />

@@ -234,6 +234,7 @@ def detail(
                 item["note"] = None
         return dict(
             **cases.summary(row),
+            policy=cases.policy_gate(row, cat),
             advisory=advisory,
             statement=row.complaint_text if show_text else None,
             locality=row.locality if show_text else None,

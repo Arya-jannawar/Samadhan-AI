@@ -45,7 +45,22 @@ const advisory = z.discriminatedUnion("state", [
     confidence: z.number().min(0).max(1).nullable(),
   }),
 ]);
+export const policyGate = z.object({
+  reason: z.enum([
+    "awaiting_classification",
+    "restricted_category_policy",
+    "routine_auto_resolution_candidate",
+    "human_review_queue",
+  ]),
+  human_review_required: z.boolean(),
+  sensitive: z.boolean(),
+  identity_hiding: z.boolean(),
+  auto_resolution_allowed: z.boolean(),
+  auto_close_forbidden: z.boolean(),
+  advisory_withheld: z.boolean(),
+});
 export const detail = record.extend({
+  policy: policyGate.optional(),
   advisory: advisory.optional(),
   statement: z.string().nullable(),
   locality: z.string().nullable(),

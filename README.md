@@ -6,6 +6,16 @@ Team BedRock · HackFusion 4.0
 
 Civic complaints can be difficult to submit, route and track across departments. Samadhan AI aims to help citizens describe grievances and help officers assess, route and resolve them, with human oversight and privacy controls.
 
+## HackFusion demo (local lab)
+
+For judges and rehearsal, use the **[step-by-step demo script](docs/DEMO_SCRIPT.md)** covering auto-resolved receipt service, sensitive human review, and duplicate/escalation paths. On Linux, start the three-port lab with:
+
+```bash
+chmod +x scripts/linux-lab.sh && ./scripts/linux-lab.sh
+```
+
+Observability expectations and timeline setup: **[observability guide](docs/OBSERVABILITY.md)**. Map requirements to implementation: [HackFusion problem statement](https://hackfusion.in/problem-statement).
+
 ## Current status
 
 The local judging branch demonstrates a citizen-confirmed replacement tracking receipt and an officer-side English extractive summary, sentiment and uncalibrated confidence score. The dedicated fictional receipt policy has no matching supplied Category Master row. Organizer-category auto-resolution remains unverified. The receipt is issued as a separate resolved request, and the original grievance keeps its status. [Implementation, limits and browser rehearsal](docs/JUDGING_FUNCTIONAL.md)

@@ -182,6 +182,44 @@ def summary(row):
     )
 
 
+def policy_gate(row, category):
+    """Category-master-aligned gate for officer UI. Sensitive cases never auto-close."""
+    restricted = any(
+        flag is not False
+        for flag in (
+            row.sensitive_snapshot,
+            row.identity_hiding_snapshot,
+            row.human_review_required,
+            category.is_sensitive if category else None,
+            category.is_identity_hiding if category else None,
+        )
+    )
+    auto_flag = False
+    if category and isinstance(category.source_payload, dict):
+        auto_flag = category.source_payload.get("auto_resolution_allowed") is True
+    if category is None or row.category_id is None:
+        reason = "awaiting_classification"
+    elif restricted:
+        reason = "restricted_category_policy"
+    elif auto_flag:
+        reason = "routine_auto_resolution_candidate"
+    else:
+        reason = "human_review_queue"
+    return dict(
+        reason=reason,
+        human_review_required=bool(row.human_review_required or restricted or not auto_flag),
+        sensitive=row.sensitive_snapshot is True
+        or (category is not None and category.is_sensitive is True),
+        identity_hiding=row.identity_hiding_snapshot is True
+        or (category is not None and category.is_identity_hiding is True),
+        auto_resolution_allowed=auto_flag and not restricted,
+        auto_close_forbidden=restricted or row.sensitive_snapshot is not False,
+        advisory_withheld=restricted
+        or category is None
+        or (category and category.responsible_department_id != row.department_id),
+    )
+
+
 def citizen_case(db, actor, gid):
     from app.services.grievance_resource import load_owned_grievance
 
