@@ -10,7 +10,14 @@ from sqlalchemy import and_, exists, or_, select, text
 from sqlalchemy.exc import OperationalError
 
 from app.core.errors import DomainError
-from app.models import Category, Department, Grievance, GrievanceDraft, GrievanceStatusEvent
+from app.models import (
+    AuditEvent,
+    Category,
+    Department,
+    Grievance,
+    GrievanceDraft,
+    GrievanceStatusEvent,
+)
 from app.models.casework import CaseDecision, CaseMandate
 from app.services.audit import AuditInput, append_audit
 from app.services.authorization import authorize
@@ -185,18 +192,19 @@ def citizen_case(db, actor, gid):
 
 
 def history(db, gid, citizen=False, limit=25, offset=0):
-    query = select(CaseDecision).where(CaseDecision.grievance_id == gid)
+    query = select(CaseDecision, AuditEvent.actor_type).join(AuditEvent, CaseDecision.audit_id == AuditEvent.id).where(CaseDecision.grievance_id == gid)
     if citizen:
         query = query.where(CaseDecision.action.in_(("resolve", "accept", "dispute")))
     return [
         dict(
             id=d.id,
             action=d.action,
+            actor_type=actor_type,
             version=d.version,
             at=d.created_at,
             note=d.note if citizen or d.action in ("resolve", "accept", "dispute") else None,
         )
-        for d in db.scalars(query.order_by(CaseDecision.version.desc()).limit(limit).offset(offset))
+        for d, actor_type in db.execute(query.order_by(CaseDecision.version.desc()).limit(limit).offset(offset))
     ]
 
 

@@ -30,13 +30,23 @@ export const queue = z.object({
   items: record.array(),
 });
 export const decision = z.object({
+  actor_type: z.enum(["SYSTEM", "HUMAN"]).optional(),
   id: z.uuid(),
   version: z.number(),
   action: z.string(),
   note: z.string().nullable(),
   at: z.string(),
 });
+const advisory = z.discriminatedUnion("state", [
+  z.object({ state: z.enum(["unsupported", "policy_withheld", "unavailable"]) }),
+  z.object({
+    state: z.literal("advisory"), model: z.string(), summary: z.string(),
+    sentiment: z.enum(["positive", "neutral", "negative"]).nullable(),
+    confidence: z.number().min(0).max(1).nullable(),
+  }),
+]);
 export const detail = record.extend({
+  advisory: advisory.optional(),
   statement: z.string().nullable(),
   locality: z.string().nullable(),
   taluka: z.string().nullable(),

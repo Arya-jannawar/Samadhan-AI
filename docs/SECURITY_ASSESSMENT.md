@@ -32,3 +32,7 @@ No service was provisioned. Use the [existing privilege and recovery plan](DATAB
 4. Back up the disposable SQL and sealed artifacts, restore into a second isolated target, verify checksums, roles, receipts and recovery ordering. Capture aggregate timing, SQLSTATEs and sanitized results. Destroy only owner-designated disposable targets after approval.
 
 Phase 5/6 case retention, Phase 9/10 casework and outbox, and Phase 11 case trace scope/revocation have SQLite execution evidence only. The checklist prepares a future acceptance run; it grants no database authority.
+
+## Functional judging candidate
+
+Receipt fulfillment rechecks current owner, source privacy, duplicate status and policy at confirmation. Direct and guided confirmations share the same transaction. The UI capability grants no authority. Replay, policy change, atomicity and dispute tests cover system-issued resolutions. Officer inference is local, restricted by department and independent privacy flags, and cannot act on grievances. [Implementation and reproduction](JUDGING_FUNCTIONAL.md)

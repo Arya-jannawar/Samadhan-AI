@@ -40,12 +40,13 @@ def create_officer_lab(
 ):
     lab_path()
     app = create_app()
+    app.state.receipt_service = True
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]"])
     if provider is not None and (type(provider) is not GroqLabProvider or not provider.available):
         raise ValueError("Only the reviewed fictional transport may be bound")
     app.state.voice_provider = provider
     app.state.approved_voice_fixture = approved_voice_fixture
-    runtime = WorkflowRuntime(Tools(SessionLocal, settings, provider=provider))
+    runtime = WorkflowRuntime(Tools(SessionLocal, settings, provider=provider, receipt_service=True))
     app.dependency_overrides[workflows.runtime] = lambda: runtime
     for module in (actions, casework, duplicates, sla, rag, voice, workflows):
         app.include_router(module.router, prefix=settings.api_v1_prefix)

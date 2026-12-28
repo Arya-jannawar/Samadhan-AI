@@ -27,8 +27,12 @@ from app.models import (
 from app.models.casework import CaseDecision
 from app.models.duplicates import DuplicatePair
 from app.models.sla import SlaAlert, SlaClock, SlaProposal
+from app.schemas.grievance_draft import DraftView
 from app.services import casework as cases
+from app.services.audit import AuditInput, append_audit
 from app.services.authorization import authorize
+from app.services.officer_advisory import officer_advisory
+from app.services.routine_receipt import eligible_category, prepare
 from app.workflow.contracts import Event, Node
 
 
@@ -41,6 +45,14 @@ Actor = Annotated[User, Depends(current_user)]
 Sessions = Annotated[sessionmaker, Depends(primary_sessions)]
 Limit = Annotated[int, Query(ge=1, le=50)]
 Offset = Annotated[int, Query(ge=0, le=10000)]
+
+
+@router.post("/mine/{gid}/receipt-draft", response_model=DraftView)
+def receipt_draft(gid: UUID, request: Request, actor: Actor, sessions: Sessions):
+    if not getattr(request.app.state, "receipt_service", False):
+        raise cases.hidden()
+    with cases.transaction(sessions, write=True) as db:
+        return DraftView.model_validate(prepare(db, actor.id, str(gid), request.state.correlation_id))
 
 
 @router.get("/access")
@@ -197,9 +209,9 @@ def queue(
 
 @router.get("/departments/{dep}/cases/{gid}")
 def detail(
-    dep: UUID, gid: UUID, actor: Actor, sessions: Sessions, limit: Limit = 25, offset: Offset = 0
+    request: Request, dep: UUID, gid: UUID, actor: Actor, sessions: Sessions, limit: Limit = 25, offset: Offset = 0
 ):
-    with cases.transaction(sessions) as db:
+    with cases.transaction(sessions, write=True) as db:
         row = db.scalar(cases.visible(db, actor.id, str(dep)).where(Grievance.id == str(gid)))
         if row is None:
             raise cases.hidden()
@@ -210,12 +222,19 @@ def detail(
             and row.identity_hiding_snapshot is False
         )
         assignment = cases.latest(db, row.id, "assign")
+        advisory = officer_advisory(row, cat)
+        if advisory["state"] == "advisory":
+            score = advisory["confidence"]
+            append_audit(db, AuditInput("SYSTEM", None, "advisory.infer", "grievance", row.id,
+                "advisory", "tone_abstained" if score is None else "tone_scored",
+                request.state.correlation_id, advisory["model"], score))
         decisions = cases.history(db, row.id, limit=limit, offset=offset)
         if not show_text:
             for item in decisions:
                 item["note"] = None
         return dict(
             **cases.summary(row),
+            advisory=advisory,
             statement=row.complaint_text if show_text else None,
             locality=row.locality if show_text else None,
             taluka=row.taluka if show_text else None,
@@ -289,12 +308,14 @@ def decide(
 
 
 @router.get("/mine/{gid}/resolutions")
-def resolutions(gid: UUID, actor: Actor, sessions: Sessions, limit: Limit = 25, offset: Offset = 0):
+def resolutions(gid: UUID, actor: Actor, sessions: Sessions, request: Request, limit: Limit = 25, offset: Offset = 0):
     with cases.transaction(sessions) as db:
         row = cases.citizen_case(db, actor.id, str(gid))
         return dict(
             status=row.status,
             version=row.version,
+            receipt_available=bool(getattr(request.app.state, "receipt_service", False)
+                                   and eligible_category(db, actor.id, row)),
             history=cases.history(db, row.id, True, limit, offset),
         )
 

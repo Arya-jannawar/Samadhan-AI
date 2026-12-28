@@ -69,7 +69,8 @@ def tracking_reference() -> str:
 
 
 def confirm(
-    session: Session, actor_id: str, draft_id: str, version: int, token: str, config: Settings
+    session: Session, actor_id: str, draft_id: str, version: int, token: str, config: Settings,
+    *, receipt_service=False,
 ) -> GrievanceView:
     preview_expired = validate_preview(token, actor_id, draft_id, version, config)
     domains = []
@@ -175,6 +176,9 @@ def confirm(
         )
         db.flush()
         enqueue(db, grievance.id, "registered", grievance.id, request_correlation_id.get())
+        if receipt_service and dialect == "sqlite":
+            from app.services.routine_receipt import issue_if_eligible
+            issue_if_eligible(db, grievance, draft, request_correlation_id.get())
         advance_domains(db, domains)
         return GrievanceView.model_validate(grievance)
 

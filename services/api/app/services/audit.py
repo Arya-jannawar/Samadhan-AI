@@ -70,7 +70,15 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
         or (item.actor_type == "SYSTEM" and item.actor_id is not None)
     ):
         raise ValueError("Invalid audit actor")
-    if item.model_id is not None or item.confidence is not None:
+    if item.action == "advisory.infer":
+        from app.services.officer_advisory import MODEL
+
+        if (item.actor_type != "SYSTEM" or item.target_type != "grievance" or not _uuid(item.target_id)
+                or item.model_id != MODEL or not _uuid(item.correlation_id)
+                or (item.confidence is not None and (type(item.confidence) is not float
+                    or not 0 <= item.confidence <= 1))):
+            raise ValueError("Invalid local model audit")
+    elif item.model_id is not None or item.confidence is not None:
         raise ValueError("AI audit metadata requires a future trusted AI integration")
     if item.target_type not in TARGET_TYPES:
         raise ValueError("Invalid audit target type")
@@ -90,7 +98,14 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
         or not _uuid(item.target_id) or not _uuid(item.correlation_id)
     ):
         raise ValueError("Invalid SLA audit")
+    if item.action == "receipt.issue" and (
+        item.actor_type != "SYSTEM" or item.target_type != "grievance"
+        or not _uuid(item.target_id) or not _uuid(item.correlation_id)
+    ):
+        raise ValueError("Invalid receipt audit")
     valid = {
+        "advisory.infer": {("advisory", "tone_scored"), ("advisory", "tone_abstained")},
+        "receipt.issue": {("succeeded", "tracking_receipt_issued")},
         **{f"case.{action}": {("succeeded", reason)} for action, reason in (
             ("route", "review_completed"), ("transfer", "transfer_reviewed"), ("assign", "officer_assigned"),
             ("start", "work_started"), ("resolve", "resolution_submitted"),
@@ -137,6 +152,8 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
         outcome=item.outcome,
         reason_code=item.reason_code,
         reason="structured_policy_event",
+        model_id=item.model_id,
+        confidence=item.confidence,
         correlation_id=correlation,
         created_at=datetime.now(UTC),
     )

@@ -248,6 +248,20 @@ export function CasePage({ dep, manage, audit }: { dep: string; manage: boolean;
             <h3>{label("Original citizen statement")}</h3>
             <p>{q.data.statement ?? "Content withheld by privacy policy."}</p>
           </Panel>
+          <Panel title="AI decision support">
+            {q.data.advisory?.state === "advisory" ? (
+              <>
+                <h3>Extractive summary</h3><p>{q.data.advisory.summary}</p>
+                <p>Sentiment: {q.data.advisory.sentiment ?? "Uncertain"}</p>
+                <p>Sentiment confidence: {q.data.advisory.confidence == null ? "Unavailable" :
+                  q.data.advisory.confidence.toFixed(2)}</p>
+                <p>Local English model · {q.data.advisory.model}. Confidence is the uncalibrated
+                  model score for the selected tone. It does not measure prediction accuracy or
+                  determine priority or resolution.</p>
+              </>
+            ) : <p>{q.data.advisory?.state === "policy_withheld" ? "Withheld by privacy or review policy." :
+              "Inference unavailable for this case."}</p>}
+          </Panel>
           <Decisions
             key={id + ":" + q.data.version}
             url={url}
@@ -263,7 +277,7 @@ export function CasePage({ dep, manage, audit }: { dep: string; manage: boolean;
             ))}
             {q.data.history.map((d) => (
               <p key={d.id}>
-                Human decision · {pretty(d.action)} ·{" "}
+                {d.actor_type === "SYSTEM" ? "Automated decision" : "Human decision"} · {pretty(d.action)} ·{" "}
                 {d.note ?? stamp(d.at, lang)}
               </p>
             ))}
