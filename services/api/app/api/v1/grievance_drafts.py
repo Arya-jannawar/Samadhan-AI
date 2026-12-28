@@ -37,6 +37,9 @@ from app.services.structured_intake import eligibility, structured_intake_draft
 router = APIRouter(prefix="/grievance-drafts", tags=["grievance drafts"])
 
 
+structured_router = APIRouter(prefix="/grievance-drafts", tags=["isolated structured intake"])
+
+
 @router.post("", response_model=DraftView, status_code=201)
 def create(
     payload: DraftCreate,
@@ -96,16 +99,18 @@ def abandon(
 
 @router.post("/{draft_id}/analyze", response_model=AnalysisView)
 def analyze(
+    request: Request,
     draft_id: UUID,
     payload: ExpectedVersion,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(get_db)],
 ):
     with Session(bind=session.get_bind(), expire_on_commit=False) as owned:
-        return analyze_draft(owned, user.id, str(draft_id), payload.expected_version)
+        return analyze_draft(owned, user.id, str(draft_id), payload.expected_version,
+                             catalog=getattr(request.app.state, "routing_service", False))
 
 
-@router.get("/{draft_id}/structured-intake/eligibility", response_model=StructuredIntakeEligibility)
+@structured_router.get("/{draft_id}/structured-intake/eligibility", response_model=StructuredIntakeEligibility)
 def structured_intake_eligibility(
     draft_id: UUID,
     version: Annotated[int, Query(ge=1)],
@@ -120,7 +125,7 @@ def structured_intake_eligibility(
     )
 
 
-@router.post("/{draft_id}/structured-intake", response_model=StructuredIntakeView)
+@structured_router.post("/{draft_id}/structured-intake", response_model=StructuredIntakeView)
 def structured_intake(
     draft_id: UUID,
     payload: ExpectedVersion,
@@ -169,12 +174,13 @@ def answer(
 
 @router.get("/{draft_id}/preview", response_model=PreviewView)
 def get_preview(
+    request: Request,
     draft_id: UUID,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(get_db)],
     config: Annotated[Settings, Depends(auth_settings)],
 ):
-    return preview(session, user.id, str(draft_id), config)
+    return preview(session, user.id, str(draft_id), config, catalog=getattr(request.app.state, "routing_service", False))
 
 
 @router.post("/{draft_id}/confirm", response_model=GrievanceView)

@@ -56,6 +56,28 @@ def setup(password):
         set_role_assignment(db, actor, role, department, granted=True)
 
 
+def provision_reviewer(email, department_code, password):
+    """Owner-operated local staffing. Creating a new identity cannot take over an existing one."""
+    from pydantic import EmailStr, TypeAdapter
+
+    lab_path()
+    email = str(TypeAdapter(EmailStr).validate_python(email)).lower()
+    if len(password) < 12:
+        raise ValueError("Password must have at least 12 characters")
+    with SessionLocal.begin() as db:
+        dept = db.scalar(select(Department).where(Department.external_id == department_code))
+        role = db.scalar(select(Role.id).where(Role.code == "department_admin"))
+        if not dept or not role or db.scalar(select(User.id).where(User.email == email)):
+            raise ValueError("Unknown department or account already exists")
+        user = User(email=email, display_name=f"{dept.external_id} duty reviewer",
+                    password_hash=hash_password(password))
+        db.add(user)
+        db.flush()
+        db.add(ActorAuthorizationVersion(actor_id=user.id, version=1))
+        db.flush()
+        set_role_assignment(db, user.id, role, dept.id, granted=True)
+
+
 def grant(reference):
     lab_path()
     with SessionLocal.begin() as db:

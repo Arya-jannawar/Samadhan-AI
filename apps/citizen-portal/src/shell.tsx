@@ -117,12 +117,13 @@ export function Shell() {
                 </Button>
               </>
             ) : (
+              <><Link className="signup-link" to="/register">{t("register")}</Link>
               <Button asChild>
                 <Link to="/login">
                   <UserRound size={17} />
                   {t("login")}
                 </Link>
-              </Button>
+              </Button></>
             )}
             <Button variant="secondary"
               type="button"

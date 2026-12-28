@@ -17,6 +17,7 @@ CONTRACT_VERSION = "1"
 MAX_TOP_K = 50
 MAX_TEXT_LENGTH = 4096
 HistoricalGrievanceId = Annotated[UUID, Field(description="Opaque SQL historical row ID")]
+Digest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$")]
 ApprovedText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TEXT_LENGTH)

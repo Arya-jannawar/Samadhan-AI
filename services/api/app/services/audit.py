@@ -98,13 +98,16 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
         or not _uuid(item.target_id) or not _uuid(item.correlation_id)
     ):
         raise ValueError("Invalid SLA audit")
-    if item.action == "receipt.issue" and (
+    if item.action in ("receipt.issue", "routing.fulfill") and (
         item.actor_type != "SYSTEM" or item.target_type != "grievance"
         or not _uuid(item.target_id) or not _uuid(item.correlation_id)
     ):
         raise ValueError("Invalid receipt audit")
     valid = {
+        "case.refer": {("succeeded", "citizen_catalog_referral")},
+        "case.delegate": {("succeeded", "protected_review_delegated")},
         "advisory.infer": {("advisory", "tone_scored"), ("advisory", "tone_abstained")},
+        "routing.fulfill": {("succeeded", "routing_corrected")},
         "receipt.issue": {("succeeded", "tracking_receipt_issued")},
         **{f"case.{action}": {("succeeded", reason)} for action, reason in (
             ("route", "review_completed"), ("transfer", "transfer_reviewed"), ("assign", "officer_assigned"),

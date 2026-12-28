@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { Voice } from "./voice";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -21,6 +22,24 @@ import {
 import { useLang } from "./i18n";
 import { Field, Frame, Notice, submit, useAction } from "./common";
 import { Button } from "./components/ui/button";
+
+function SpeakQuestion({text,language}:{text:string;language:Locale}) {
+  const [voice,setVoice]=useState<SpeechSynthesisVoice>();
+  useEffect(()=>{
+    const synth=window.speechSynthesis;
+    if (!synth) return;
+    const update=()=>setVoice(synth.getVoices().find(v=>v.localService && v.lang.split(/[-_]/)[0]===language));
+    update();
+    synth.addEventListener("voiceschanged",update);
+    return ()=>{ synth.removeEventListener("voiceschanged",update); synth.cancel(); };
+  },[language,text]);
+  if (!voice) return null;
+  return <Button type="button" variant="secondary" onClick={()=>{
+    const speech=new SpeechSynthesisUtterance(text);
+    speech.voice=voice; speech.lang=voice.lang;
+    window.speechSynthesis.cancel(); window.speechSynthesis.speak(speech);
+  }}>{{en:"Read question aloud",hi:"प्रश्न सुनें",mr:"प्रश्न ऐका"}[language]}</Button>;
+}
 
 function ChatMessage({
   role,
@@ -95,12 +114,14 @@ function Editor({
       <Field label={t("description")}>
         <textarea
           required
+          aria-describedby="description-guide"
           rows={5}
           maxLength={10000}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
       </Field>
+      <p id="description-guide">{lang === "hi" ? "क्या हुआ और कब से? पानी की समस्या के लिए रिसाव, आपूर्ति या गुणवत्ता बताएं।" : lang === "mr" ? "काय झाले आणि कधीपासून? पाण्याच्या समस्येसाठी गळती, पुरवठा किंवा गुणवत्ता सांगा." : "What happened, and when did it start? For a water complaint, specify a leak, supply interruption or water quality problem."}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("locality") + " · " + t("optional")}>
           <input
@@ -262,7 +283,7 @@ export function DraftPage() {
   );
 }
 function Conversation({ initial }: { initial: Draft }) {
-  const { t, label } = useLang(),
+  const { t, label, locale } = useLang(),
     nav = useNavigate(),
     a = useAction(),
     [d, setD] = useState(initial),
@@ -296,6 +317,20 @@ function Conversation({ initial }: { initial: Draft }) {
         { signal },
       ),
   });
+  const names = useQuery({
+    queryKey: ["proposal-labels",d.id,d.version],
+    enabled: Boolean(p) && import.meta.env.VITE_CASEWORK_ENABLED === "true",
+    queryFn: ({ signal }) => api("/casework/mine/drafts/" + d.id + "/proposal-labels",z.object({
+      version:z.number(),category_id:z.uuid().nullable(),category:z.string().nullable(),
+      department_id:z.uuid().nullable(),department:z.string().nullable(),
+      advisory:z.discriminatedUnion("state",[
+        z.object({state:z.literal("abstained")}),
+        z.object({state:z.literal("proposed"),category:z.string(),department:z.string(),
+          similarity:z.number(),requires_review:z.literal(true)})
+      ]).optional()
+    }),{signal})
+  });
+  const display = names.data?.version === d.version ? names.data : null;
   const active = f && f.outcome === "waiting",
     current = active ? qs.data?.find((x) => x.id === f.target) : qs.data?.[0];
   function clear() {
@@ -456,6 +491,7 @@ function Conversation({ initial }: { initial: Draft }) {
         {showClarify && current ? (
           <ChatMessage role="assistant" label={t("chatAssistant")}>
             <MessageCircle size={18} /> {current.question}
+            <SpeakQuestion text={current.question} language={d.language}/>
           </ChatMessage>
         ) : showClarify ? (
           <ChatMessage role="assistant" label={t("chatAssistant")}>
@@ -468,6 +504,12 @@ function Conversation({ initial }: { initial: Draft }) {
               {t("chatAssistant")}
             </span>
             <div className="mt-1 rounded-lg border border-gov-border bg-white p-4 shadow-sm">
+                    {display?.advisory && <p className="notice" role="status">
+                      {display.advisory.state === "proposed"
+                        ? ({en:"Directory suggestion for review",hi:"समीक्षा के लिए विभाग का सुझाव",mr:"पडताळणीसाठी विभागाची सूचना"}[locale]
+                          + " · " + display.advisory.category + " · " + display.advisory.department)
+                        : {en:"The directory model could not suggest a clear match.",hi:"निर्देशिका में स्पष्ट मिलान नहीं मिला।",mr:"निर्देशिकेत स्पष्ट जुळणी सापडली नाही."}[locale]}
+                    </p>}
               <dl>
                 {(
                   [
@@ -476,11 +518,11 @@ function Conversation({ initial }: { initial: Draft }) {
                     [t("taluka"), p.draft.taluka],
                     [
                       t("category"),
-                      p.classification.candidate_category_id ?? t("noProposal"),
+                      (display?.category_id === p.classification.candidate_category_id ? display?.category : null) ?? p.classification.candidate_category_id ?? t("noProposal"),
                     ],
                     [
                       t("dept"),
-                      p.classification.recommended_department_id ??
+                      (display?.department_id === p.classification.recommended_department_id ? display?.department : null) ?? p.classification.recommended_department_id ??
                         t("noProposal"),
                     ],
                     ...p.clarification_answers.map((x) => [
@@ -514,7 +556,7 @@ function Conversation({ initial }: { initial: Draft }) {
         <Notice error={qs.error} />
         {locked || ambiguous || lost ? (
           <ChatMessage role="system" label={t("status")}>
-            <p>{lost ? t("lost") : ambiguous ? t("error") : label(d.state)}</p>
+            <>{lost && !ambiguous && <Button onClick={()=>work(async()=>{await reload();setF(null);setLost(false);setHistory([]);})}>{t("refresh")}</Button>}</><p>{lost ? t("lost") : ambiguous ? t("error") : label(d.state)}</p>
             <Link to="/dashboard">{t("manual")}</Link>
           </ChatMessage>
         ) : null}
@@ -598,6 +640,7 @@ function Conversation({ initial }: { initial: Draft }) {
                 )}
               </ChatMessage>
             )}
+            {active && showConfirm && <Button variant="secondary" disabled={a.pending} onClick={()=>work(getPreview)}>{t("preview")}</Button>}
             {!f && (
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button
@@ -681,7 +724,7 @@ function Conversation({ initial }: { initial: Draft }) {
               })
             }
           />
-        ) : showClarify && current ? (
+        ) : showClarify && current && !(showConfirm && p) ? (
           <form onSubmit={(e) => submit(e, () => respond(false))}>
             <Field label={t("answer")}>
               <input

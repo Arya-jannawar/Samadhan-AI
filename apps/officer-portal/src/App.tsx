@@ -1,3 +1,5 @@
+import { SemanticPilot } from "./semanticPilot";
+import { PilotIntake } from "./pilotIntake";
 import { Button } from "./components/ui/button";
 import { useState, useSyncExternalStore } from "react";
 import {
@@ -19,18 +21,20 @@ import {
   LockKeyhole,
   Globe,
 } from "lucide-react";
-import { session } from "./api";
+import { ApiError, session } from "./api";
 import { access, adminSchemas } from "./contracts";
 import {
   Language,
   useText,
   useLabel,
+  pretty,
   useRead,
   Notice,
   Pager,
   Panel,
 } from "./ui";
 import { Queue, CasePage } from "./cases";
+import { Analytics, Intake } from "./operations";
 import { Workflow } from "./intelligence";
 
 function Login() {
@@ -39,7 +43,7 @@ function Login() {
       handleSubmit,
       formState: { isSubmitting },
     } = useForm<{ email: string; password: string }>(),
-    [error, setFailed] = useState(false),
+    [error, setFailed] = useState(""),
     t = useText(),
     label = useLabel();
   return (
@@ -60,11 +64,13 @@ function Login() {
       </div>
       <form
         onSubmit={handleSubmit(async (v) => {
-          setFailed(false);
+          setFailed("");
           try {
             await session.login(v.email, v.password);
-          } catch {
-            setFailed(true);
+          } catch (e) {
+            setFailed(e instanceof ApiError && e.status === 401
+              ? t("Email or password was not accepted.","ईमेल या पासवर्ड स्वीकार नहीं हुआ।","ईमेल किंवा पासवर्ड स्वीकारला गेला नाही.")
+              : t("The authentication service is unavailable. Check the local launcher.","लॉगिन सेवा उपलब्ध नहीं है। स्थानीय लॉन्चर जाँचें।","प्रवेश सेवा उपलब्ध नाही. स्थानिक लाँचर तपासा."));
           }
         })}
       >
@@ -88,7 +94,7 @@ function Login() {
             {...register("password")}
           />
         </label>
-        {error && <p role="alert">Sign-in unavailable. Check your details.</p>}
+        {error && <p role="alert">{error}</p>}
         {import.meta.env.VITE_PHASE10_LAB === "true" && (
           <p className="lab-hint">
             Fictional lab staff: <code>officer@phase9.example.com</code> (password from lab setup).
@@ -164,7 +170,7 @@ function Admin({ audit }: { audit: boolean }) {
               <thead>
                 <tr>
                   {Object.keys(query.data[0]).map((k) => (
-                    <th key={k}>{k}</th>
+                    <th key={k}>{pretty(k)}</th>
                   ))}
                 </tr>
               </thead>
@@ -172,7 +178,7 @@ function Admin({ audit }: { audit: boolean }) {
                 {query.data.map((r, i) => (
                   <tr key={i}>
                     {Object.entries(r).map(([k, v]) => (
-                      <td key={k}>{String(v ?? "—")}</td>
+                      <td key={k}>{typeof v === "boolean" ? (v ? "Yes" : "No") : v === null ? (k === "department" ? "Global" : "Unknown") : k === "code" && String(v).includes("_") ? pretty(String(v)) : String(v)}</td>
                     ))}
                   </tr>
                 ))}
@@ -215,6 +221,8 @@ function Desk() {
               {label("Workflow monitor")}
             </NavLink>
           )}
+          {dep && <NavLink to="/analytics"><Activity/>Department analytics</NavLink>}
+          {q.data?.admin && q.data.audit && <NavLink to="/intake"><Inbox/>Initial review</NavLink>}
           {q.data?.admin && (
             <NavLink to="/admin">
               <Landmark />
@@ -235,7 +243,7 @@ function Desk() {
       </aside>
       <div className="content">
         <header>
-          <span>HackFusion prototype</span>
+          <span>Department workspace</span>
           <strong>{session.get()?.display_name}</strong>
         </header>
         <main id="main" tabIndex={-1}>
@@ -267,7 +275,7 @@ function Desk() {
                   path="/"
                   element={
                     dep ? (
-                      <Queue key={dep.id} dep={dep.id} />
+                      <><Queue key={dep.id} dep={dep.id} />{import.meta.env.VITE_NATIVE_FIXTURE_PILOT === "true" && <><PilotIntake /><SemanticPilot /></>}</>
                     ) : q.data?.admin ? (
                       <Navigate to="/admin" />
                     ) : (
@@ -282,8 +290,8 @@ function Desk() {
                       <CasePage key={dep.id} dep={dep.id} manage={dep.assign} audit={q.data?.audit} />
                     }
                   />
-                )}
-                {dep && <Route path="/workflow" element={<Workflow />} />}
+                )}{" "}
+                {dep && <Route path="/workflow" element={<Workflow key={dep.id} dep={dep.id} />} />}{" "}
                 {q.data?.admin && (
                   <Route
                     path="/admin"
@@ -293,6 +301,8 @@ function Desk() {
                 {q.data?.audit && (
                   <Route path="/audit" element={<Admin key="audit" audit />} />
                 )}
+                {dep && <Route path="/analytics" element={<Analytics dep={dep.id}/>}/>}
+                {q.data?.admin && q.data.audit && <Route path="/intake" element={<Intake/>}/>}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </>

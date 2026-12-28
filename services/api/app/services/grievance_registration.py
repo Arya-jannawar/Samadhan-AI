@@ -31,7 +31,7 @@ from app.services.protected_mutation import ProtectedNoop, execute_protected_mut
 from app.services.release_locks import actor_version, advance_domains, lock_domains, lock_rows
 
 
-def preview(session: Session, actor_id: str, draft_id: str, config: Settings) -> PreviewView:
+def preview(session: Session, actor_id: str, draft_id: str, config: Settings, *, catalog=False) -> PreviewView:
     draft = session.get(GrievanceDraft, draft_id)
     if draft is None:
         raise inaccessible()
@@ -55,7 +55,7 @@ def preview(session: Session, actor_id: str, draft_id: str, config: Settings) ->
     }
     return PreviewView(
         draft=DraftView.model_validate(draft),
-        classification=classify_local(session, draft.complaint_text),
+        classification=classify_local(session, draft.complaint_text, catalog=catalog),
         missing_information=[
             field for field in extraction.missing_information if field not in answered_fields
         ],

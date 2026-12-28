@@ -73,6 +73,10 @@ def prepare(db, owner, gid, correlation):
     if category is None:
         raise DomainError("receipt_unavailable", "Service unavailable for this case", 404)
     statement = REQUEST + parent.reference
+    return service_draft(db, owner, category, statement, correlation)
+
+
+def service_draft(db, owner, category, statement, correlation):
     # A repeated click returns the original pending draft.
     prior = db.scalar(
         select(GrievanceDraft).where(
@@ -155,16 +159,21 @@ def issue_if_eligible(db, row, draft, correlation):
         return
     # The durable, owner-readable resolution note IS the requested digital document.
     # Creating it, the system decision and the resolved event is one SQLite transaction.
+    record_fulfillment(db, row, category, correlation, "receipt.issue", "tracking_receipt_issued",
+                       f"Replacement tracking receipt for original grievance {parent.reference}.")
+
+
+def record_fulfillment(db, row, category, correlation, action, reason, note):
     audit = append_audit(
         db,
         AuditInput(
             "SYSTEM",
             None,
-            "receipt.issue",
+            action,
             "grievance",
             row.id,
             "succeeded",
-            "tracking_receipt_issued",
+            reason,
             correlation,
         ),
     )
@@ -177,7 +186,7 @@ def issue_if_eligible(db, row, draft, correlation):
             category_id=category.id,
             department_id=row.department_id,
             audit_id=audit.id,
-            note=f"Replacement tracking receipt for original grievance {parent.reference}. Receipt ID: {audit.id}.",
+            note=f"{note} Receipt ID: {audit.id}.",
         )
     )
     db.flush()

@@ -94,7 +94,8 @@ def officer_advisory(row, category):
         or category.responsible_department_id != row.department_id
     ):
         return {"state": "policy_withheld"}
-    if category.external_id == "lab-tracking-receipt":
+    if category.external_id == "lab-tracking-receipt" or (category.external_id == "C028"
+            and row.complaint_text.startswith("Correct the department routing for grievance ")):
         return {"state": "unsupported"}  # A system-authored template cannot express citizen tone.
     try:
         return infer(row.complaint_text, row.language)

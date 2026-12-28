@@ -166,3 +166,29 @@ input[aria-invalid=true] { border-color: #ba3543; }
   .brand-mark { display: none; }
   .hero-actions a { width: 100%; }
 }
+
+/* Shared civic service surfaces: navy identity, white records and teal actions. */
+:root { --ink:#102e4a; --teal:#00675f; --line:#cedbe1; color:var(--ink); background:#f3f6f8 }
+.utility { background:#102e4a }
+header { border-bottom:1px solid var(--line) }
+.signup-link { color:var(--teal); font-weight:700; white-space:nowrap }
+.hero { background:#102e4a; border-bottom:5px solid #00877d; color:white }
+.hero .eyebrow,.hero h1 em { color:#91e3d7 }
+.hero .eyebrow span { background:#91e3d7 }
+.hero-copy>p {color:#e0eaf1}
+.hero h1 { font-family:"Segoe UI","Nirmala UI",sans-serif;font-weight:650;font-size:clamp(2.65rem,5.5vw,5rem);letter-spacing:-.045em;line-height:1.08 }
+.hero h1 em { font-style:normal }
+.hero .art { position:relative; inset:auto; width:100%; height:auto; padding:20px; mask-image:none }
+.hero .art img { width:100%;height:auto;mix-blend-mode:normal;mask-image:none;border-radius:18px }
+.auth.panel { border-top:5px solid var(--teal); box-shadow:0 12px 40px #16374a12 }
+.panel {border-radius:12px;box-shadow:0 2px 8px #14334409;min-width:0}
+.panel h2 {font-family:"Segoe UI","Nirmala UI",sans-serif;font-weight:650}
+.dashboard-lists {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.records strong,.verbatim,.timeline,.panel article {overflow-wrap:anywhere}
+fieldset {min-width:0}
+audio {max-width:100%}
+@media(max-width:760px){.dashboard-lists{grid-template-columns:minmax(0,1fr)} .nav{flex-wrap:wrap}.nav-actions{flex-wrap:wrap;gap:9px}.hero .art{padding:0 0 18px}.signup-link{font-size:.85rem}.hero-copy>p{color:#e0eaf1}}
+
+.tracking-facts {display:grid;grid-template-columns: minmax(8rem,1fr) 2fr;gap:.75rem 1.25rem}
+.tracking-facts dd {margin:0;font-weight:600}.timeline li {border-inline-start:2px solid #557b85;padding-inline-start:1rem}
+@media(max-width:480px){.tracking-facts{display:block}.tracking-facts dd{margin-bottom:.75rem}}

@@ -103,9 +103,11 @@ class Tools:
                 if self.receipt_service:
                     from app.models import Category
                     from app.services.routine_receipt import REQUEST, SERVICE
+                    from app.services.routing_correction import PREFIX
 
                     category = db.get(Category, d.proposed_category_id)
-                    if category.external_id == SERVICE and d.complaint_text.startswith(REQUEST):
+                    if ((category.external_id == SERVICE and d.complaint_text.startswith(REQUEST))
+                            or (category.external_id == "C028" and d.complaint_text.startswith(PREFIX))):
                         # Server-prepared digital requests have no locality or incident questions.
                         # The confirmation transaction rechecks current authority and fulfillment.
                         result["gate"] = "confirmation"

@@ -9,9 +9,9 @@ import type { Locale } from "./contracts";
 const words = {
   portal: ["Citizen Portal", "नागरिक पोर्टल", "नागरिक पोर्टल"],
   prototype: [
-    "HackFusion prototype",
-    "हैकफ्यूज़न प्रोटोटाइप",
-    "हॅकफ्यूजन प्रोटोटाइप",
+    "Independent civic services project",
+    "स्वतंत्र नागरिक सेवा परियोजना",
+    "स्वतंत्र नागरी सेवा प्रकल्प",
   ],
   home: ["Home", "मुखपृष्ठ", "मुख्यपृष्ठ"],
   how: ["How it works", "यह कैसे काम करता है", "सेवा कशी चालते"],

@@ -6,8 +6,7 @@ from numbers import Real
 from pathlib import Path
 from typing import Protocol
 
-from app.rag.contracts import Contract, Embedding, EmbeddingModel, RAGError
-from app.rag.preprocessing import Digest
+from app.rag.contracts import Contract, Digest, Embedding, EmbeddingModel, RAGError
 from app.rag.storage_paths import safe_path
 
 REVIEWED_ARTIFACTS = {
@@ -82,13 +81,19 @@ class E5Embedder:
         return self._verified_local
 
     @classmethod
-    def from_local(cls, directory: Path, manifest: ModelArtifacts):
+    def from_local(
+        cls,
+        directory: Path,
+        manifest: ModelArtifacts,
+        *,
+        supervisor_checked_volume: Path | None = None,
+    ):
         from hashlib import file_digest
 
         try:
             if not directory.is_absolute() or manifest.revision != MODEL.model_revision:
                 raise ValueError("Invalid local model configuration")
-            root = safe_path(directory)
+            root = safe_path(directory, supervisor_checked_volume=supervisor_checked_volume)
             entries = {item.name: item.sha256 for item in manifest.files}
             required = {"config.json", "tokenizer.json", "model.safetensors"}
             if len(entries) != len(manifest.files) or entries != REVIEWED_ARTIFACTS:
@@ -103,7 +108,11 @@ class E5Embedder:
                     "added_tokens.json",
                 }:
                     raise ValueError("Unexpected model artifact")
-                with safe_path(root / name, regular_file=True).open("rb") as file:
+                with safe_path(
+                    root / name,
+                    regular_file=True,
+                    supervisor_checked_volume=supervisor_checked_volume,
+                ).open("rb") as file:
                     if file_digest(file, "sha256").hexdigest() != digest:
                         raise ValueError("Model artifact digest mismatch")
 
