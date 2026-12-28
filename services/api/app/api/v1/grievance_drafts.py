@@ -8,10 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import auth_settings, current_user
 from app.core.config import Settings
+from app.core.errors import DomainError
 from app.db.session import get_db
 from app.models import GrievanceDraft, User
 from app.schemas.clarification import ClarificationInput, QuestionView
-from app.core.errors import DomainError
 from app.schemas.grievance_draft import (
     AnalysisView,
     DraftCreate,

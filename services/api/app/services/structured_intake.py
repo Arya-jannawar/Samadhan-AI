@@ -20,7 +20,6 @@ from app.services.grievance_draft import EDITABLE, inaccessible, require_read
 from app.services.privacy import load_category_policy
 from app.services.protected_mutation import execute_protected_mutation
 from app.services.structured_intake_llm import ProviderUnavailable, reviewed_issue
-from app.services.voice_provider import GroqLabProvider
 from app.workflow.contracts import ProjectionWithheld
 
 

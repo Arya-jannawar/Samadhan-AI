@@ -1,5 +1,7 @@
 """Local fictional service requests and model behavior; no external evaluation inputs."""
 
+from types import SimpleNamespace
+
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -8,7 +10,6 @@ from test_registration import BASE, confirm
 
 from app.models import AuditEvent, Category, Grievance, GrievanceDraft
 from app.services import casework, officer_advisory, routine_receipt
-from types import SimpleNamespace
 
 
 @pytest.fixture

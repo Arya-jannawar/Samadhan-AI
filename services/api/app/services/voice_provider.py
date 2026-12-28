@@ -16,11 +16,11 @@ from app.services.structured_intake_llm import (
     Extraction,
     ProviderUnavailable,
     parse_structured_completion,
-    reviewed_issue as approved_fixture_issue,
     structured_intake_approved,
     structured_request_body,
 )
-from app.workflow.contracts import ExtractionOutput, Language, ProjectionWithheld, ProposalOutput
+from app.services.structured_intake_llm import reviewed_issue as approved_fixture_issue
+from app.workflow.contracts import ExtractionOutput, Language, ProposalOutput
 
 TEXT_MODEL = "openai/gpt-oss-20b"
 AUDIO_MODEL = "whisper-large-v3-turbo"
