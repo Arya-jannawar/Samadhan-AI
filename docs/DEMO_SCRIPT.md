@@ -39,6 +39,16 @@ Officer sign-in: `officer@phase9.example.com` (password chosen at `--create-fict
 1. Citizen: register/sign in with a fictional `@phase9.example.com` email.
 2. Open **Submit a grievance** — the **chat intake** thread greets you in the portal language. Send your complaint in the bottom composer (optional locality/taluka). Clarification questions appear as assistant messages; answers use the sticky composer.
 3. Run **local analysis** (or guided workflow in the lab), **review preview**, and **confirm registration** for an ordinary English grievance (lights/parks style text).
+
+Optional **Groq structured intake** (lab only, bounded fixtures):
+
+```bash
+export SAMADHAN_GROQ_INTAKE=approved
+export GROQ_API_KEY=<your key>
+# restart API via linux-lab.sh with those exports in lab.env
+```
+
+Citizen draft with exact fictional water text in **en / hi / mr** (`Fictional water issue`, etc.) shows **Structured summary (Groq lab)**. Citizen must send `X-Structured-Intake-Consent: explicit`; complaint verbatim text never leaves the server—only coded projection reaches Groq.
 4. Officer: sign in → queue → **Classify and route** to *Fictional civic issue* → assign → start work.
 5. Grant initial review if required:  
    `.venv/bin/python apps/officer-portal/dev/fictional_authority.py --grant-fictional-case <REFERENCE>`

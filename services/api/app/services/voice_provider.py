@@ -304,3 +304,16 @@ class GroqEvaluationProvider(GroqLabProvider):
 
     def _client_transport(self):
         return httpx.HTTPTransport(retries=0, trust_env=False)
+
+
+class GroqIntakeProvider(GroqEvaluationProvider):
+    """Citizen structured-intake adapter. Same bounded projection as the workflow graph."""
+
+    source = "groq_intake"
+
+    @property
+    def available(self) -> bool:
+        return bool(
+            os.environ.get("SAMADHAN_GROQ_INTAKE") == "approved"
+            and self._credential.get_secret_value().strip()
+        )

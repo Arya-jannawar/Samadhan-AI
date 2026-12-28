@@ -69,6 +69,7 @@ type Options = {
   body?: unknown;
   signal?: AbortSignal;
   approvedAudio?: Blob;
+  headers?: Record<string, string>;
 };
 export async function api<T>(
   path: string,
@@ -88,6 +89,7 @@ export async function api<T>(
     headers["X-Audio-Consent"] = "explicit";
   }
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  if (opts.headers) Object.assign(headers, opts.headers);
   const controller = new AbortController(),
     abort = () => controller.abort();
   const timer = setTimeout(abort, 15000);

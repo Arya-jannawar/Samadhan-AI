@@ -10,6 +10,8 @@ import {
   grievance,
   preview,
   question,
+  structuredIntake,
+  structuredIntakeEligibility,
   workflow,
   type Draft,
   type Flow,
@@ -257,7 +259,8 @@ function Conversation({ initial }: { initial: Draft }) {
     [f, setF] = useState<Flow | null>(null),
     [history, setHistory] = useState<{ q: string; a: string }[]>([]),
     [lost, setLost] = useState(false),
-    [ambiguous, setAmbiguous] = useState(false);
+    [ambiguous, setAmbiguous] = useState(false),
+    [structuredSummary, setStructuredSummary] = useState<string | null>(null);
   const url = "/grievance-drafts/" + d.id,
     locked = ["abandoned", "confirmed"].includes(d.state);
   const qs = useQuery({
@@ -265,6 +268,19 @@ function Conversation({ initial }: { initial: Draft }) {
     enabled: !locked,
     queryFn: ({ signal }) =>
       api(url + "/clarifications", question.array(), { signal }),
+  });
+  const structured = useQuery({
+    queryKey: ["structured-intake", d.id, d.version],
+    enabled:
+      import.meta.env.VITE_PHASE11_LAB === "true" && !locked && !editing,
+    queryFn: ({ signal }) =>
+      api(
+        url +
+          "/structured-intake/eligibility?version=" +
+          encodeURIComponent(String(d.version)),
+        structuredIntakeEligibility,
+        { signal },
+      ),
   });
   const active = f && f.outcome === "waiting",
     current = active ? qs.data?.find((x) => x.id === f.target) : qs.data?.[0];
@@ -400,6 +416,12 @@ function Conversation({ initial }: { initial: Draft }) {
         <ChatMessage role="citizen" label={t("chatYou")}>
           {d.complaint_text}
         </ChatMessage>
+        {(structuredSummary ?? d.summary) && (
+          <ChatMessage role="assistant" label={t("chatAssistant")}>
+            <p className="pill">{t("structuredSummary")}</p>
+            <p>{structuredSummary ?? d.summary}</p>
+          </ChatMessage>
+        )}
         <p>
           <span className="pill">{label(d.state)}</span>
         </p>
@@ -584,6 +606,27 @@ function Conversation({ initial }: { initial: Draft }) {
                 >
                   {t("analyze")}
                 </Button>
+                {structured.data?.eligible && (
+                  <Button
+                    variant="secondary"
+                    disabled={a.pending}
+                    title={t("structuredNote")}
+                    onClick={() =>
+                      work(async () => {
+                        const r = await api(url + "/structured-intake", structuredIntake, {
+                          method: "POST",
+                          body: { expected_version: d.version },
+                          headers: { "X-Structured-Intake-Consent": "explicit" },
+                        });
+                        setD(r.draft);
+                        setStructuredSummary(r.advisory.summary);
+                        await getPreview();
+                      })
+                    }
+                  >
+                    {t("structuredAnalyze")}
+                  </Button>
+                )}
                 {showConfirm && (
                   <Button
                     variant="secondary"

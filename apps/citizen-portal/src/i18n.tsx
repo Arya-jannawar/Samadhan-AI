@@ -189,6 +189,21 @@ const words = {
     "स्थानिक नियमांवर आधारित सेवा माहिती मांडते. नोंदणीपूर्वी तुम्ही बदल करू शकता.",
   ],
   analyze: ["Analyze draft", "मसौदे का विश्लेषण", "मसुदा तपासा"],
+  structuredAnalyze: [
+    "Structured summary (Groq lab)",
+    "संरचित सारांश (Groq लैब)",
+    "संरचित सारांश (Groq लॅब)",
+  ],
+  structuredNote: [
+    "Approved fictional water fixtures only. Original text is not sent to the model.",
+    "केवल अनुमोदित काल्पनिक पानी के उदाहरण। मूल पाठ मॉडल को नहीं भेजा जाता।",
+    "फक्त मंजूर काल्पनिक पाण्याचे उदाहरण. मूळ मजकूर मॉडेलला पाठविला जात नाही.",
+  ],
+  structuredSummary: [
+    "Structured summary",
+    "संरचित सारांश",
+    "संरचित सारांश",
+  ],
   questions: ["Clarifications", "स्पष्टीकरण", "स्पष्टीकरण"],
   answer: ["Your answer", "आपका उत्तर", "तुमचे उत्तर"],
   send: ["Send answer", "उत्तर भेजें", "उत्तर पाठवा"],
