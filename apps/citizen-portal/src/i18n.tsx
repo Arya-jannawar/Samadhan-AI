@@ -60,6 +60,22 @@ const words = {
     "नोंदणीपासून मागोव्यापर्यंत सोपे टप्पे.",
   ],
   describe: ["Describe your issue", "समस्या बताएँ", "समस्या सांगा"],
+  chatAssistant: [
+    "Samadhan assistant",
+    "समाधान सहायक",
+    "समाधान सहाय्यक",
+  ],
+  chatYou: ["You", "आप", "तुम्ही"],
+  chatPlaceholder: [
+    "Describe what happened in your own words…",
+    "अपने शब्दों में बताएँ क्या हुआ…",
+    "काय घडले ते आपल्या शब्दांत सांगा…",
+  ],
+  chatStartHint: [
+    "Send your message to start a confidential draft. You will review and confirm before anything is registered.",
+    "गोपनीय मसौदा शुरू करने के लिए संदेश भेजें। पंजीकरण से पहले आप समीक्षा और पुष्टि करेंगे।",
+    "गोपनीय मसुदा सुरू करण्यासाठी संदेश पाठवा. नोंदणीपूर्वी तुम्ही तपासणी व पुष्टी कराल.",
+  ],
   describeBody: [
     "Tell us what happened and add any broad location details you know.",
     "क्या हुआ और स्थान की सामान्य जानकारी दें।",

@@ -588,6 +588,71 @@ dd {
   background: #e2efe9;
   margin-left: auto;
 }
+.chat-intake {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 8px;
+}
+.chat-thread {
+  max-height: min(62vh, 540px);
+  overflow-y: auto;
+  padding: 4px 2px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.chat-composer {
+  border-top: 1px solid var(--line);
+  padding: 14px 0 4px;
+  background: #fafbf8;
+  position: sticky;
+  bottom: 0;
+}
+.chat-message {
+  max-width: 92%;
+}
+.chat-message.citizen {
+  align-self: flex-end;
+  text-align: right;
+}
+.chat-message.system,
+.chat-message.assistant {
+  align-self: flex-start;
+}
+.chat-author {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #53666b;
+  margin: 10px 0 4px;
+  letter-spacing: 0.02em;
+}
+.chat-message.citizen .chat-author {
+  text-align: right;
+}
+.chat-message.system .bubble {
+  background: #f0f4f8;
+}
+.chat-message.assistant .bubble {
+  background: #eef3f0;
+}
+.chat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.chat-card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 8px 0;
+}
+.chat-composer .columns {
+  margin-bottom: 10px;
+}
 .panel dl > div {
   margin: 10px 0;
 }

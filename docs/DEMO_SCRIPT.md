@@ -37,13 +37,14 @@ Officer sign-in: `officer@phase9.example.com` (password chosen at `--create-fict
 **Judging goal:** Show policy-gated auto-resolution without closing the original grievance.
 
 1. Citizen: register/sign in with a fictional `@phase9.example.com` email.
-2. Submit and confirm an ordinary English grievance (lights/parks style text).
-3. Officer: sign in → queue → **Classify and route** to *Fictional civic issue* → assign → start work.
-4. Grant initial review if required:  
+2. Open **Submit a grievance** — the **chat intake** thread greets you in the portal language. Send your complaint in the bottom composer (optional locality/taluka). Clarification questions appear as assistant messages; answers use the sticky composer.
+3. Run **local analysis** (or guided workflow in the lab), **review preview**, and **confirm registration** for an ordinary English grievance (lights/parks style text).
+4. Officer: sign in → queue → **Classify and route** to *Fictional civic issue* → assign → start work.
+5. Grant initial review if required:  
    `.venv/bin/python apps/officer-portal/dev/fictional_authority.py --grant-fictional-case <REFERENCE>`
-5. Citizen: open the **original** case → **Prepare receipt request** → confirm via guided workflow or direct confirmation.
-6. Show: new resolved **receipt** grievance; original case **status unchanged**; officer **Agent cockpit** shows policy reason `routine_auto_resolution_candidate` when category allows.
-7. Citizen: **dispute** the receipt case → status **reopened** (dispute loop).
+6. Citizen: open the **original** case → **Prepare receipt request** → confirm via guided workflow or direct confirmation.
+7. Show: new resolved **receipt** grievance; original case **status unchanged**; officer **Agent cockpit** shows policy reason `routine_auto_resolution_candidate` when category allows.
+8. Citizen: **dispute** the receipt case → status **reopened** (dispute loop).
 
 Evidence capture: `docs/JUDGING_FUNCTIONAL.md` (automated `browser_smoke.py` on Windows Edge).
 
