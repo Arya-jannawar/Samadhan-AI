@@ -80,7 +80,10 @@ function Listing({ drafts }: { drafts: boolean }) {
       <Notice error={q.error} />
       {q.isError && <Button onClick={() => q.refetch()}>{t("retry")}</Button>}
       {q.data?.length === 0 && (
-        <p className="rounded-lg border border-dashed border-gov-border bg-slate-50 py-8 text-center text-sm text-gov-muted">
+        <p className="flex flex-col items-center gap-3 py-10 text-center text-sm text-gov-muted">
+          <span className="rounded-full bg-gov-sky p-4 text-gov-blue">
+            <Icon size={26} />
+          </span>
           {t("empty")}
         </p>
       )}
@@ -100,7 +103,7 @@ function Listing({ drafts }: { drafts: boolean }) {
                 </strong>
                 <small className="text-xs text-gov-muted">{date(x.date)}</small>
               </span>
-              <span className="gov-pill shrink-0">{label(x.state)}</span>
+              <span className="gov-pill max-w-[45%] shrink-0">{label(x.state)}</span>
               <ArrowRight
                 size={16}
                 className="shrink-0 text-slate-400 group-hover:text-gov-blue"
@@ -109,7 +112,9 @@ function Listing({ drafts }: { drafts: boolean }) {
           </li>
         ))}
       </ul>
-      <Pager page={page} set={set} more={q.data?.length === size} />
+      {(page > 0 || q.data?.length === size) && (
+        <Pager page={page} set={set} more={q.data?.length === size} />
+      )}
     </Panel>
   );
 }
@@ -119,10 +124,10 @@ export function Dashboard() {
     me = useSyncExternalStore(session.subscribe, session.get);
   return (
     <section className="gov-container space-y-8 py-8 pb-16">
-      <div className="flex flex-col gap-4 border-b border-gov-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-5 rounded-2xl border border-gov-border bg-linear-to-r from-[#faf9ed] to-gov-sky p-6 sm:flex-row sm:items-center sm:justify-between sm:p-9">
         <div>
-          <p className="gov-eyebrow">{me?.display_name}</p>
-          <h1 className="gov-section-title mt-1">{t("dashboard")}</h1>
+          <p className="gov-eyebrow wrap-anywhere">{me?.display_name}</p>
+          <h1 className="gov-section-title mt-2 sm:text-4xl">{t("dashboard")}</h1>
           <p className="mt-2 text-sm text-gov-muted">{t("guide")}</p>
         </div>
         <Button asChild className="shrink-0">

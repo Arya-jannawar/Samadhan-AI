@@ -67,8 +67,8 @@ export function Panel({
 }) {
   return (
     <section className="gov-card overflow-hidden">
-      <div className="border-b border-gov-border bg-slate-50/80 px-5 py-3">
-        <h2 className="text-sm font-bold tracking-wide text-gov-navy uppercase">
+      <div className="border-b border-gov-border bg-gov-sky/50 px-6 py-4">
+        <h2 className="text-lg font-bold tracking-tight text-gov-navy">
           {title}
         </h2>
       </div>
@@ -86,7 +86,7 @@ export function Frame({
 }) {
   const { t } = useLang();
   return (
-    <div className="gov-container space-y-6 py-8 pb-16">
+    <div className="gov-container space-y-6 py-8 pb-16 lg:max-w-4xl">
       <Link
         className="inline-flex items-center gap-2 text-sm font-semibold text-gov-blue hover:text-gov-navy"
         to="/dashboard"

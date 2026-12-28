@@ -1,3 +1,4 @@
+import { Button } from "./components/ui/button";
 import { api } from "./api";
 import { z } from "zod";
 import { useEffect, useRef, useState } from "react";
@@ -208,23 +209,23 @@ export function Voice({
         {c[1]}
       </label>
       <div>
-        <button
+        <Button variant="secondary"
           type="button"
           disabled={!consent || state === "waiting" || state === "recording"}
           onClick={() => void start()}
         >
           {c[2]}
-        </button>
-        <button
+        </Button>
+        <Button variant="secondary"
           type="button"
           disabled={state !== "recording"}
           onClick={() => recorder.current?.stop()}
         >
           {c[3]}
-        </button>
-        <button type="button" onClick={discard}>
+        </Button>
+        <Button variant="secondary" type="button" onClick={discard}>
           {c[4]}
-        </button>
+        </Button>
       </div>
       <p role="status">
         {state === "error"
@@ -255,7 +256,7 @@ export function Voice({
               }}
             />
           </label>
-          <button
+          <Button variant="secondary"
             type="button"
             disabled={
               !file || file.size > 2880044 || !consent || upload === "busy"
@@ -299,7 +300,7 @@ export function Voice({
                 mr: "संमती देऊन लिप्यंतरण करा",
               }[language]
             }
-          </button>
+          </Button>
           {upload === "busy" && (
             <p role="status" aria-busy="true">
               …
@@ -329,7 +330,7 @@ export function Voice({
                 maxLength={2000}
                 onChange={(e) => setTranscript(e.target.value)}
               />
-              <button
+              <Button variant="secondary"
                 type="button"
                 onClick={() => {
                   onUse(transcript);
@@ -343,12 +344,12 @@ export function Voice({
                     mr: "संपादित मजकूर वापरा",
                   }[language]
                 }
-              </button>
+              </Button>
             </label>
           )}
         </div>
       )}
-      <button
+      <Button variant="secondary"
         type="button"
         disabled={!voice || muted}
         onClick={() => {
@@ -361,11 +362,11 @@ export function Voice({
         }}
       >
         {c[7]}
-      </button>
-      <button type="button" disabled={!voice} onClick={() => window.speechSynthesis?.cancel()}>
+      </Button>
+      <Button variant="secondary" type="button" disabled={!voice} onClick={() => window.speechSynthesis?.cancel()}>
         {c[12]}
-      </button>
-      <button
+      </Button>
+      <Button variant="secondary"
         type="button"
         aria-pressed={muted}
         onClick={() => {
@@ -374,7 +375,7 @@ export function Voice({
         }}
       >
         {c[8]}
-      </button>
+      </Button>
       {!voice && <small>{c[9]}</small>}
     </fieldset>
   );

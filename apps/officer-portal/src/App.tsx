@@ -1,3 +1,4 @@
+import { Button } from "./components/ui/button";
 import { useState, useSyncExternalStore } from "react";
 import {
   Link,
@@ -14,7 +15,7 @@ import {
   ShieldCheck,
   Activity,
   LogOut,
-  Layers3,
+
   LockKeyhole,
   Globe,
 } from "lucide-react";
@@ -45,9 +46,9 @@ function Login() {
     <main className="login" id="main" tabIndex={-1}>
       <div className="login-intro">
         <div className="brand">
-          <Layers3 /> Samadhan AI
+          <Landmark /> Samadhan AI
         </div>
-        <p>HackFusion prototype</p>
+        <p className="prototype">HackFusion prototype</p>
         <h1>
           {t(
             "Officer workspace",
@@ -55,7 +56,7 @@ function Login() {
             "अधिकारी कार्यक्षेत्र",
           )}
         </h1>
-        <p>Review, route and resolve departmental cases.</p>
+        <p>{t("Review, route and resolve departmental cases.", "विभागीय मामलों की समीक्षा करें, उन्हें भेजें और सुलझाएँ।", "विभागीय प्रकरणे तपासा, पुढे पाठवा आणि सोडवा.")}</p>
       </div>
       <form
         onSubmit={handleSubmit(async (v) => {
@@ -93,9 +94,9 @@ function Login() {
             Fictional lab staff: <code>officer@phase9.example.com</code> (password from lab setup).
           </p>
         )}
-        <button className="primary" disabled={isSubmitting}>
+        <Button variant="primary" disabled={isSubmitting}>
           {label("Sign in")}
-        </button>
+        </Button>
       </form>
     </main>
   );
@@ -197,7 +198,7 @@ function Desk() {
     <div className="workspace">
       <aside>
         <Link className="brand" to="/">
-          <Layers3 />
+          <Landmark />
           Samadhan AI
         </Link>
         <small>Officer workspace</small>
@@ -227,10 +228,10 @@ function Desk() {
             </NavLink>
           )}
         </nav>
-        <button className="logout" onClick={() => session.logout()}>
+        <Button variant="ghost" className="logout" onClick={() => session.logout()}>
           <LogOut />
           {t("Sign out", "साइन आउट", "साइन आउट")}
-        </button>
+        </Button>
       </aside>
       <div className="content">
         <header>

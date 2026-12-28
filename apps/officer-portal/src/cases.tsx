@@ -1,3 +1,4 @@
+import { Button } from "./components/ui/button";
 import { Automation } from "./automation";
 import { CaseTrace } from "./trace";
 import { z } from "zod";
@@ -530,15 +531,15 @@ function Decisions({
           {label("I confirm this decision for version")} {row.version}.
         </label>
         <Notice error={a.error} />
-        <button
-          className="primary"
+        <Button
+          variant="primary"
           disabled={!action || !confirmed || a.busy || a.uncertain}
         >
           {label("Record decision")}
-        </button>
+        </Button>
         {import.meta.env.VITE_PHASE10_LAB === "true" &&
           ["route", "assign"].includes(action) && (
-            <button
+            <Button
               type="button"
               disabled={!target || a.busy || a.uncertain}
               onClick={() =>
@@ -560,7 +561,7 @@ function Decisions({
               }
             >
               Propose for human review
-            </button>
+            </Button>
           )}
         {a.uncertain && <Link to="/">Reconcile in queue</Link>}
       </form>

@@ -1,22 +1,19 @@
 import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
-  MessagesSquare,
+  UserRound,
   Landmark,
   Accessibility,
   Globe2,
-  LogIn,
   Menu,
   X,
   ShieldCheck,
   UserRoundCheck,
   Languages,
-  ArrowRight,
   FilePenLine,
   ScanSearch,
   ClipboardCheck,
   Route,
-  ChevronDown,
 } from "lucide-react";
 import { useLang } from "./i18n";
 import { session } from "./api";
@@ -24,12 +21,7 @@ import { Button } from "./components/ui/button";
 import type { Locale } from "./contracts";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  [
-    "rounded-[var(--radius-gov)] px-3 py-2 text-sm font-semibold transition-colors",
-    isActive
-      ? "bg-gov-sky text-gov-navy"
-      : "text-slate-700 hover:bg-slate-100 hover:text-gov-navy",
-  ].join(" ");
+  isActive ? "nav-item current" : "nav-item";
 
 export function Shell() {
   const { t, locale, setLocale } = useLang(),
@@ -47,7 +39,7 @@ export function Shell() {
       window.scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
     }
-  }, [loc.pathname, loc.hash]);
+  }, [loc.pathname, loc.hash, loc.key]);
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -56,32 +48,37 @@ export function Shell() {
       >
         {t("skip")}
       </a>
-      <div className="bg-gov-navy text-slate-100">
-        <div className="gov-container flex min-h-8 items-center justify-between text-xs font-medium">
+      <div className="utility">
+        <div className="gov-container flex min-h-11 items-center justify-between gap-2 text-[13px] font-medium">
           <span className="flex items-center gap-2">
-            <Landmark size={14} className="text-amber-300/90" />
+            <span className="flag" aria-hidden="true" />
             {t("prototype")}
           </span>
-          <Link
-            className="flex items-center gap-1.5 hover:text-white"
-            to="/#help"
-          >
-            <Accessibility size={15} />
-            {t("help")}
-          </Link>
+          <div className="flex items-center gap-5">
+            <Link className="hidden items-center gap-2 hover:underline sm:flex" to="/#help">
+              <Accessibility size={16} />{t("help")}
+            </Link>
+            <label className="language">
+              <Globe2 size={15} />
+              <select aria-label={t("language")} value={locale}
+                onChange={(e) => setLocale(e.target.value as Locale)}>
+                <option value="en">English</option>
+                <option value="hi">हिन्दी</option>
+                <option value="mr">मराठी</option>
+              </select>
+            </label>
+          </div>
         </div>
       </div>
-      <header className="sticky top-0 z-40 border-b border-gov-border bg-white shadow-sm">
-        <div className="gov-container flex min-h-[4.5rem] items-center justify-between gap-4">
-          <Link className="flex shrink-0 items-center gap-3" to="/">
-            <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-gov-blue text-white shadow-sm">
-              <MessagesSquare strokeWidth={2} size={24} />
-            </span>
+      <header className="sticky top-0 z-40 border-b border-gov-border bg-white">
+        <div className="gov-container flex min-h-20 items-center justify-between gap-3 lg:gap-10">
+          <Link className="mr-auto flex shrink-0 items-center gap-2.5" to="/">
+            <span className="brand-mark"><Landmark size={27} strokeWidth={1.8} /></span>
             <span className="leading-tight">
-              <strong className="block font-display text-lg font-semibold tracking-tight text-gov-navy">
+              <strong className="block text-lg font-extrabold tracking-tight text-gov-navy sm:text-2xl">
                 Samadhan <span className="text-gov-blue">AI</span>
               </strong>
-              <small className="text-[0.65rem] font-bold tracking-[0.14em] text-gov-muted uppercase">
+              <small className="block text-[10px] font-bold tracking-[.19em] text-gov-muted uppercase">
                 {t("portal")}
               </small>
             </span>
@@ -94,34 +91,19 @@ export function Shell() {
               "lg:flex lg:items-center lg:gap-1",
             ].join(" ")}
           >
-            <NavLink to="/" end className={navLinkClass}>
+            <NavLink to="/" end className={navLinkClass({ isActive: loc.pathname === "/" && !loc.hash })}>
               {t("home")}
             </NavLink>
-            <Link className={navLinkClass({ isActive: false })} to="/#how">
+            <Link className={navLinkClass({ isActive: loc.hash === "#how" })} to="/#how">
               {t("how")}
             </Link>
-            <Link className={navLinkClass({ isActive: false })} to="/track">
+            <NavLink className={navLinkClass} to="/track">
               {t("track")}
-            </Link>
+            </NavLink>
+            <Link className="nav-item sm:hidden" to="/#help">{t("help")}</Link>
+            {me && <Link className="nav-item sm:hidden" to="/dashboard">{t("dashboard")}</Link>}
           </nav>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <label className="relative hidden items-center gap-1 sm:flex">
-              <Globe2 size={16} className="text-gov-muted" />
-              <select
-                aria-label={t("language")}
-                className="w-auto min-w-[6.5rem] cursor-pointer border-0 bg-transparent py-1 pr-6 text-sm font-semibold text-gov-navy shadow-none focus:ring-0"
-                value={locale}
-                onChange={(e) => setLocale(e.target.value as Locale)}
-              >
-                <option value="en">English</option>
-                <option value="hi">हिन्दी</option>
-                <option value="mr">मराठी</option>
-              </select>
-              <ChevronDown
-                size={13}
-                className="pointer-events-none absolute right-0 text-gov-muted"
-              />
-            </label>
+          <div className="account flex items-center gap-2 sm:gap-3">
             {me ? (
               <>
                 <Link
@@ -137,12 +119,12 @@ export function Shell() {
             ) : (
               <Button asChild>
                 <Link to="/login">
-                  <LogIn size={16} />
+                  <UserRound size={17} />
                   {t("login")}
                 </Link>
               </Button>
             )}
-            <button
+            <Button variant="secondary"
               type="button"
               className="inline-flex rounded-[var(--radius-gov)] border border-gov-border p-2 text-gov-navy lg:hidden"
               aria-label={t("menu")}
@@ -150,20 +132,20 @@ export function Shell() {
               onClick={() => setOpen(!open)}
             >
               {open ? <X size={22} /> : <Menu size={22} />}
-            </button>
+            </Button>
           </div>
         </div>
       </header>
       <main id="content" ref={main} tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
       </main>
-      <footer className="mt-auto border-t-4 border-gov-accent bg-gov-navy text-slate-200">
+      <footer className="mt-auto bg-gov-navy text-slate-200">
         <div className="gov-container flex flex-wrap items-center justify-between gap-3 py-6 text-sm">
           <div>
             <strong className="block font-display text-base text-white">
               Samadhan AI
             </strong>
-            <span className="text-slate-400">{t("prototype")}</span>
+            <span className="text-slate-300">{t("prototype")}</span>
           </div>
           <Link className="font-semibold text-amber-200/90 hover:text-white" to="/#help">
             {t("help")}
@@ -178,26 +160,24 @@ export function Home() {
   const { t } = useLang();
   return (
   <>
-    <section className="relative overflow-hidden border-b border-gov-border bg-gradient-to-br from-gov-sky via-white to-slate-50">
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,transparent_0%,rgba(26,68,128,0.04)_50%,transparent_100%)]" />
-      <div className="gov-container relative grid items-center gap-10 py-12 lg:grid-cols-2 lg:py-16">
-        <div className="space-y-6">
-          <p className="gov-eyebrow flex items-center gap-2">
-            <span className="h-px w-8 bg-gov-tricolor" />
+    <section className="hero">
+      <div className="gov-container">
+        <div className="hero-copy">
+          <p className="gov-eyebrow flex items-center gap-3">
+            <span className="h-0.5 w-9 bg-gov-accent" />
             {t("eyebrow")}
           </p>
-          <h1 className="font-display text-4xl leading-tight font-semibold text-gov-navy sm:text-5xl">
+          <h1 className="font-display text-gov-navy">
             {t("hero1")}
             <br />
-            <em className="text-gov-blue not-italic">{t("hero2")}</em>
+            <em className="text-gov-blue">{t("hero2")}</em>
           </h1>
-          <p className="max-w-lg text-lg text-gov-muted">{t("intro")}</p>
-          <div className="flex flex-wrap gap-3">
+          <p className="intro">{t("intro")}</p>
+          <div className="hero-actions flex flex-wrap gap-3">
             <Button asChild>
               <Link to="/intake">
                 <FilePenLine size={18} />
                 {t("submit")}
-                <ArrowRight size={17} />
               </Link>
             </Button>
             <Button asChild variant="secondary">
@@ -208,20 +188,11 @@ export function Home() {
             </Button>
           </div>
         </div>
-        <div className="overflow-hidden rounded-xl border border-gov-border shadow-lg ring-1 ring-black/5">
-          <img
-            className="h-auto w-full object-cover"
-            src="/neighborhood.png"
-            alt=""
-            width="1536"
-            height="1024"
-            fetchPriority="high"
-          />
-        </div>
+        <img className="town" src="/neighborhood.png" alt="" width="1536" height="1024" fetchPriority="high" />
       </div>
     </section>
-    <section className="border-b border-gov-border bg-white py-10">
-      <div className="gov-container grid gap-6 md:grid-cols-3">
+    <section className="benefits border-y border-gov-border bg-white">
+      <div className="gov-container grid md:grid-cols-3">
         {(
           [
             [ShieldCheck, "private", "privateBody"],
@@ -231,22 +202,22 @@ export function Home() {
         ).map(([Icon, title, body]) => (
           <div
             key={title}
-            className="flex gap-4 rounded-lg border border-gov-border bg-slate-50/50 p-5"
+            className="benefit flex gap-4"
           >
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-gov-blue/10 text-gov-blue">
+            <div className="benefit-icon">
               <Icon size={24} />
             </div>
             <div>
-              <h2 className="font-semibold text-gov-navy">{t(title)}</h2>
+              <h2 className="text-lg font-bold text-gov-navy">{t(title)}</h2>
               <p className="mt-1 text-sm text-gov-muted">{t(body)}</p>
             </div>
           </div>
         ))}
       </div>
     </section>
-    <section id="how" className="gov-container py-14">
+    <section id="how" className="gov-container py-16 text-center">
       <h2 className="gov-section-title">{t("how")}</h2>
-      <p className="mt-2 max-w-2xl text-gov-muted">{t("guide")}</p>
+      <p className="mx-auto mt-2 max-w-2xl text-gov-muted">{t("guide")}</p>
       <div className="mt-8 grid gap-6 md:grid-cols-3">
         {(
           [
@@ -257,7 +228,7 @@ export function Home() {
         ).map(([Icon, title, body], i) => (
           <article
             key={title}
-            className="gov-card relative p-6 pt-8 before:absolute before:top-0 before:right-4 before:left-4 before:h-1 before:rounded-full before:bg-gradient-to-r before:from-gov-tricolor before:via-white before:to-gov-accent"
+            className="gov-card p-6 text-left"
           >
             <div className="mb-4 flex items-center justify-between">
               <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gov-sky text-gov-blue">

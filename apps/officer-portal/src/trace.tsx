@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+import { Button } from "./components/ui/button";
+import { useState } from "react";
 import { z } from "zod";
 import { Panel, useRead, useText } from "./ui";
 
@@ -36,10 +37,10 @@ export function CaseTrace({path}: {path: string}) {
         <input value={filter} aria-invalid={!valid} onChange={e => setFilter(e.target.value.trim())}/>
       </label>
       {!valid && <span role="status">{t("Enter a valid UUID.", "मान्य UUID दर्ज करें।", "वैध UUID द्या.")}</span>}
-      <button disabled={!valid}>{t("Filter", "छाँटें", "गाळणी लावा")}</button>
-      <button type="button" disabled={events.isFetching} onClick={() => void events.refetch()}>
+      <Button disabled={!valid}>{t("Filter", "छाँटें", "गाळणी लावा")}</Button>
+      <Button type="button" disabled={events.isFetching} onClick={() => void events.refetch()}>
         {t("Refresh timeline", "घटना क्रम फिर देखें", "घटनाक्रम पुन्हा पाहा")}
-      </button>
+      </Button>
     </form>
     {events.isError && <p role="alert">{t("Timeline unavailable for this case.", "इस मामले का घटना क्रम उपलब्ध नहीं है।", "या प्रकरणाचा घटनाक्रम उपलब्ध नाही.")}</p>}
     <p role="status">{events.isLoading ? t("Loading events", "लोड हो रहा है", "लोड होत आहे") :

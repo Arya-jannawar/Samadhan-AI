@@ -43,16 +43,16 @@ export function Auth({ registering = false }: { registering?: boolean }) {
   return (
     <section className="gov-container flex min-h-[calc(100dvh-12rem)] items-center justify-center py-12">
       <div className="gov-card w-full max-w-md overflow-hidden shadow-md">
-        <div className="bg-gov-navy px-6 py-5 text-center text-white">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/10">
+        <div className="bg-gov-sky px-6 py-7 text-center text-gov-navy">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-gov-blue">
             <LockKeyhole size={22} />
           </div>
-          <h1 className="font-display text-xl font-semibold">
+          <h1 className="font-display text-3xl font-semibold">
             {t(registering ? "register" : "login")}
           </h1>
-          <p className="mt-1 text-sm text-slate-300">{t("authNote")}</p>
+          <p className="mt-1 text-sm text-gov-muted">{t("authNote")}</p>
         </div>
-        <div className="px-6 py-6">
+        <div className="p-7">
           {loc.state?.created && (
             <p
               role="status"

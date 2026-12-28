@@ -1,3 +1,4 @@
+import { Button } from "./components/ui/button";
 import { useState } from "react";
 import { z } from "zod";
 import { api } from "./api";
@@ -72,7 +73,7 @@ export function Automation({
           status === "reopened" ||
           status === "in_progress") &&
         q.data.suggested.map((kind) => (
-          <button
+          <Button
             key={kind}
             disabled={blocked}
             onClick={() =>
@@ -88,7 +89,7 @@ export function Automation({
           >
             Propose{" "}
             {kind === "work_order" ? "simulated work order" : pretty(kind)}
-          </button>
+          </Button>
         ))}
       {q.data.proposals.map((p) => (
         <article key={p.id}>
@@ -114,7 +115,7 @@ export function Automation({
                   </label>
                 )}
                 {(["approve", "reject"] as const).map((decision) => (
-                  <button
+                  <Button
                     key={decision}
                     disabled={
                       blocked ||
@@ -143,7 +144,7 @@ export function Automation({
                     {decision === "approve"
                       ? "Approve proposal"
                       : "Reject proposal"}
-                  </button>
+                  </Button>
                 ))}
               </>
             )}
@@ -155,7 +156,7 @@ export function Automation({
           {pretty(n.kind)} · {pretty(n.status)}{" "}
           {n.status === "failed" && <span>Attempts {n.attempts}/3 </span>}
           {manage && n.status !== "simulated" && n.attempts < 3 && (
-            <button
+            <Button
               disabled={blocked}
               onClick={() =>
                 void action.act(async () => {
@@ -169,7 +170,7 @@ export function Automation({
               }
             >
               Simulate delivery
-            </button>
+            </Button>
           )}
         </p>
       ))}
