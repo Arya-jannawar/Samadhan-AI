@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   render,
   screen,
@@ -109,6 +109,12 @@ function fill(name: string, value: string) {
   });
 }
 describe("citizen portal, fictional transport only", () => {
+  beforeEach(() => {
+    vi.stubEnv("VITE_CASEWORK_ENABLED", "");
+    vi.stubEnv("VITE_PHASE10_LAB", "");
+    vi.stubEnv("VITE_PHASE11_LAB", "");
+    vi.stubEnv("VITE_WORKFLOW_ENABLED", "");
+  });
   it("protects private routes without requesting private data", () => {
     const f = vi.fn();
     vi.stubGlobal("fetch", f);

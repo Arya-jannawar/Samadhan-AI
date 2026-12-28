@@ -276,14 +276,14 @@ function Desk() {
                       <CasePage key={dep.id} dep={dep.id} manage={dep.assign} audit={q.data?.audit} />
                     }
                   />
-                )}{" "}
-                {dep && <Route path="/workflow" element={<Workflow />} />}{" "}
+                )}
+                {dep && <Route path="/workflow" element={<Workflow />} />}
                 {q.data?.admin && (
                   <Route
                     path="/admin"
                     element={<Admin key="admin" audit={false} />}
                   />
-                )}{" "}
+                )}
                 {q.data?.audit && (
                   <Route path="/audit" element={<Admin key="audit" audit />} />
                 )}
