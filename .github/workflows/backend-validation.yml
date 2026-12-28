@@ -50,7 +50,7 @@ jobs:
         shell: bash
         env:
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+        run: test "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$EXPECTED_SHA"
       - run: npm ci --legacy-peer-deps --ignore-scripts --engine-strict --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run lint
