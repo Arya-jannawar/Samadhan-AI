@@ -23,17 +23,11 @@ from app.services.structured_intake_llm import ProviderUnavailable, reviewed_iss
 from app.workflow.contracts import ProjectionWithheld
 
 
-def _policy_allows(session: Session, complaint_text: str) -> None:
-    classification = classify_local(session, complaint_text)
-    if classification.state != "proposed" or not classification.candidate_category_id:
-        return
-    policy, _ = load_category_policy(session, classification.candidate_category_id)
-    if not policy.external_processing_allowed:
-        raise DomainError(
-            "intake_withheld",
-            "Structured intake is not allowed for this category",
-            403,
-        )
+def _policy_allows(session: Session, draft: GrievanceDraft) -> None:
+    policy, department = load_category_policy(session, draft.proposed_category_id)
+    if (draft.classification_state != "classified" or draft.human_review_required is not False
+            or not department or not policy.external_processing_allowed or policy.human_review_required):
+        raise DomainError("intake_withheld", "Verified ordinary category policy required", 403)
 
 
 def eligibility(
@@ -47,7 +41,7 @@ def eligibility(
     if provider_available and draft.version == version and draft.state in EDITABLE:
         try:
             reviewed_issue(draft.language, draft.complaint_text)
-            _policy_allows(session, draft.complaint_text)
+            _policy_allows(session, draft)
             eligible = True
         except (ProjectionWithheld, DomainError):
             pass
@@ -96,7 +90,7 @@ def structured_intake_draft(
         classification = ClassificationResult.model_validate(
             classify_local(db, resource.complaint_text)
         )
-        _policy_allows(db, resource.complaint_text)
+        _policy_allows(db, resource)
         try:
             parsed = provider.structured(resource.language, missing, approved_issue=issue)
         except ProviderUnavailable as exc:
@@ -124,9 +118,6 @@ def structured_intake_draft(
             )
             .values(
                 summary=parsed.summary,
-                proposed_category_id=classification.candidate_category_id,
-                classification_state=classification.state,
-                human_review_required=True,
                 version=GrievanceDraft.version + 1,
                 updated_at=datetime.now(UTC),
             )

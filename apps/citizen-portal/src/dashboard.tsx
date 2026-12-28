@@ -1,3 +1,4 @@
+import { PilotSpeech } from "./pilotSpeech";
 import { Resolutions } from "./resolutions";
 import { useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -141,6 +142,7 @@ export function Dashboard() {
         <Listing drafts={false} />
         <Listing drafts />
       </div>
+      {import.meta.env.VITE_NATIVE_FIXTURE_PILOT === "true" && <PilotSpeech />}
     </section>
   );
 }

@@ -2,6 +2,7 @@
 
 import json
 import os
+from contextvars import ContextVar
 from typing import Literal
 from uuid import UUID
 
@@ -127,11 +128,11 @@ class FallbackIntakeProvider:
     def __init__(self, primary: OpenAIIntakeProvider, fallback: GroqIntakeProvider):
         self._primary = primary
         self._fallback = fallback
-        self._last_source = primary.source
+        self._last_source = ContextVar("structured_provider_source", default=primary.source)
 
     @property
     def source(self):
-        return self._last_source
+        return self._last_source.get()
 
     @property
     def available(self) -> bool:
@@ -156,7 +157,7 @@ class FallbackIntakeProvider:
                     department,
                     approved_issue=approved_issue,
                 )
-                self._last_source = self._primary.source
+                self._last_source.set(self._primary.source)
                 return result
             except ProviderUnavailable as exc:
                 errors.append(exc)
@@ -169,7 +170,7 @@ class FallbackIntakeProvider:
                     department,
                     approved_issue=approved_issue,
                 )
-                self._last_source = self._fallback.source
+                self._last_source.set(self._fallback.source)
                 return result
             except ProviderUnavailable as exc:
                 errors.append(exc)

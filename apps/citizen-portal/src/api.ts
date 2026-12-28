@@ -92,7 +92,7 @@ export async function api<T>(
   if (opts.headers) Object.assign(headers, opts.headers);
   const controller = new AbortController(),
     abort = () => controller.abort();
-  const timer = setTimeout(abort, 15000);
+  const timer = setTimeout(abort, path.startsWith("/local-model-pilot/") ? 215000 : 15000);
   opts.signal?.addEventListener("abort", abort, { once: true });
   if (opts.signal?.aborted) abort();
   try {

@@ -26,6 +26,12 @@ export function CaseTrace({path}: {path: string}) {
   const t = useText();
   const [filter, setFilter] = useState("");
   const [active, setActive] = useState("");
+  const [showAudit, setShowAudit] = useState(false);
+  const audit = useRead(path + "/automation-audit", z.array(z.object({
+    receipt:z.uuid(),actor:z.literal("AI_SYSTEM"),timestamp:z.string(),tool:z.string(),reason:z.string(),
+    execution:z.enum(["local_inference","deterministic_fulfillment"]),model:z.string().nullable(),
+    confidence:z.number().min(0).max(1).nullable()
+  })).max(20),showAudit);
   const valid = !filter || z.uuid().safeParse(filter).success;
   const events = useRead(path + "/trace" + (active ? "?correlation=" + active : ""), timeline);
   return <Panel title={t("Local case timeline", "स्थानीय घटना क्रम", "स्थानिक घटनाक्रम")}>
@@ -57,5 +63,17 @@ export function CaseTrace({path}: {path: string}) {
       <p>{t("Run ID", "रन आईडी", "रन आयडी")} <code>{e.run}</code></p>
       <p>{t("Correlation ID", "सहसंबंध आईडी", "सहसंबंध आयडी")} <code>{e.correlation}</code></p>
     </li>)}</ol>
+    <button type="button" onClick={() => setShowAudit(!showAudit)} aria-expanded={showAudit}>
+      {t("Case automation audit","मामले का स्वचालन ऑडिट","प्रकरणाचे स्वयंचलन लेखापरीक्षण")}
+    </button>
+    {showAudit && <section aria-live="polite">
+      {audit.isLoading && <p>{t("Loading records","रिकॉर्ड लोड हो रहे हैं","नोंदी लोड होत आहेत")}</p>}
+      {audit.isError && <p role="alert">{t("Audit unavailable","ऑडिट उपलब्ध नहीं है","लेखापरीक्षण उपलब्ध नाही")}</p>}
+      {audit.data?.length===0 && <p>{t("No automation records","कोई स्वचालन रिकॉर्ड नहीं","स्वयंचलनाच्या नोंदी नाहीत")}</p>}
+      {audit.data?.map(e=><article key={e.receipt}><strong>{e.actor} · {e.tool}</strong>
+        <p>{e.timestamp} · {e.reason} · {e.execution}</p>
+        {e.model && <p>{e.model}{e.confidence !== null && " · "+ t("Uncalibrated score","अंशांकित न किया गया स्कोर","अप्रमाणित गुण") +" "+e.confidence}</p>}
+      </article>)}
+    </section>}
   </Panel>;
 }

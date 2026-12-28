@@ -45,3 +45,12 @@ class CaseDecision(Base):
         sa.CheckConstraint("(action='assign') = (assignee_id IS NOT NULL)"),
         sa.CheckConstraint("(action IN ('accept','dispute')) = (resolution_id IS NOT NULL)"),
     )
+
+
+class IntakeReferral(Base):
+    """One explicit owner referral. It is advisory and cannot change grievance privacy."""
+    __tablename__ = "intake_referrals"
+    grievance_id: Mapped[str] = mapped_column(sa.ForeignKey("grievances.id"), primary_key=True)
+    category_id: Mapped[str] = mapped_column(sa.ForeignKey("categories.id"))
+    department_id: Mapped[str] = mapped_column(sa.ForeignKey("departments.id"))
+    audit_id: Mapped[str] = mapped_column(sa.ForeignKey("audit_events.id"), unique=True)

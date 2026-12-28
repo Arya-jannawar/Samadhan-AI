@@ -6,11 +6,25 @@ import stat
 from pathlib import Path, PureWindowsPath
 
 
-def safe_path(path: Path, *, missing_leaf: bool = False, regular_file: bool = False) -> Path:
+def safe_path(
+    path: Path,
+    *,
+    missing_leaf: bool = False,
+    regular_file: bool = False,
+    supervisor_checked_volume: Path | None = None,
+) -> Path:
     if not path.is_absolute() or ".." in path.parts or str(path).startswith(("//", "\\\\")):
         raise ValueError("An absolute local path is required")
     is_reserved = getattr(ntpath, "isreserved", None)
+    if supervisor_checked_volume is not None and (
+        os.name != "nt" or supervisor_checked_volume != Path(path.anchor)
+    ):
+        raise ValueError("Unexpected supervisor volume")
     for part in (*reversed(path.parents), path):
+        # The AppContainer cannot stat the volume root. Its supervisor checks the complete
+        # path immediately before launch. The worker still checks every descendant.
+        if part == supervisor_checked_volume and part != path:
+            continue
         name = part.name
         reserved = is_reserved(name) if is_reserved else PureWindowsPath(name).is_reserved()
         if name and (":" in name or name.endswith((".", " ")) or reserved):

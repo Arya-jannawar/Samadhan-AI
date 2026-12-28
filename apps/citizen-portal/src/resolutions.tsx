@@ -20,11 +20,30 @@ const revision = z.object({
 const response = z.object({
   status: z.string(),
   version: z.number().int().positive(),
+  progress:z.array(z.object({action:z.string(),at:z.string()})).optional(),
+  service_target_days:z.number().nullable().optional(), department:z.string().nullable().optional(), deadline:z.string().nullable().optional(),
+  routing_targets: z.array(z.object({id:z.uuid(), name:z.string()})).optional(),
   receipt_available: z.boolean().optional(),
   history: revision.array(),
 });
+function Refer({id,version}:{id:string;version:number}) {
+  const url="/casework/mine/"+id+"/referral", a=useAction(), [category,setCategory]=useState(""),
+    [consent,setConsent]=useState(false), r=useQuery({queryKey:[url],queryFn:({signal})=>api(url,
+      z.object({selected:z.string().nullable(),options:z.object({id:z.uuid(),label:z.string()}).array()}),{signal})});
+  if (!r.error && !r.data?.selected && !r.data?.options.length) return null;
+  return <Panel title="Clarify the service needed"><Notice error={a.error??r.error}/>
+    {r.data?.selected ? <p>Your service referral is recorded for the intake reviewer.</p> : <>
+    <Field label="Service"><select value={category} onChange={e=>{setCategory(e.target.value);setConsent(false);}}>
+      <option value="">Choose a service</option>{r.data?.options.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></Field>
+    <label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>Share the department with the intake coordinator and the selected service with the designated reviewer.</label>
+    <Button disabled={!category||!consent||a.pending} onClick={()=>a.act(async()=>{
+      await api(url,z.object({recorded:z.literal(true)}),{method:"POST",body:{version,category,consent}});
+      await cache.invalidateQueries({queryKey:[url]});
+    })}>Send service referral</Button></>}</Panel>;
+}
 export function Resolutions({ id }: { id: string }) {
   const nav = useNavigate(), receipt = useAction();
+  const [destination, setDestination] = useState("");
   const url = "/casework/mine/" + id,
     [page, setPage] = useState(0),
     { t, locale, date } = useLang(),
@@ -51,6 +70,44 @@ export function Resolutions({ id }: { id: string }) {
       {query.isPending && t("loading")}
       {!query.isError && query.data && (
         <>
+          {query.data.status==="awaiting_human_review" && <Refer id={id} version={query.data.version}/>}
+          <Panel title={tr("Case progress", "शिकायत की प्रगति", "तक्रारीची प्रगती")}>
+            <dl className="tracking-facts">
+              <dt>{tr("Responsible department","संबंधित विभाग","जबाबदार विभाग")}</dt><dd>{query.data.department ?? tr("Awaiting routing","विभाग चयन लंबित","विभाग निश्चित व्हायचा आहे")}</dd>
+              <dt>{tr("Resolution deadline","समाधान की समय सीमा","निराकरणाची मुदत")}</dt><dd>{query.data.deadline ? date(query.data.deadline) : tr("No confirmed deadline yet","समय सीमा अभी तय नहीं है","मुदत अजून निश्चित नाही")}</dd>
+              {query.data.service_target_days && <><dt>{tr("Catalog service target","सेवा लक्ष्य","सेवेचे लक्ष्य")}</dt><dd>{query.data.service_target_days} {tr("days","दिन","दिवस")}</dd></>}
+              <dt>{tr("Current action","वर्तमान कार्रवाई","सध्याची कृती")}</dt><dd>{({
+                awaiting_human_review:tr("Intake review and classification","प्रारंभिक समीक्षा और वर्गीकरण","प्राथमिक तपासणी आणि वर्गीकरण"),
+                routed:tr("Department assignment","विभागीय आवंटन","विभागीय नेमणूक"),
+                in_progress:tr("Officer investigation","अधिकारी जाँच","अधिकारी तपास"),
+                resolved:tr("Review the resolution below","नीचे समाधान की समीक्षा करें","खालील निराकरण तपासा"),
+                reopened:tr("Department follow-up","विभागीय पुनः जाँच","विभागीय पाठपुरावा"),
+                closed:tr("Feedback recorded","प्रतिक्रिया दर्ज","अभिप्राय नोंदवला")
+              } as Record<string,string>)[query.data.status] ?? tr("Registration recorded","पंजीकरण दर्ज","नोंदणी झाली")}</dd>
+            </dl>
+            {Boolean(query.data.progress?.length) && <ol className="timeline" aria-label={tr("Recorded actions","दर्ज कार्रवाई","नोंदवलेल्या कृती")}>
+              {query.data.progress?.map((event,i)=><li key={i}><strong>{({
+                route:tr("Classified and routed","वर्गीकृत और भेजा गया","वर्गीकरण करून पाठवले"),
+                assign:tr("Officer assigned","अधिकारी नियुक्त","अधिकारी नियुक्त"),start:tr("Investigation started","जाँच शुरू","तपास सुरू"),
+                resolve:tr("Resolution recorded","समाधान दर्ज","निराकरण नोंदवले"),accept:tr("Citizen accepted","नागरिक ने स्वीकारा","नागरिकाने स्वीकारले"),
+                dispute:tr("Citizen disputed","नागरिक की आपत्ति","नागरिकाची हरकत"),transfer:tr("Department changed","विभाग बदला","विभाग बदलला")
+              } as Record<string,string>)[event.action] ?? event.action}</strong><time>{date(event.at)}</time></li>)}</ol>}
+          </Panel>
+          {Boolean(query.data.routing_targets?.length) && (
+            <Panel title={tr("Report incorrect routing","गलत विभाग की शिकायत","चुकीच्या विभागाची तक्रार")}>
+              <Field label={tr("Requested department","अनुरोधित विभाग","अपेक्षित विभाग")}>
+                <select value={destination} onChange={e => setDestination(e.target.value)}>
+                  <option value="">—</option>
+                  {query.data.routing_targets?.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+              </Field>
+              <Button disabled={!destination || receipt.pending || query.isFetching} onClick={() => receipt.act(async () => {
+                const d = await api(url + "/routing-draft/" + destination, draft, {method:"POST"});
+                nav("/draft/" + d.id);
+              })}>{tr("Preview routing complaint","शिकायत का पूर्वावलोकन","तक्रारीचे पूर्वावलोकन")}</Button>
+              <Notice error={receipt.error} />
+            </Panel>
+          )}
           {import.meta.env.VITE_PHASE11_LAB === "true" && query.data.receipt_available === true && !query.isFetching && (
             <Panel title="Replacement tracking receipt">
               <p>Request a digital copy of the tracking reference. Your original grievance keeps its status.</p>

@@ -162,7 +162,7 @@ def change_draft(
     )
 
 
-def analyze_draft(session: Session, actor_id: str, draft_id: str, expected_version: int):
+def analyze_draft(session: Session, actor_id: str, draft_id: str, expected_version: int, *, catalog=False):
     from app.schemas.classification import ClassificationResult
     from app.schemas.extraction import ExtractionResult
     from app.schemas.grievance_draft import AnalysisView
@@ -182,7 +182,7 @@ def analyze_draft(session: Session, actor_id: str, draft_id: str, expected_versi
     def mutate(db, resource):
         result = ExtractionResult.model_validate(extract_local(resource))
         classification = ClassificationResult.model_validate(
-            classify_local(db, resource.complaint_text)
+            classify_local(db, resource.complaint_text, catalog=True) if catalog else classify_local(db, resource.complaint_text)
         )
         changed = db.execute(
             update(GrievanceDraft)

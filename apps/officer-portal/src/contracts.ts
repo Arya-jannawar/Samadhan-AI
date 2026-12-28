@@ -53,8 +53,8 @@ export const policyGate = z.object({
     "human_review_queue",
   ]),
   human_review_required: z.boolean(),
-  sensitive: z.boolean(),
-  identity_hiding: z.boolean(),
+  sensitive: z.boolean().nullable(),
+  identity_hiding: z.boolean().nullable(),
   auto_resolution_allowed: z.boolean(),
   auto_close_forbidden: z.boolean(),
   advisory_withheld: z.boolean(),
@@ -62,6 +62,7 @@ export const policyGate = z.object({
 export const detail = record.extend({
   policy: policyGate.optional(),
   advisory: advisory.optional(),
+  citizen_service:z.string().nullable().optional(),
   statement: z.string().nullable(),
   locality: z.string().nullable(),
   taluka: z.string().nullable(),
@@ -72,13 +73,15 @@ export const detail = record.extend({
 });
 export const options = z.object({
   categories: option.array(),
+  transfers: option.array().optional(),
   officers: option.array(),
 });
 export const adminSchemas = {
-  departments: option.array(),
+  departments: option.extend({code:z.string().optional()}).array(),
   categories: z
     .object({
       name: z.string(),
+      code: z.string().optional(), subcategory:z.string().nullable().optional(), department:z.string().optional(),
       is_sensitive: z.boolean().nullable(),
       is_identity_hiding: z.boolean().nullable(),
     })
@@ -86,7 +89,7 @@ export const adminSchemas = {
   users: z.object({ id: z.uuid(), is_active: z.boolean() }).array(),
   grants: z.object({ code: z.string(), permission: z.string() }).array(),
   assignments: z
-    .object({ user_id: z.uuid(), code: z.string(), department: z.string() })
+    .object({ user_id: z.uuid(), code: z.string(), department: z.string().nullable() })
     .array(),
   audit: z
     .object({

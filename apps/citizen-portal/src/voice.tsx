@@ -1,4 +1,5 @@
 import { Button } from "./components/ui/button";
+import { monoWav } from "./pcm";
 import { api } from "./api";
 import { z } from "zod";
 import { useEffect, useRef, useState } from "react";
@@ -99,7 +100,9 @@ export function Voice({
     recorder = useRef<MediaRecorder | null>(null),
     track = useRef<MediaStream | null>(null),
     timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined),
-    clip = useRef("");
+    clip = useRef(""),
+    recorded = useRef<Blob | null>(null);
+  const [localText, setLocalText] = useState("");
   function discard() {
     epoch.current++;
     pending.current?.abort();
@@ -113,6 +116,8 @@ export function Voice({
     track.current = null;
     if (clip.current) URL.revokeObjectURL(clip.current);
     clip.current = "";
+    recorded.current = null;
+    setLocalText("");
     setUrl("");
     setTranscript("");
     setUpload("idle");
@@ -172,9 +177,8 @@ export function Voice({
         recorder.current = null;
         track.current = null;
         clearInterval(timer.current);
-        clip.current = URL.createObjectURL(
-          new Blob(chunks, { type: r.mimeType }),
-        );
+        recorded.current = new Blob(chunks, { type: r.mimeType });
+        clip.current = URL.createObjectURL(recorded.current);
         setUrl(clip.current);
         setState("idle");
       };
@@ -235,6 +239,35 @@ export function Voice({
             : c[5]}
       </p>
       {url && <audio controls src={url} aria-label={c[11]} />}
+      {url && import.meta.env.VITE_LOCAL_DICTATION === "true" && !draft?.human_review_required && (
+        <div>
+          <button type="button" disabled={!consent || upload === "busy"} onClick={async () => {
+            if (!consent || !recorded.current) return;
+            const current = epoch.current;
+            const controller = new AbortController();
+            pending.current = controller;
+            setUpload("busy"); setLocalText("");
+            try {
+              const wav = await monoWav(recorded.current);
+              if (current !== epoch.current) return;
+              const query = new URLSearchParams({language});
+              if (draft) {query.set("draft",draft.id); query.set("version",String(draft.version));}
+              const reply = await api("/voice/local-dictation?" + query, z.object({
+                transcript:z.string().min(1).max(2000),source:z.literal("windows_offline")
+              }), {method:"POST",approvedAudio:wav,signal:controller.signal});
+              if (current === epoch.current) {setLocalText(reply.transcript); setUpload("idle");}
+            } catch {
+              if (current === epoch.current) setUpload("error");
+            } finally { if (pending.current === controller) pending.current=null; }
+          }}>{ {en:"Transcribe one phrase on this computer",hi:"इस कंप्यूटर पर लिप्यंतरण",mr:"या संगणकावर लिप्यंतरण"}[language] }</button>
+          {upload==="busy" && <p role="status">…</p>}
+          {upload==="error" && <p role="alert">{{en:"Local recognition unavailable for this recording or language. Continue by typing.",hi:"स्थानीय पहचान उपलब्ध नहीं है। लिखकर जारी रखें।",mr:"स्थानिक ओळख उपलब्ध नाही. मजकूर लिहा."}[language]}</p>}
+          {localText && <label>{{en:"Review local transcript",hi:"प्रतिलेख की जाँच करें",mr:"प्रतिलेख तपासा"}[language]}
+            <textarea value={localText} maxLength={2000} onChange={e=>setLocalText(e.target.value)}/>
+            <button type="button" onClick={()=>{onUse(localText);discard();}}>{{en:"Use reviewed transcript",hi:"समीक्षित पाठ चुनें",mr:"तपासलेला मजकूर वापरा"}[language]}</button>
+          </label>}
+        </div>
+      )}
       {eligible && draft && !draft.human_review_required && (
         <div>
           <label>

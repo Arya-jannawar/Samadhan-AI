@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Field, StringConstraints, field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,6 +16,7 @@ from app.rag.contracts import (
     ApprovedHistoricalDocument,
     ApprovedMetadata,
     Contract,
+    Digest,
     Identifier,
     IndexSpec,
     SourceProvenance,
@@ -23,7 +24,6 @@ from app.rag.contracts import (
 from app.rag.storage_paths import read_snapshot, safe_path
 from app.services.privacy import load_category_policy
 
-Digest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 FieldCode = Literal["issue_type", "sanitized_summary", "verified_resolution"]
 DatasetKind = Literal["official_historical", "fictional_fixture"]
 

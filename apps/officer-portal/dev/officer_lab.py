@@ -12,8 +12,8 @@ from app.api.v1 import actions, casework, duplicates, rag, sla, voice, workflows
 from app.core.config import settings
 from app.db.session import SessionLocal
 from app.main import create_app
-from app.services.mock_delivery import lab_notifications
 from app.services.intake_provider import lab_mock_allowed, resolve_intake_provider
+from app.services.mock_delivery import lab_notifications
 from app.services.voice_provider import GroqLabProvider
 from app.workflow.runtime import WorkflowRuntime
 from app.workflow.tools import Tools
@@ -43,8 +43,16 @@ def create_officer_lab(
     intake_provider=None,
 ):
     lab_path()
+    from app.api.v1.grievance_drafts import structured_router
+
     app = create_app()
+    if os.environ.get("SAMADHAN_NATIVE_FIXTURE_PILOT") == "approved":
+        from native_model_pilot import router as native_router
+
+        app.include_router(native_router, prefix=settings.api_v1_prefix)
+    app.include_router(structured_router, prefix=settings.api_v1_prefix)
     app.state.receipt_service = True
+    app.state.routing_service = True
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]"])
     if provider is not None and (type(provider) is not GroqLabProvider or not provider.available):
         raise ValueError("Only the reviewed fictional transport may be bound")
@@ -54,8 +62,29 @@ def create_officer_lab(
         raise ValueError("Structured intake provider is not available")
     intake_provider = resolve_intake_provider(intake_provider)
     app.state.intake_provider = intake_provider
-    runtime = WorkflowRuntime(Tools(SessionLocal, settings, provider=provider, receipt_service=True))
+    from catalog_sla import CatalogSla
+    from judging_duplicates import RehearsalVectors
+    from judging_duplicates import router as group_router
+
+    from app.services.duplicates import DuplicateService
+
+    duplicate_service = DuplicateService(SessionLocal, RehearsalVectors(lab_path().parent))
+    app.dependency_overrides[duplicates.duplicate_service] = lambda: duplicate_service
+    from desk_operations import router as desk_router
+
+    app.include_router(desk_router, prefix=settings.api_v1_prefix)
+    app.include_router(group_router, prefix=settings.api_v1_prefix)
+    deadlines = CatalogSla(SessionLocal)
+    app.dependency_overrides[sla.sla_service] = lambda: deadlines
+    runtime = WorkflowRuntime(Tools(SessionLocal, settings, provider=provider,
+                                    receipt_service=True, sla=deadlines, duplicates=duplicate_service))
     app.dependency_overrides[workflows.runtime] = lambda: runtime
+    from judging_audit import router as audit_router
+    from local_dictation import router as dictation_router
+
+    app.include_router(audit_router, prefix=settings.api_v1_prefix)
+
+    app.include_router(dictation_router, prefix=settings.api_v1_prefix)
     for module in (actions, casework, duplicates, sla, rag, voice, workflows):
         app.include_router(module.router, prefix=settings.api_v1_prefix)
 

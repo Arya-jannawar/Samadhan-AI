@@ -11,6 +11,39 @@ from app.services.intake_provider import FallbackIntakeProvider, OpenAIIntakePro
 from app.services.voice_provider import GroqIntakeProvider
 
 
+@pytest.fixture
+def structured_context(auth_context):
+    from app.api.v1.grievance_drafts import structured_router
+
+    client, engine = auth_context
+    client.app.include_router(structured_router, prefix="/api/v1")
+    return client, engine
+
+
+def approve_test_policy(engine, draft_id):
+    from sqlalchemy.orm import Session
+
+    from app.models import Category, Department, GrievanceDraft
+
+    with Session(engine) as db, db.begin():
+        dept = Department(external_id="test-water", name="Fictional water department")
+        db.add(dept)
+        db.flush()
+        category = Category(
+            external_id="test-supply",
+            name="Water service",
+            responsible_department_id=dept.id,
+            is_sensitive=False,
+            is_identity_hiding=False,
+        )
+        db.add(category)
+        db.flush()
+        row = db.get(GrievanceDraft, draft_id)
+        row.proposed_category_id = category.id
+        row.classification_state = "classified"
+        row.human_review_required = False
+
+
 def test_intake_provider_gate(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
@@ -24,7 +57,7 @@ def test_intake_provider_gate(monkeypatch):
     assert GroqIntakeProvider().available
 
 
-def test_openai_intake_http(auth_context):
+def test_openai_intake_http(structured_context):
     def fake(request):
         assert "api.openai.com" in str(request.url)
         projection = json.loads(json.loads(request.content)["messages"][1]["content"])
@@ -43,7 +76,7 @@ def test_openai_intake_http(auth_context):
             {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(result)}}]}
         )
 
-    client, _engine = auth_context
+    client, _engine = structured_context
     from pydantic import SecretStr
 
     client.app.state.intake_provider = OpenAIIntakeProvider(
@@ -55,6 +88,16 @@ def test_openai_intake_http(auth_context):
         headers=owner,
         json={"complaint_text": "Fictional water issue", "language": "en"},
     ).json()
+    endpoint = f"/api/v1/grievance-drafts/{draft['id']}/structured-intake"
+    assert (
+        client.post(
+            endpoint,
+            headers=owner | {"X-Structured-Intake-Consent": "explicit"},
+            json={"expected_version": 1},
+        ).status_code
+        == 403
+    )
+    approve_test_policy(_engine, draft["id"])
     headers = owner | {"X-Structured-Intake-Consent": "explicit"}
     out = client.post(
         f"/api/v1/grievance-drafts/{draft['id']}/structured-intake",
@@ -65,7 +108,7 @@ def test_openai_intake_http(auth_context):
     assert out["advisory"]["summary"] == "OpenAI summary"
 
 
-def test_intake_fallback_to_groq(auth_context):
+def test_intake_fallback_to_groq(structured_context):
     calls = {"openai": 0, "groq": 0}
 
     def openai_fail(request):
@@ -95,8 +138,10 @@ def test_intake_fallback_to_groq(auth_context):
     primary = OpenAIIntakeProvider(
         credential=SecretStr("fictional"), transport=httpx.MockTransport(openai_fail)
     )
-    fallback = GroqIntakeProvider(credential=SecretStr("fictional"), transport=httpx.MockTransport(groq_ok))
-    client, _engine = auth_context
+    fallback = GroqIntakeProvider(
+        credential=SecretStr("fictional"), transport=httpx.MockTransport(groq_ok)
+    )
+    client, _engine = structured_context
     client.app.state.intake_provider = FallbackIntakeProvider(primary, fallback)
     owner = citizen(client, "owner")
     draft = client.post(
@@ -104,6 +149,16 @@ def test_intake_fallback_to_groq(auth_context):
         headers=owner,
         json={"complaint_text": "Fictional water issue", "language": "en"},
     ).json()
+    endpoint = f"/api/v1/grievance-drafts/{draft['id']}/structured-intake"
+    assert (
+        client.post(
+            endpoint,
+            headers=owner | {"X-Structured-Intake-Consent": "explicit"},
+            json={"expected_version": 1},
+        ).status_code
+        == 403
+    )
+    approve_test_policy(_engine, draft["id"])
     headers = owner | {"X-Structured-Intake-Consent": "explicit"}
     out = client.post(
         f"/api/v1/grievance-drafts/{draft['id']}/structured-intake",
@@ -115,7 +170,7 @@ def test_intake_fallback_to_groq(auth_context):
     assert out["advisory"]["summary"] == "Groq fallback summary"
 
 
-def test_structured_intake_http(auth_context):  # noqa: F811
+def test_structured_intake_http(structured_context):  # noqa: F811
     calls = []
 
     def fake(request):
@@ -140,7 +195,7 @@ def test_structured_intake_http(auth_context):  # noqa: F811
             {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(result)}}]}
         )
 
-    client, _engine = auth_context
+    client, _engine = structured_context
     client.app.state.intake_provider = provider(fake)
     owner = citizen(client, "owner")
     draft = client.post(
@@ -148,6 +203,18 @@ def test_structured_intake_http(auth_context):  # noqa: F811
         headers=owner,
         json={"complaint_text": "Fictional water issue", "language": "en"},
     ).json()
+    path = f"/api/v1/grievance-drafts/{draft['id']}/structured-intake"
+    assert not client.get(path + "/eligibility?version=1", headers=owner).json()["eligible"]
+    assert (
+        client.post(
+            path,
+            headers=owner | {"X-Structured-Intake-Consent": "explicit"},
+            json={"expected_version": 1},
+        ).status_code
+        == 403
+    )
+    assert not calls
+    approve_test_policy(_engine, draft["id"])
     elig = client.get(
         f"/api/v1/grievance-drafts/{draft['id']}/structured-intake/eligibility?version=1",
         headers=owner,
@@ -203,7 +270,7 @@ def test_structured_intake_http(auth_context):  # noqa: F811
         ("mr", "काल्पनिक पाण्याची समस्या English"),
     ],
 )
-def test_structured_intake_languages(auth_context, lang, text):  # noqa: F811
+def test_structured_intake_languages(structured_context, lang, text):  # noqa: F811
     def fake(request):
         projection = json.loads(json.loads(request.content)["messages"][1]["content"])
         assert projection["language"] == lang
@@ -222,7 +289,7 @@ def test_structured_intake_languages(auth_context, lang, text):  # noqa: F811
             {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(result)}}]}
         )
 
-    client, _engine = auth_context
+    client, _engine = structured_context
     client.app.state.intake_provider = provider(fake)
     owner = citizen(client, "owner")
     draft = client.post(
@@ -230,6 +297,16 @@ def test_structured_intake_languages(auth_context, lang, text):  # noqa: F811
         headers=owner,
         json={"complaint_text": text, "language": lang},
     ).json()
+    endpoint = f"/api/v1/grievance-drafts/{draft['id']}/structured-intake"
+    assert (
+        client.post(
+            endpoint,
+            headers=owner | {"X-Structured-Intake-Consent": "explicit"},
+            json={"expected_version": 1},
+        ).status_code
+        == 403
+    )
+    approve_test_policy(_engine, draft["id"])
     headers = owner | {"X-Structured-Intake-Consent": "explicit"}
     assert (
         client.post(

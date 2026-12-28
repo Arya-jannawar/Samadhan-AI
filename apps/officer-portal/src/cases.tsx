@@ -67,10 +67,10 @@ function AgentCockpit({
           <ul>
             {[
               ["Human review", row.policy.human_review_required ? "Required" : "Not required"],
-              ["Sensitive case", row.policy.sensitive ? "Yes" : "No"],
-              ["Identity hiding", row.policy.identity_hiding ? "Yes" : "No"],
+              ["Sensitive case", row.policy.sensitive === null ? "Unknown · protected" : row.policy.sensitive ? "Yes" : "No"],
+              ["Identity hiding", row.policy.identity_hiding === null ? "Unknown · protected" : row.policy.identity_hiding ? "Yes" : "No"],
               [
-                "Auto-resolution eligible",
+                "Category permits consideration",
                 row.policy.auto_resolution_allowed ? "Permitted by policy" : "Not permitted",
               ],
               [
@@ -338,6 +338,7 @@ export function CasePage({ dep, manage, audit }: { dep: string; manage: boolean;
                 </div>
               ))}
             </dl>
+            {q.data.citizen_service && <p>Citizen-selected service · <strong>{q.data.citizen_service}</strong></p>}
             <h3>{label("Original citizen statement")}</h3>
             <p>{q.data.statement ?? "Content withheld by privacy policy."}</p>
           </Panel>
@@ -497,15 +498,18 @@ function Decisions({
         )}
         {action === "transfer" && (
           <label>
-            Reviewed category ID in the target department
-            <input
+            Destination department and category
+            <select
               required
               value={target}
               onChange={(e) => {
                 setTarget(e.target.value);
                 setConfirmed(false);
               }}
-            />
+            >
+                <option value="">—</option>
+                {choices?.transfers?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
           </label>
         )}
         <label>

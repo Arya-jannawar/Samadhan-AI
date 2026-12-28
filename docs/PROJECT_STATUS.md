@@ -1,5 +1,7 @@
 # Project status
 
+The local product candidate on `product/judging-readiness` adds persistent Windows startup, organizer-backed C028 routing correction, local dictation and a reproducible three-scenario judging rehearsal. Its classification and retrieval evaluations use organizer synthetic data. See [judging guide](PRODUCT_READINESS.md) and [requirement matrix](HACKFUSION_MATRIX.md). Earlier phase entries below describe their respective milestones.
+
 The local Phase 10 lab supports fictional end-to-end casework with retained approvals, simulated work orders and simulated notifications. Live provider evaluation, microphone validation, telephone service and production release remain pending. See the [Phase 10 guide](PHASE10_VOICE_AND_ACTIONS.md).
 
 At Phase 1 acceptance, authentic dataset validation was pending. Milestone 12B below records the subsequent controlled ingestion. Historically, at the start of Phase 1F, `samadhan-rebuild` was at `d2afe3358d761d2e3b823c50e7be9aba64c899ea`, three commits ahead of the local `origin/samadhan-rebuild` tracking reference (`bc461e6`), with no local changes. This is a local tracking comparison, not a fresh remote query. The earlier commits `a24d6eb` and `bc461e6` are already included in that tracking reference. After a documentation commit, use `git status -sb` and `git log --oneline --decorate` for the current state.
@@ -199,3 +201,7 @@ Local validation completed with 486 backend tests passed and 3 skipped, 16 citiz
 ## Phase 11 offline verification
 
 The offline candidate has completed local portal, backend and migration validation. Genuine provider quality, hosted CI and durable restart acceptance remain pending. [Phase 11 decision and evidence](PHASE11_EVALUATION_AND_OBSERVABILITY.md)
+
+## Integrated Windows judging revision
+
+The local integration is based on the default branch at `6b32825329676b133b4f8a382edd43954cfe312d`. Use the [integrated requirement audit](INTEGRATED_HACKFUSION_REVIEW.md) and [rehearsal sequence](DEMO_SCRIPT.md) for this checkout. Earlier published CI, media and private tracing attest to their respective earlier revisions.

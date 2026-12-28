@@ -1,6 +1,7 @@
 import { Button } from "./components/ui/button";
 import { useState } from "react";
-import { detail } from "./contracts";
+import { Link } from "react-router-dom";
+import { detail, queue } from "./contracts";
 import { z } from "zod";
 import { api, ApiError } from "./api";
 import { Notice, Panel, pretty, stamp, useAction, useRead } from "./ui";
@@ -174,6 +175,7 @@ function Duplicates({ gid, dep }: { gid: string; dep: string }) {
     a = useAction(),
     [item, setRelationship] = useState<z.infer<typeof relationship>>(),
     [id, setId] = useState(""),
+    [groups, setGroups] = useState<z.infer<typeof group>[] | null>(null),
     [roster, setRoster] = useState(""),
     [ack, setConfirmed] = useState(false);
   function run(fn: () => Promise<void>) {
@@ -250,6 +252,16 @@ function Duplicates({ gid, dep }: { gid: string; dep: string }) {
             ))}
           </article>
         ))}
+        <button onClick={() => void a.act(async () => {
+          setGroups(null);
+          setGroups(await api("/casework/cases/" + gid + "/reviewed-groups", group.array().max(20)));
+        })}>Find reviewed groups for this case</button>
+        {groups && <div aria-live="polite">
+          {groups.length === 0 && <p>No current reviewed groups.</p>}
+          {groups.map(g => <button key={g.group_id} onClick={() => {
+            setId(g.group_id); setRelationship(g);
+          }}>View group of {g.members.length} cases</button>)}
+        </div>}
         <label>
           Pair or group ID
           <input
@@ -504,8 +516,12 @@ function Deadline({ gid, proposals }: { gid: string; proposals: string[] }) {
     </>
   );
 }
-export function Workflow() {
-  const [input, setInput] = useState(""),
+export function Workflow({dep}:{dep:string}) {
+  const base="/casework/departments/"+dep,
+    [reference,setReference]=useState(""), [resource,setResource]=useState(""), start=useAction(),
+    cases=useRead(base+"/queue?limit=20&reference="+encodeURIComponent(reference),queue),
+    runs=useRead(base+"/runs",z.array(z.object({run:z.uuid(),resource:z.uuid(),reference:z.string(),
+      started:z.string().nullable(),outcome:z.string(),gate:z.string().nullable()}))),
     [id, setRun] = useState(""),
     [page, setPage] = useState(0),
     [node, setNode] = useState(""),
@@ -522,7 +538,7 @@ export function Workflow() {
           node: z.string(),
           handoff: z.string(),
           tool: z.string().nullable(),
-          started: z.string(),
+          execution:z.enum(["local","human","provider_configured"]).optional(), started: z.string(), finished:z.string().optional(), reason:z.string().nullable().optional(),
           outcome: z.string(),
           retry: num,
           error: z.string().nullable(),
@@ -539,21 +555,20 @@ export function Workflow() {
     <>
       <h1>Workflow monitor</h1>
       <Panel title="Local workflow events">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setRun(input);
-            setPage(0);
-          }}
-        >
-          <label>
-            Authorized run ID
-            <input value={input} onChange={(e) => setInput(e.target.value)} />
-          </label>
-          <Button disabled={!z.uuid().safeParse(input).success}>
-            Inspect run
-          </Button>
-        </form>
+        <p>Inspect your retained executions for this department. Runs expire after 15 minutes or a server restart.</p>
+        <Notice error={runs.error ?? cases.error ?? start.error}/>
+        <button onClick={()=>void runs.refetch()}>Refresh runs</button>
+        {runs.data?.length===0 && <p>No retained authorized runs.</p>}
+        {runs.data?.map(r=><article key={r.run}><Link to={"/cases/"+r.resource}>{r.reference}</Link>
+          <p>{stamp(r.started)} · {pretty(r.outcome)} · {r.gate ? pretty(r.gate) : "No review gate"}</p>
+          <button onClick={()=>{setRun(r.run);setPage(0);setNode("");}}>Inspect execution</button></article>)}
+        <label>Find a grievance by reference<input value={reference} onChange={e=>{setReference(e.target.value);setResource("");}}/></label>
+        <label>Grievance<select value={resource} onChange={e=>setResource(e.target.value)}>
+          <option value="">Select a case</option>{cases.data?.items.map(c=><option key={c.id} value={c.id}>{c.reference}</option>)}</select></label>
+        <button disabled={!resource || start.busy || start.uncertain} onClick={()=>start.act(async()=>{
+          const r=await api("/workflows",z.object({run:z.uuid()}),{method:"POST",body:{kind:"grievance",resource}});
+          setRun(r.run);setPage(0);setNode("");
+        })}>Start case workflow</button>
         <Notice error={events.error ?? status.error} />
         {status.data && (
           <p>
@@ -589,7 +604,7 @@ export function Workflow() {
         {events.data?.map((e, i) => (
           <p key={i}>
             {stamp(e.started)} · {e.node} → {e.handoff} · {e.tool ?? "—"} ·{" "}
-            {e.outcome} · retry {e.retry} · {e.error ?? "—"} · {e.correlation}
+            {e.execution==="human" ? "Human decision" : e.execution==="provider_configured" ? "Provider configured; inference unverified" : "Local execution"} · {e.finished && Number.isFinite(Date.parse(e.finished)-Date.parse(e.started)) && Math.max(0,Date.parse(e.finished)-Date.parse(e.started))+" ms"} · {e.outcome} · {e.reason ?? "No review decision"} · {e.finished && stamp(e.finished)} · retry {e.retry} · {e.error ?? "—"} · {e.correlation}
           </p>
         ))}
         {events.data && (

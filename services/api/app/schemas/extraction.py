@@ -1,5 +1,6 @@
 """Validated provisional local extraction contract."""
 
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -13,7 +14,7 @@ class ExtractionResult(BaseModel):
     problem_provenance: Literal["citizen_verbatim"] = "citizen_verbatim"
     reported_locality: str | None
     reported_taluka: str | None
-    incident_date: None = None
+    incident_date: date | None = None
     duration: None = None
     urgency: None = None
     missing_information: list[Literal["locality", "taluka", "incident_date"]]

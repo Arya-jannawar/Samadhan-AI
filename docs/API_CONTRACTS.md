@@ -1,5 +1,20 @@
 # API contracts
 
+## Local product judging candidate
+
+A complete OpenAPI comparison against the source at `b3b0076a7055e1d92d6deba56fced5eb477326cd` found identical production documents (17 paths, 19 operations). The explicit Windows lab has 59 paths and 62 operations. Five operations are new. Existing lab operation specifications compared equal. Some lab responses are dynamic dictionaries; the browser rehearsal verifies their runtime fields separately.
+
+| Lab operation (under /api/v1) | Authority and outcome |
+|---|---|
+| GET /casework/mine/drafts/{gid}/proposal-labels | Authenticated draft reader. Returns current version, directory labels and a provisional catalog suggestion or abstention. |
+| POST /casework/mine/{gid}/routing-draft/{destination} | Authenticated owner, current eligible case and destination, approved C028 source. Prepares an explicit confirmation draft. |
+| POST /voice/local-dictation | Authenticated creator, explicit consent and optionally version-bound authorized draft. Bounded WAV stream; Windows local recognizer or a safe error. |
+| GET /casework/cases/{gid}/reviewed-groups | Authorized scoped case reader; each returned roster passes current privacy, member/version and relationship checks. |
+| GET /casework/departments/{dep}/cases/{gid}/automation-audit | Requires audit permission and visible departmental case. Returns up to 20 allowlisted audit records with an organizer-format actor, source actor and optional model/score. |
+
+The owner tracking view exposes eligible routing destinations. Department choices display catalog names. A human transfer can now fulfill the separate version-bound C028 complaint. No new SQL migration or production router registration was required. [Judging instructions](PRODUCT_READINESS.md).
+
+
 The local lab exposes authenticated /voice and /automation operations. After uncertain writes read the scoped request receipt or case history. Never retry a mutation on a timeout alone. See the [Phase 10 guide](PHASE10_VOICE_AND_ACTIONS.md).
 
 ## Implemented endpoints
@@ -118,3 +133,11 @@ The ordinary production OpenAPI inventory contains 17 paths. The trace view cons
 ## Functional judging lab
 
 The marked local lab adds an authenticated receipt-draft operation. Officer case detail returns a local inference advisory and history identifies the decision actor. The existing owner-scoped resolutions GET adds a Boolean receipt_available capability. The UI requires an affirmative value. The preparation and confirmation writes independently enforce current eligibility. The frozen production inventory is unchanged. [Implementation and reproduction](JUDGING_FUNCTIONAL.md)
+
+### Local intake and desk projections
+
+The authenticated officer lab adds GET /casework/intake, GET /casework/intake-reviewers, POST /casework/intake/{gid}/delegate, GET and POST /casework/mine/{gid}/referral, GET /casework/department-totals and department-scoped analytics and runs endpoints. The owner resolution projection includes progress, department, elapsed-day catalog target and any established deadline. See [Local grievance desk review](LOCAL_DESK_REVIEW.md) for authorization and evidence.
+
+### Integrated extraction and isolated provider routes
+
+The existing draft extraction response can now return an ISO calendar date in `incident_date` when the citizen explicitly identifies the onset and supplies one valid unambiguous ISO date. Otherwise the field remains null. Consumers that assumed the value was always null should accept a nullable date. The production path/method inventory is unchanged. The structured provider eligibility and suggestion endpoints are mounted only by the isolated officer lab factory.

@@ -182,6 +182,14 @@ def summary(row):
     )
 
 
+def effective_flag(snapshot, current):
+    if snapshot is True or current is True:
+        return True
+    if snapshot is False and current is False:
+        return False
+    return None
+
+
 def policy_gate(row, category):
     """Category-master-aligned gate for officer UI. Sensitive cases never auto-close."""
     restricted = any(
@@ -196,7 +204,11 @@ def policy_gate(row, category):
     )
     auto_flag = False
     if category and isinstance(category.source_payload, dict):
-        auto_flag = category.source_payload.get("auto_resolution_allowed") is True
+        flag = category.source_payload.get("auto_resolution_allowed")
+        auto_flag = flag is True or flag == "True"
+    same_department = category is not None and category.responsible_department_id == row.department_id
+    eligible_policy = auto_flag and same_department and not restricted
+    fulfillment = eligible_policy and getattr(category, "external_id", None) in {"C028", "lab-tracking-receipt"}
     if category is None or row.category_id is None:
         reason = "awaiting_classification"
     elif restricted:
@@ -207,13 +219,11 @@ def policy_gate(row, category):
         reason = "human_review_queue"
     return dict(
         reason=reason,
-        human_review_required=bool(row.human_review_required or restricted or not auto_flag),
-        sensitive=row.sensitive_snapshot is True
-        or (category is not None and category.is_sensitive is True),
-        identity_hiding=row.identity_hiding_snapshot is True
-        or (category is not None and category.is_identity_hiding is True),
-        auto_resolution_allowed=auto_flag and not restricted,
-        auto_close_forbidden=restricted or row.sensitive_snapshot is not False,
+        human_review_required=not fulfillment,
+        sensitive=effective_flag(row.sensitive_snapshot, category.is_sensitive if category else None),
+        identity_hiding=effective_flag(row.identity_hiding_snapshot, category.is_identity_hiding if category else None),
+        auto_resolution_allowed=eligible_policy,
+        auto_close_forbidden=not fulfillment,
         advisory_withheld=restricted
         or category is None
         or (category and category.responsible_department_id != row.department_id),
@@ -246,9 +256,9 @@ def history(db, gid, citizen=False, limit=25, offset=0):
     ]
 
 
-def change(sessions, actor, gid, dep, cmd, correlation):
+def change(sessions, actor, gid, dep, cmd, correlation, *, routing_service=False):
     with transaction(sessions, write=True) as db:
-        return apply_change(db, actor, gid, dep, cmd, correlation)
+        return apply_change(db, actor, gid, dep, cmd, correlation, routing_service=routing_service)
 
 
 def require_target_policy(db, actor, row, cat):
@@ -272,7 +282,7 @@ def require_target_policy(db, actor, row, cat):
     return previous_category
 
 
-def apply_change(db, actor, gid, dep, cmd, correlation):
+def apply_change(db, actor, gid, dep, cmd, correlation, *, routing_service=False):
     domains = lock_domains(db)
     citizen = dep is None
     if citizen != (cmd.action in ("accept", "dispute")):
@@ -293,6 +303,7 @@ def apply_change(db, actor, gid, dep, cmd, correlation):
     if row.version != cmd.version or row.status not in ALLOWED[cmd.action]:
         raise conflict()
     previous = row.status
+    ordinary_before_transfer = row.human_review_required is False and row.status in ("routed", "in_progress")
     if cmd.action in ("route", "transfer"):
         cat = db.get(Category, str(cmd.category))
         if cat is None or db.get(Department, cat.responsible_department_id) is None:
@@ -382,6 +393,10 @@ def apply_change(db, actor, gid, dep, cmd, correlation):
                 created_at=datetime.now(UTC),
             )
         )
+    if routing_service and ordinary_before_transfer and cmd.action == "transfer":
+        from app.services.routing_correction import after_transfer
+
+        after_transfer(db, row, cmd.version, audit.id, correlation)
     kind = {
         "route": "routed",
         "transfer": "routed",

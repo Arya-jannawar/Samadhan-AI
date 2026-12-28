@@ -168,6 +168,26 @@ class WorkflowRuntime:
         with self.lock:
             return tuple(self._access(actor, key).events)
 
+    def owned_case_runs(self, actor, department):
+        """Discover current, retained officer runs without exposing another actor's drafts."""
+        with self.lock:
+            self._prune()
+            items = []
+            for key, entry in reversed(tuple(self.entries.items())):
+                if (entry.state["actor"] != str(actor) or entry.state["kind"] != "grievance"
+                        or entry.source_department != department):
+                    continue
+                try:
+                    self._access(actor, key)
+                except DomainError as exc:
+                    if exc.status_code not in (403, 404, 409):
+                        raise
+                    continue
+                items.append(dict(run=key, resource=entry.state["resource"],
+                                  outcome=entry.state["outcome"], gate=entry.state.get("gate"),
+                                  started=entry.events[0].started if entry.events else None))
+            return items
+
     def case_events(self, resource, department, correlation):
         """Caller holds current case and audit authority. Never include draft runs."""
         with self.lock:

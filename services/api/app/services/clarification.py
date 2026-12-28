@@ -10,6 +10,7 @@ from app.core.errors import DomainError
 from app.models import ClarificationAnswer, GrievanceDraft
 from app.schemas.clarification import ClarificationInput, QuestionView
 from app.schemas.grievance_draft import DraftView
+from app.services.extraction import reported_start
 from app.services.grievance_draft import EDITABLE, inaccessible, require_read
 from app.services.grievance_lifecycle import validate_transition
 from app.services.protected_mutation import execute_protected_mutation
@@ -45,7 +46,7 @@ def questions_for(session: Session, actor_id: str, draft: GrievanceDraft) -> lis
             )
         )
     )
-    eligible = {"onset"}
+    eligible = {"onset"} if reported_start(draft.complaint_text) is None else set()
     if not draft.locality:
         eligible.add("locality")
     if not draft.taluka:

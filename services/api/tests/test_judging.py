@@ -87,6 +87,17 @@ def test_policy_gate_routine_receipt_candidate():
     assert gate["auto_resolution_allowed"]
 
 
+def test_catalog_auto_flag_cannot_close_physical_issue():
+    row = SimpleNamespace(sensitive_snapshot=False, identity_hiding_snapshot=False, human_review_required=False,
+                          category_id="cat",department_id="water")
+    category = SimpleNamespace(external_id="C003", is_sensitive=False,is_identity_hiding=False,
+                               responsible_department_id="water",source_payload={"auto_resolution_allowed":"True"})
+    gate = casework.policy_gate(row,category)
+    assert gate["auto_resolution_allowed"] and gate["auto_close_forbidden"] and gate["human_review_required"]
+    row.identity_hiding_snapshot = None
+    assert casework.policy_gate(row,category)["identity_hiding"] is None
+
+
 def test_receipt_lifecycle(eligible):
     s = eligible
     assert s.c.post(s.url, headers=s.other).status_code == 404

@@ -420,6 +420,27 @@ p {
 .case-trace li + li { margin-block-start: 1rem; }
 .case-trace p { margin-block: 0.25rem; }
 
+:root {--navy:#102e4a;--teal:#00675f;--line:#cedbe1;color:#102e4a;background:#f3f6f8;font-family:"Segoe UI","Nirmala UI",sans-serif}
+body {margin:0}
+h1 {font-family:inherit;font-weight:650;font-size:clamp(2rem,4vw,3.1rem);letter-spacing:-.04em}
+.content {min-width:0}
+.content header {border-top:4px solid var(--teal)}
+.panel {border-radius:12px;box-shadow:0 2px 10px #1433440a}
+.metrics>div {border-top:3px solid var(--teal)}
+.metrics>div strong {font-variant-numeric:tabular-nums}
+.login {overflow:hidden;border-radius:16px;box-shadow:0 18px 60px #16374a1a}
+.login-intro {background:linear-gradient(150deg,#102e4a 40%,#125853)}
+.login form {border-radius:0}
+th {background:#eaf0f4}
+.case-trace {border-left:3px solid #99c8c1}
+.panel p,.panel td,.panel article {overflow-wrap:anywhere}
+@media(max-width:650px){.login{margin:18px 12px}.content header{gap:12px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}input,select,textarea{max-width:100%}}
+
+.metric-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:1rem;margin-block:1rem }
+.metric-grid section { background:white;border:1px solid #cdd9de;border-radius:.6rem;padding:1rem }
+.metric-grid h2 { font-size:1rem;margin:0 0 .5rem }.metric-grid strong {font-size:2rem}
+.breakdown div {display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #d6e0e2;padding:.45rem 0}
+.workspace article strong {overflow-wrap:anywhere}.workspace nav {gap:.3rem}
 body:has(.login) {
   background: radial-gradient(circle at 85% 75%, #d9f1e8, transparent 55%),
     linear-gradient(120deg, #fff9ed, #f4faf5);

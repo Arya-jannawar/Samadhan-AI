@@ -18,17 +18,19 @@ from app.models import (
     Department,
     Grievance,
     GrievanceStatusEvent,
+    ImportRun,
     Permission,
     Role,
     RolePermission,
     User,
     UserRole,
 )
-from app.models.casework import CaseDecision
+from app.models.casework import CaseDecision, IntakeReferral
 from app.models.duplicates import DuplicatePair
-from app.models.sla import SlaAlert, SlaClock, SlaProposal
+from app.models.sla import SlaAdjustment, SlaAlert, SlaClock, SlaProposal
 from app.schemas.grievance_draft import DraftView
 from app.services import casework as cases
+from app.services import catalog_advisory, routing_correction
 from app.services.audit import AuditInput, append_audit
 from app.services.authorization import authorize
 from app.services.officer_advisory import officer_advisory
@@ -53,6 +55,34 @@ def receipt_draft(gid: UUID, request: Request, actor: Actor, sessions: Sessions)
         raise cases.hidden()
     with cases.transaction(sessions, write=True) as db:
         return DraftView.model_validate(prepare(db, actor.id, str(gid), request.state.correlation_id))
+
+
+@router.post("/mine/{gid}/routing-draft/{destination}", response_model=DraftView)
+def routing_draft(gid: UUID, destination: UUID, request: Request, actor: Actor, sessions: Sessions):
+    if not getattr(request.app.state, "routing_service", False):
+        raise cases.hidden()
+    with cases.transaction(sessions, write=True) as db:
+        return DraftView.model_validate(routing_correction.prepare(
+            db, actor.id, str(gid), str(destination), request.state.correlation_id))
+
+
+@router.get("/mine/drafts/{gid}/proposal-labels")
+def proposal_labels(gid: UUID, actor: Actor, sessions: Sessions):
+    from app.models import GrievanceDraft
+    from app.services.grievance_draft import require_read
+
+    with cases.transaction(sessions) as db:
+        draft = db.get(GrievanceDraft, str(gid))
+        if not draft:
+            raise cases.hidden()
+        require_read(db, actor.id, draft.owner_id)
+        category = db.get(Category, draft.proposed_category_id) if draft.proposed_category_id else None
+        department = db.get(Department, category.responsible_department_id) if category else None
+        return dict(version=draft.version, advisory=catalog_advisory.suggest(db, draft.complaint_text),
+                    category_id=category.id if category else None,
+                    category=(category.source_payload.get("subcategory") or category.name) if category else None,
+                    department_id=department.id if department else None,
+                    department=department.name if department else None)
 
 
 @router.get("/access")
@@ -221,6 +251,8 @@ def detail(
             and cat.is_identity_hiding is False
             and row.identity_hiding_snapshot is False
         )
+        referral = db.get(IntakeReferral, row.id)
+        referred = db.get(Category, referral.category_id) if referral and referral.department_id == str(dep) else None
         assignment = cases.latest(db, row.id, "assign")
         advisory = officer_advisory(row, cat)
         if advisory["state"] == "advisory":
@@ -235,6 +267,7 @@ def detail(
         return dict(
             **cases.summary(row),
             policy=cases.policy_gate(row, cat),
+            citizen_service=(referred.source_payload.get('subcategory') or referred.name) if referred else None,
             advisory=advisory,
             statement=row.complaint_text if show_text else None,
             locality=row.locality if show_text else None,
@@ -290,7 +323,16 @@ def options(dep: UUID, actor: Actor, sessions: Sessions, limit: Limit = 50, offs
             .offset(offset)
         )
         return dict(
-            categories=[dict(id=c.id, name=c.name) for c in categories],
+            transfers=[
+                dict(id=c.id, name=f"{department.name} / {c.source_payload.get('subcategory') or c.name}")
+                for c, department in db.execute(select(Category, Department)
+                    .join(Department, Category.responsible_department_id == Department.id)
+                    .where(Department.id != str(dep), Department.id.in_(select(UserRole.department_id)
+                        .where(UserRole.user_id == actor.id))).order_by(Department.name, Category.name)
+                    .limit(limit).offset(offset))
+                if authorize(db, actor.id, "department.manage_assignments", department_id=department.id).allowed
+            ],
+            categories=[dict(id=c.id, name=c.source_payload.get("subcategory") or c.name) for c in categories],
             officers=[
                 dict(id=u.id, name=u.display_name)
                 for u in staff
@@ -305,16 +347,41 @@ def options(dep: UUID, actor: Actor, sessions: Sessions, limit: Limit = 50, offs
 def decide(
     dep: UUID, gid: UUID, body: cases.Command, actor: Actor, sessions: Sessions, request: Request
 ):
-    return cases.change(sessions, actor.id, str(gid), str(dep), body, request.state.correlation_id)
+    return cases.change(sessions, actor.id, str(gid), str(dep), body, request.state.correlation_id,
+                        routing_service=getattr(request.app.state, "routing_service", False))
 
 
 @router.get("/mine/{gid}/resolutions")
 def resolutions(gid: UUID, actor: Actor, sessions: Sessions, request: Request, limit: Limit = 25, offset: Offset = 0):
     with cases.transaction(sessions) as db:
         row = cases.citizen_case(db, actor.id, str(gid))
+        department = db.get(Department, row.department_id) if row.department_id else None
+        from app.services.review_source import APPROVED_HASHES
+
+        cat = db.get(Category, row.category_id) if row.category_id else None
+        target_days = None
+        if cat and department and cat.responsible_department_id == department.id:
+            fields = cat.source_payload
+            days = fields.get("sla_days")
+            if (fields.get("category_id") == cat.external_id and fields.get("responsible_department_id") == department.external_id
+                    and isinstance(days, str) and days.isascii() and days.isdigit() and 1 <= int(days) <= 3650
+                    and db.scalar(select(ImportRun.id).where(ImportRun.dataset_name == "grievance_category_master",
+                          ImportRun.checksum == APPROVED_HASHES["grievance_category_master"], ImportRun.status == "completed").limit(1))):
+                target_days = int(days)
+        clock = db.get(SlaClock, row.id)
+        adjusted = db.scalar(select(SlaAdjustment.deadline).where(SlaAdjustment.grievance_id == row.id)
+                             .order_by(SlaAdjustment.version.desc()).limit(1)) if clock else None
         return dict(
+            department=f"{department.external_id} · {department.name}" if department else None,
+            progress=[dict(action=a, at=t) for a, t in db.execute(
+                select(CaseDecision.action, CaseDecision.created_at).where(CaseDecision.grievance_id == row.id)
+                .order_by(CaseDecision.version.desc()).limit(limit).offset(offset))],
+            service_target_days=target_days,
+            deadline=adjusted or (clock.original_deadline if clock else None),
             status=row.status,
             version=row.version,
+            routing_targets=[dict(id=d.id, name=d.name) for d in routing_correction.targets(db, actor.id, row)]
+                if getattr(request.app.state, "routing_service", False) else [],
             receipt_available=bool(getattr(request.app.state, "receipt_service", False)
                                    and eligible_category(db, actor.id, row)),
             history=cases.history(db, row.id, True, limit, offset),
@@ -342,16 +409,18 @@ def admin(
         if not authorize(db, actor.id, perm).allowed:
             raise DomainError("forbidden", "Access denied", 403)
         queries = {
-            "departments": select(Department.id, Department.name).order_by(
+            "departments": select(Department.id, Department.external_id.label("code"), Department.name).order_by(
                 Department.name, Department.id
             ),
             "categories": select(
-                Category.name, Category.is_sensitive, Category.is_identity_hiding
-            ).order_by(Category.name, Category.id),
+                Category.external_id.label("code"), Category.name,
+                Category.source_payload["subcategory"].as_string().label("subcategory"),
+                Department.external_id.label("department"), Category.is_sensitive, Category.is_identity_hiding
+            ).join(Department, Department.id == Category.responsible_department_id).order_by(Category.external_id),
             "users": select(User.id, User.is_active).order_by(User.id),
             "assignments": select(UserRole.user_id, Role.code, Department.name.label("department"))
             .join(Role, Role.id == UserRole.role_id)
-            .join(Department, Department.id == UserRole.department_id)
+            .outerjoin(Department, Department.id == UserRole.department_id)
             .order_by(Department.name, Role.code, UserRole.id),
             "grants": select(Role.code, Permission.code.label("permission"))
             .join(RolePermission, RolePermission.role_id == Role.id)
