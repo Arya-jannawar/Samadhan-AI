@@ -12,7 +12,8 @@ import {
   Search,
   ShieldCheck,
 } from "lucide-react";
-import { detail, options, queue, record } from "./contracts";
+import { detail, options, policyGate, queue, record } from "./contracts";
+import { Intelligence, slaView } from "./intelligence";
 import { api, session } from "./api";
 import {
   Language,
@@ -26,7 +27,6 @@ import {
   useText,
   useLabel,
 } from "./ui";
-import { Intelligence } from "./intelligence";
 const states = [
   "awaiting_human_review",
   "routed",
@@ -35,6 +35,98 @@ const states = [
   "closed",
   "reopened",
 ];
+const policyReason: Record<z.infer<typeof policyGate>["reason"], string> = {
+  awaiting_classification:
+    "No approved category yet — master sheet classification required before automation.",
+  restricted_category_policy:
+    "Sensitive or identity-hiding flags apply. Autonomous case closure is forbidden.",
+  routine_auto_resolution_candidate:
+    "Category master marks this service as a routine auto-resolution candidate when gates pass.",
+  human_review_queue:
+    "Category policy requires human review before closure or auto-resolution.",
+};
+function AgentCockpit({
+  row,
+}: {
+  row: z.infer<typeof detail>;
+}) {
+  const label = useLabel(),
+    gid = row.id,
+    sla = useRead(
+      "/grievances/" + gid + "/sla",
+      slaView,
+      import.meta.env.VITE_PHASE10_LAB === "true",
+    );
+  return (
+    <Panel title="Agent cockpit (policy · inference · SLA)">
+      {row.policy && (
+        <section className="agent-policy">
+          <h3>{label("Category master policy gate")}</h3>
+          <p>{policyReason[row.policy.reason]}</p>
+          <ul>
+            {[
+              ["Human review", row.policy.human_review_required ? "Required" : "Not required"],
+              ["Sensitive case", row.policy.sensitive ? "Yes" : "No"],
+              ["Identity hiding", row.policy.identity_hiding ? "Yes" : "No"],
+              [
+                "Auto-resolution eligible",
+                row.policy.auto_resolution_allowed ? "Permitted by policy" : "Not permitted",
+              ],
+              [
+                "Autonomous close",
+                row.policy.auto_close_forbidden ? "Forbidden" : "Allowed only with explicit gates",
+              ],
+            ].map(([k, v]) => (
+              <li key={k}>
+                <strong>{k}:</strong> {v}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section>
+        <h3>{label("Local inference advisory")}</h3>
+        {row.advisory?.state === "advisory" ? (
+          <>
+            <p className="verbatim">{row.advisory.summary}</p>
+            <p>
+              Sentiment: {row.advisory.sentiment ?? "Uncertain"} · Confidence:{" "}
+              {row.advisory.confidence == null
+                ? "Unavailable"
+                : row.advisory.confidence.toFixed(2)}
+            </p>
+            <p className="muted">
+              Model {row.advisory.model}. Uncalibrated tone score — not a verified fact.
+            </p>
+          </>
+        ) : (
+          <p>
+            {row.advisory?.state === "policy_withheld"
+              ? "Withheld by privacy or review policy."
+              : "Inference unavailable for this case."}
+          </p>
+        )}
+      </section>
+      {import.meta.env.VITE_PHASE10_LAB === "true" && (
+        <section>
+          <h3>{label("SLA watch")}</h3>
+          <Notice error={sla.error} />
+          {sla.isPending && label("Loading")}
+          {sla.data && (
+            <p>
+              {pretty(sla.data.observed.state)} · Risk {sla.data.risk.band}
+              {sla.data.risk.score != null ? ` (${sla.data.risk.score})` : ""} ·
+              Remaining {sla.data.observed.remaining_seconds ?? "—"} s
+            </p>
+          )}
+          <p className="muted">
+            Use Decision support below for RAG evidence, duplicate grouping and escalation.
+          </p>
+        </section>
+      )}
+    </Panel>
+  );
+}
 export function Queue({ dep }: { dep: string }) {
   const [filters, setFilters] = useState<Record<string, string>>({}),
     [page, setPage] = useState(0),
@@ -248,20 +340,13 @@ export function CasePage({ dep, manage, audit }: { dep: string; manage: boolean;
             <h3>{label("Original citizen statement")}</h3>
             <p>{q.data.statement ?? "Content withheld by privacy policy."}</p>
           </Panel>
-          <Panel title="AI decision support">
-            {q.data.advisory?.state === "advisory" ? (
-              <>
-                <h3>Extractive summary</h3><p>{q.data.advisory.summary}</p>
-                <p>Sentiment: {q.data.advisory.sentiment ?? "Uncertain"}</p>
-                <p>Sentiment confidence: {q.data.advisory.confidence == null ? "Unavailable" :
-                  q.data.advisory.confidence.toFixed(2)}</p>
-                <p>Local English model · {q.data.advisory.model}. Confidence is the uncalibrated
-                  model score for the selected tone. It does not measure prediction accuracy or
-                  determine priority or resolution.</p>
-              </>
-            ) : <p>{q.data.advisory?.state === "policy_withheld" ? "Withheld by privacy or review policy." :
-              "Inference unavailable for this case."}</p>}
-          </Panel>
+          <AgentCockpit row={q.data} />
+          <Intelligence
+            key={id}
+            gid={id!}
+            dep={dep}
+            proposals={q.data.pending_escalations}
+          />
           <Decisions
             key={id + ":" + q.data.version}
             url={url}
@@ -300,12 +385,6 @@ export function CasePage({ dep, manage, audit }: { dep: string; manage: boolean;
               manage={manage}
             />
           )}
-          <Intelligence
-            key={id}
-            gid={id!}
-            dep={dep}
-            proposals={q.data.pending_escalations}
-          />
         </>
       )}
     </>

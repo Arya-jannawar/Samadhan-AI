@@ -54,12 +54,23 @@ function mock(custom?: (p: string, o: RequestInit) => unknown) {
                     }
                   : {
                       ...row,
+                      policy: {
+                        reason: "awaiting_classification",
+                        human_review_required: true,
+                        sensitive: false,
+                        identity_hiding: false,
+                        auto_resolution_allowed: false,
+                        auto_close_forbidden: true,
+                        advisory_withheld: true,
+                      },
+                      advisory: { state: "policy_withheld" },
                       statement: text,
                       locality: null,
                       taluka: null,
                       history: [],
                       assignee: null,
                       events: [],
+                      pending_escalations: [],
                     });
       return data instanceof Response
         ? data
@@ -362,6 +373,29 @@ it("filters and refreshes the scoped timeline, suppressing invalid payloads", as
     if (path.endsWith("/access")) return {
       departments: [{id: dep, name: "Fixture", assign: true}], audit: true, admin: false
     };
+    if (path.includes("/options")) return { categories: [], officers: [] };
+    if (path.includes("/cases/") && !path.includes("/trace")) {
+      return {
+        ...row,
+        policy: {
+          reason: "awaiting_classification",
+          human_review_required: true,
+          sensitive: false,
+          identity_hiding: false,
+          auto_resolution_allowed: false,
+          auto_close_forbidden: true,
+          advisory_withheld: true,
+        },
+        advisory: { state: "policy_withheld" },
+        statement: text,
+        locality: null,
+        taluka: null,
+        history: [],
+        assignee: null,
+        events: [],
+        pending_escalations: [],
+      };
+    }
     if (path.includes("/trace")) {
       if (!path.endsWith("?correlation="+dep)) return [];
       return [{run: gid, correlation: dep, node: "privacy", handoff: "human", reason: null,
@@ -369,6 +403,14 @@ it("filters and refreshes the scoped timeline, suppressing invalid payloads", as
         execution: "local", outcome: "waiting", retry: 0, tool: "current_scope",
         error: broken ? "private diagnostic" : null}];
     }
+    if (path.includes("/grievances/") && path.endsWith("/duplicate-candidates"))
+      return { status: "insufficient_information", candidates: [] };
+    if (path.includes("/grievances/") && path.endsWith("/sla"))
+      return {
+        observed: { state: "on_track", deadline: null, elapsed_seconds: 0, remaining_seconds: 3600 },
+        risk: { band: "low", score: 0.1, factors: {} },
+        history: null,
+      };
   });
   await login();
   page("/cases/"+gid);
@@ -381,7 +423,9 @@ it("filters and refreshes the scoped timeline, suppressing invalid payloads", as
   expect(await screen.findByText(/125 ms/)).toBeVisible();
   broken = true;
   fireEvent.click(screen.getByRole("button",{name:"Refresh timeline"}));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Timeline unavailable");
+  expect(
+    await screen.findByText("Timeline unavailable for this case."),
+  ).toBeVisible();
   expect(screen.queryByText(/125 ms|private diagnostic/)).toBeNull();
   fireEvent.change(screen.getByLabelText("Language"),{target:{value:"mr"}});
   expect(screen.getByRole("button",{name:"घटनाक्रम पुन्हा पाहा"})).toBeVisible();

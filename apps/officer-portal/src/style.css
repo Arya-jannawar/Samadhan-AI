@@ -33,6 +33,17 @@ h3 {
   font-weight: 650;
   margin-top: 1.2em;
 }
+.muted {
+  color: #4d646f;
+  font-size: 0.92rem;
+}
+.agent-policy ul {
+  margin: 0.4em 0 1em;
+  padding-left: 1.2em;
+}
+.agent-policy li {
+  margin: 0.25em 0;
+}
 a {
   color: var(--teal);
   font-weight: 600;
@@ -313,6 +324,13 @@ textarea {
 }
 .login form button {
   width: 100%;
+}
+.lab-hint {
+  font-size: 0.9rem;
+  color: #4d646f;
+}
+.lab-hint code {
+  font-size: 0.88rem;
 }
 dl {
   display: grid;

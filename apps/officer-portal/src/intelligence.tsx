@@ -89,16 +89,20 @@ const group = z.object({
   members: member.array(),
 });
 const relationship = z.union([pair, group]);
+export const slaView = view;
+
 export function Intelligence({
   gid,
   dep,
   proposals,
+  defaultTab = "Historical evidence",
 }: {
   gid: string;
   dep: string;
   proposals: string[];
+  defaultTab?: string;
 }) {
-  const [tab, setTab] = useState("");
+  const [tab, setTab] = useState(defaultTab);
   return (
     <Panel title="Decision support">
       <div className="tabs">

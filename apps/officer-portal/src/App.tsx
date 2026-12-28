@@ -88,6 +88,11 @@ function Login() {
           />
         </label>
         {error && <p role="alert">Sign-in unavailable. Check your details.</p>}
+        {import.meta.env.VITE_PHASE10_LAB === "true" && (
+          <p className="lab-hint">
+            Fictional lab staff: <code>officer@phase9.example.com</code> (password from lab setup).
+          </p>
+        )}
         <button className="primary" disabled={isSubmitting}>
           {label("Sign in")}
         </button>
