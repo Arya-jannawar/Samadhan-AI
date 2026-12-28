@@ -1,3 +1,6 @@
+import { useNavigate } from "react-router-dom";
+import { draft } from "./contracts";
+import { Panel } from "./common";
 import { Notifications } from "./notifications";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -7,6 +10,7 @@ import { useLang } from "./i18n";
 import { Notice, Field, useAction } from "./common";
 import { Button } from "./components/ui/button";
 const revision = z.object({
+  actor_type: z.enum(["HUMAN", "SYSTEM"]).optional(),
   id: z.uuid(),
   action: z.enum(["resolve", "accept", "dispute"]),
   version: z.number().int(),
@@ -16,9 +20,11 @@ const revision = z.object({
 const response = z.object({
   status: z.string(),
   version: z.number().int().positive(),
+  receipt_available: z.boolean().optional(),
   history: revision.array(),
 });
 export function Resolutions({ id }: { id: string }) {
+  const nav = useNavigate(), receipt = useAction();
   const url = "/casework/mine/" + id,
     [page, setPage] = useState(0),
     { t, locale, date } = useLang(),
@@ -45,11 +51,21 @@ export function Resolutions({ id }: { id: string }) {
       {query.isPending && t("loading")}
       {!query.isError && query.data && (
         <>
+          {import.meta.env.VITE_PHASE11_LAB === "true" && query.data.receipt_available === true && !query.isFetching && (
+            <Panel title="Replacement tracking receipt">
+              <p>Request a digital copy of the tracking reference. Your original grievance keeps its status.</p>
+              <Button disabled={receipt.pending} onClick={() => receipt.act(async () => {
+                const d = await api("/casework/mine/" + id + "/receipt-draft", draft, { method: "POST" });
+                nav("/draft/" + d.id);
+              })}>Prepare receipt request</Button>
+              <Notice error={receipt.error} />
+            </Panel>
+          )}
           {query.data.history.length === 0 && <p>{t("empty")}</p>}
           {query.data.history.map((h) => (
             <article key={h.id}>
               <strong>
-                {h.action === "resolve"
+                {h.action === "resolve" && h.actor_type === "SYSTEM" ? tr("Automated resolution", "स्वचालित समाधान", "स्वयंचलित निराकरण") : h.action === "resolve"
                   ? tr(
                       "Officer resolution",
                       "अधिकारी समाधान",

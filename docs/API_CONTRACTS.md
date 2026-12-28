@@ -114,3 +114,7 @@ The isolated `/api/v1/casework` family provides current scopes, bounded departme
 ## Phase 11 offline verification
 
 The ordinary production OpenAPI inventory contains 17 paths. The trace view consumes only isolated officer casework events under the existing audit and scope checks. [Phase 11 contract verification](PHASE11_ASSURANCE.md#officer-agent-trace-dashboard)
+
+## Functional judging lab
+
+The marked local lab adds an authenticated receipt-draft operation. Officer case detail returns a local inference advisory and history identifies the decision actor. The existing owner-scoped resolutions GET adds a Boolean receipt_available capability. The UI requires an affirmative value. The preparation and confirmation writes independently enforce current eligibility. The frozen production inventory is unchanged. [Implementation and reproduction](JUDGING_FUNCTIONAL.md)

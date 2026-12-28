@@ -30,6 +30,7 @@ class Tools:
         settings,
         *,
         provider: StructuredProvider | None = None,
+        receipt_service=False,
         rag=None,
         duplicates=None,
         sla=None,
@@ -37,6 +38,7 @@ class Tools:
         if rag is not None and rag.spec.dataset != "fictional_fixture":
             raise ValueError("Only fictional workflow integration is supported")
         self.sessions = sessions
+        self.receipt_service = receipt_service
         self.settings = settings
         self.provider = provider
         self.rag = rag
@@ -98,6 +100,15 @@ class Tools:
                 and d.classification_state == "classified"
             ):
                 result.update(approved_policy=True, category=d.proposed_category_id, department=dep)
+                if self.receipt_service:
+                    from app.models import Category
+                    from app.services.routine_receipt import REQUEST, SERVICE
+
+                    category = db.get(Category, d.proposed_category_id)
+                    if category.external_id == SERVICE and d.complaint_text.startswith(REQUEST):
+                        # Server-prepared digital requests have no locality or incident questions.
+                        # The confirmation transaction rechecks current authority and fulfillment.
+                        result["gate"] = "confirmation"
             return result
 
     def _current_projection(self, s):
@@ -225,7 +236,8 @@ class Tools:
                     p = request.confirmation
                     if p.expected_version != s["resource_version"]:
                         raise conflict()
-                    confirm(db, actor, gid, p.expected_version, p.preview_token, self.settings)
+                    confirm(db, actor, gid, p.expected_version, p.preview_token, self.settings,
+                            receipt_service=self.receipt_service)
         elif request.decision == "review_duplicate":
             p = request.duplicate
             if p.version != s["proposal_version"]:

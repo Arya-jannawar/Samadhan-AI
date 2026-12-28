@@ -46,6 +46,10 @@ def setup(password):
                 is_identity_hiding=False,
             )
         )
+        from app.services.routine_receipt import SERVICE
+        db.add(Category(external_id=SERVICE, name="Replacement tracking receipt",
+                        responsible_department_id=dept.id, is_sensitive=False,
+                        is_identity_hiding=False, source_payload={"auto_resolution_allowed": True}))
         actor, department = user.id, dept.id
         role = db.scalar(select(Role.id).where(Role.code == "department_admin"))
     with SessionLocal.begin() as db:
@@ -107,7 +111,8 @@ def seed_trace_smoke_case():
             confirmed_by_id=owner,
             confirmed_at=datetime.now(UTC),
             state="confirmed",
-            complaint_text="Fictional trace fixture",
+            complaint_text=("The park lights failed last night. Residents are upset and frustrated "
+                          "about repeated delays. The park lights remain dark."),
             language="en",
         )
         db.add(draft)

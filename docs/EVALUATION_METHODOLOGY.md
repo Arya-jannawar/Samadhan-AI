@@ -38,3 +38,7 @@ For A and B require a verified organization region, agreed local deletion date a
 Each proposal is independently rejectable. A cost estimate or a local eligibility test supplies no processing permission.
 
 The [final review protocol](PHASE11_FINAL_REVIEW.md#independent-english-hindi-and-marathi-review) defines independent recruitment, blinding, adjudication and release. For the speech pilot freeze the speech_case normalization before predictions. The older generic fixture scorer retains internal whitespace for character scoring. Keep these series separate unless the original observations have been rescored under one declared normalization.
+
+## Local judging model evidence
+
+The extractive summarizer and small fitted English sentiment model run on the backend. The classifier uses twelve authored development phrases. Browser and test cases demonstrate inference, abstention and privacy behavior. Version 2 includes regression examples for negation, opposing cues, questions, explicit uncertainty and unfamiliar vocabulary. These developer-authored cases establish individual behavior. Independent accuracy and calibration remain unevaluated. The 30 proposed review inputs remain reserved. [Implementation and reproduction](JUDGING_FUNCTIONAL.md)

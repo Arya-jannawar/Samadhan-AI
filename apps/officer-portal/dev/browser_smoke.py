@@ -371,6 +371,41 @@ try:
     field(selector, "00000000-0000-4000-8000-000000000001")
     click("Filter")
     wait(lambda: js('document.body.innerText.includes("No recorded events")'), "unmatched correlation")
+    def capture_section(selector, filename):
+        js(selector + '.scrollIntoView({block:"center"})')
+        time.sleep(.35)
+        (lab / filename).write_bytes(base64.b64decode(cmd("Page.captureScreenshot", format="png")["data"]))
+
+    heading("AI decision support")
+    wait(lambda: js('document.body.innerText.includes("Sentiment: negative")'), "actual local inference")
+    capture_section('Array.from(document.querySelectorAll("h2")).find(e=>e.textContent==="AI decision support").parentElement',
+                    "officer-inference.png")
+    cmd("Page.navigate", url="http://127.0.0.1:5173/track/" + trace_gid)
+    heading("Sign in")
+    field("[name=email]", mail)
+    field("[name=password]", pw)
+    js('document.querySelector("form").requestSubmit()')
+    heading("Status history")
+    click("Prepare receipt request")
+    click("Start guided session")
+    wait(lambda: js("!!(" + find("Check again") + ")"), "active guided receipt session")
+    click("Review preview")
+    wait(lambda: js('!!document.querySelector("main input[type=checkbox]")'), "receipt confirmation")
+    js('Array.from(document.querySelectorAll("main input[type=checkbox]")).at(-1).click()')
+    click("Confirm registration")
+    heading("Status history")
+    wait(lambda: js('document.body.innerText.includes("Replacement tracking receipt for original grievance PHASE11-TRACE-FIXTURE")'),
+         "owner-visible digital receipt")
+    assert js('document.querySelector("main .pill").textContent') == "Resolved"
+    assert not js('document.body.innerText.includes("Prepare receipt request")')
+    capture_section('Array.from(document.querySelectorAll("strong")).find(e=>e.textContent==="Automated resolution").parentElement',
+                    "automatic-receipt.png")
+    select_option(0, "dispute")
+    field("main form textarea", "Fictional request for another review")
+    js('document.querySelector("main form input[type=checkbox]").click()')
+    click("Submit decision")
+    wait(lambda: js('document.querySelector("main .pill")?.textContent') == "Reopened", "disputed receipt")
+    print("PASS local summary, negative sentiment, uncalibrated confidence, automatic receipt and citizen dispute")
     print(
         "PASS fictional citizen lifecycle, three responsive captures, separate seeded case with real graph events and correlation filtering"
     )

@@ -8,6 +8,8 @@ Civic complaints can be difficult to submit, route and track across departments.
 
 ## Current status
 
+The local judging branch demonstrates a citizen-confirmed replacement tracking receipt and an officer-side English extractive summary, sentiment and uncalibrated confidence score. The dedicated fictional receipt policy has no matching supplied Category Master row. Organizer-category auto-resolution remains unverified. The receipt is issued as a separate resolved request, and the original grievance keeps its status. [Implementation, limits and browser rehearsal](docs/JUDGING_FUNCTIONAL.md)
+
 The [Phase 11 offline assurance report](docs/PHASE11_ASSURANCE.md) covers the isolated officer case timeline, fictional multilingual evaluation, local telemetry, benchmark results and remaining approval gates.
 
 The isolated Phase 10 lab connects the React portals, LangGraph, SQLite and FastAPI for human-reviewed actions and simulated delivery. Microphone recordings stay on the device. Groq is disabled. See the [Phase 10 report](docs/PHASE10_VOICE_AND_ACTIONS.md) for verified scope, startup and outstanding approvals.

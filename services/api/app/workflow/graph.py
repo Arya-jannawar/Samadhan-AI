@@ -26,6 +26,8 @@ def build(tools, emit: EventSink, *, saver=None):
             return f | done("registered")
         if not f["approved_policy"]:
             return f | wait_for(f.get("gate", "classification_review"))
+        if f.get("gate") == "confirmation":
+            return f | wait_for("confirmation")
         return f | dict(
             node="intake" if s["kind"] == "draft" else "rag", outcome="running", gate=None
         )
