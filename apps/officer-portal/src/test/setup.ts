@@ -6,6 +6,7 @@ Object.defineProperty(window, "scrollTo", { value: () => {}, writable: true });
 afterEach(() => {
   cleanup();
   session.logout();
+  localStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();

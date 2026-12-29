@@ -68,6 +68,7 @@ type Options = {
   method?: "GET" | "POST" | "PATCH";
   body?: unknown;
   signal?: AbortSignal;
+  download?: boolean;
 };
 export async function api<T>(
   path: string,
@@ -103,7 +104,7 @@ export async function api<T>(
       if (res.status === 401 && auth) session.logout();
       throw new ApiError(res.status);
     }
-    const parsed = schema.safeParse(await res.json());
+    const parsed = schema.safeParse(await (opts.download ? res.blob() : res.json()));
     if (!parsed.success) throw new ApiError(502);
     if (start !== epoch) throw new ApiError(401);
     return parsed.data;

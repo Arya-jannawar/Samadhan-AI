@@ -8,7 +8,7 @@ from sqlalchemy.engine import make_url
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse
 
-from app.api.v1 import actions, casework, duplicates, rag, sla, voice, workflows
+from app.api.v1 import actions, attachments, casework, duplicates, rag, sla, voice, whatsapp_sandbox, workflows
 from app.core.config import settings
 from app.db.session import SessionLocal
 from app.main import create_app
@@ -85,7 +85,7 @@ def create_officer_lab(
     app.include_router(audit_router, prefix=settings.api_v1_prefix)
 
     app.include_router(dictation_router, prefix=settings.api_v1_prefix)
-    for module in (actions, casework, duplicates, sla, rag, voice, workflows):
+    for module in (actions, attachments, casework, duplicates, sla, rag, voice, whatsapp_sandbox, workflows):
         app.include_router(module.router, prefix=settings.api_v1_prefix)
 
     @app.middleware("http")

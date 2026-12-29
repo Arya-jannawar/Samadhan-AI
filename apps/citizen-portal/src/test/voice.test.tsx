@@ -79,6 +79,36 @@ describe("isolated voice intake", () => {
     grant({ getTracks: () => [{ stop }] });
     await waitFor(() => expect(stop).toHaveBeenCalledOnce());
   });
+  it("pauses, resumes and discards a paused clip without publishing audio", async () => {
+    const stop = vi.fn();
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    vi.stubGlobal("navigator", Object.create(window.navigator, {
+      mediaDevices: { value: { getUserMedia: async () => ({ getTracks: () => [{ stop }] }) } },
+    }));
+    const pause = vi.fn(), resume = vi.fn();
+    vi.stubGlobal("MediaRecorder", class {
+      state = "inactive";
+      start() { this.state = "recording"; }
+      pause() { pause(); this.state = "paused"; }
+      resume() { resume(); this.state = "recording"; }
+      stop() { this.state = "inactive"; }
+    });
+    render(<Voice language="en" onUse={vi.fn()} />);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByText("Start recording"));
+    await screen.findByText("Listening…");
+    fireEvent.click(screen.getByRole("button", { name: "Pause recording" }));
+    expect(screen.getByText("Paused")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Resume recording" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pause recording" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(pause).toHaveBeenCalledTimes(2);
+    expect(resume).toHaveBeenCalledOnce();
+    expect(stop).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
   it("rejects cloud-only voices", () => {
     const speak = vi.fn();
     vi.stubGlobal("speechSynthesis", {

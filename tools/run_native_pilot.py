@@ -4,12 +4,12 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import re
 import unicodedata
 from pathlib import Path
 
 from native_pilot_assets import provision
-from native_pilot_sandbox import run
 from pilot_languages import STATEMENTS, next_question
 from stage_native_model_pilot import ROOT, verify_resources
 
@@ -79,6 +79,10 @@ def repeated_clause(text):
 
 
 def execute(task, language="en", *, normalize_peak=False):
+    if os.name != "nt":
+        raise RuntimeError("The native fixture pilot requires Windows AppContainer")
+    from native_pilot_sandbox import run
+
     statement = STATEMENTS[language]
     from services.api.benchmarks.local_model_pilot import Proposal, apply_field_policy
 

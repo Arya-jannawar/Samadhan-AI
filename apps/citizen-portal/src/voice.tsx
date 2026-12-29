@@ -1,3 +1,5 @@
+import { RecordingDialog } from "./RecordingDialog";
+import { Mic, Trash2, Volume2 } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { monoWav } from "./pcm";
 import { api } from "./api";
@@ -64,7 +66,7 @@ export function Voice({
   const c = copy[language],
     [consent, setConsent] = useState(false),
     [seconds, setSeconds] = useState(0),
-    [state, setState] = useState<"idle" | "waiting" | "recording" | "error">(
+    [state, setState] = useState<"idle" | "waiting" | "recording" | "paused" | "error">(
       "idle",
     ),
     [url, setUrl] = useState(""),
@@ -103,6 +105,22 @@ export function Voice({
     clip = useRef(""),
     recorded = useRef<Blob | null>(null);
   const [localText, setLocalText] = useState("");
+  const [activeStream, setActiveStream] = useState<MediaStream | null>(null);
+  const timing = useRef({ began: 0, elapsed: 0 });
+  function togglePause() {
+    const r = recorder.current;
+    if (!r) return;
+    const clock = timing.current;
+    if (r.state === "recording") {
+      r.pause();
+      clock.elapsed += performance.now() - clock.began;
+      setState("paused");
+    } else if (r.state === "paused") {
+      r.resume();
+      clock.began = performance.now();
+      setState("recording");
+    }
+  }
   function discard() {
     epoch.current++;
     pending.current?.abort();
@@ -110,7 +128,8 @@ export function Voice({
     if (fileInput.current) fileInput.current.value = "";
     setFile(null);
     clearInterval(timer.current);
-    if (recorder.current?.state === "recording") recorder.current.stop();
+    if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
+    setActiveStream(null);
     track.current?.getTracks().forEach((t) => t.stop());
     recorder.current = null;
     track.current = null;
@@ -179,14 +198,17 @@ export function Voice({
         clearInterval(timer.current);
         recorded.current = new Blob(chunks, { type: r.mimeType });
         clip.current = URL.createObjectURL(recorded.current);
+        setActiveStream(null);
         setUrl(clip.current);
         setState("idle");
       };
       r.start(250);
       setState("recording");
-      const began = performance.now();
+      setActiveStream(stream);
+      const clock = timing.current = { began: performance.now(), elapsed: 0 };
       timer.current = setInterval(() => {
-        const n = Math.floor((performance.now() - began) / 1000);
+        if (r.state !== "recording") return;
+        const n = Math.floor((clock.elapsed + performance.now() - clock.began) / 1000);
         setSeconds(n);
         if (n >= 30 && r.state === "recording") r.stop();
       }, 250);
@@ -199,8 +221,8 @@ export function Voice({
   }
   const voice = voices.find((v) => v.lang.split(/[-_]/)[0] === language);
   return (
-    <fieldset>
-      <legend>{c[0]}</legend>
+    <fieldset className="voice-input">
+      <legend className="sr-only">{c[0]}</legend>
       <label>
         <input
           type="checkbox"
@@ -212,31 +234,23 @@ export function Voice({
         />
         {c[1]}
       </label>
-      <div>
-        <Button variant="secondary"
-          type="button"
-          disabled={!consent || state === "waiting" || state === "recording"}
-          onClick={() => void start()}
-        >
-          {c[2]}
+      <div className="voice-actions">
+        <Button type="button" disabled={!consent || state === "waiting" || !!activeStream}
+          onClick={() => void start()}>
+          <Mic size={16}/>{c[2]}
         </Button>
-        <Button variant="secondary"
-          type="button"
-          disabled={state !== "recording"}
-          onClick={() => recorder.current?.stop()}
-        >
-          {c[3]}
-        </Button>
-        <Button variant="secondary" type="button" onClick={discard}>
-          {c[4]}
-        </Button>
+        {(url || state === "waiting") && <Button variant="secondary" type="button" onClick={discard}>
+          <Trash2 size={15}/>{c[4]}
+        </Button>}
       </div>
+      {activeStream && <RecordingDialog language={language} stream={activeStream} paused={state === "paused"}
+        seconds={seconds} toggle={togglePause} discard={discard} copy={c}
+        stop={() => { if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop(); }}
+      />}
       <p role="status">
-        {state === "error"
-          ? c[6]
-          : state === "recording"
-            ? c[10] + " " + seconds + " s"
-            : c[5]}
+        {state === "error" ? c[6] : state === "waiting"
+          ? {en:"Waiting for microphone permission…",hi:"माइक्रोफ़ोन की अनुमति की प्रतीक्षा…",mr:"माइकच्या परवानगीची प्रतीक्षा…"}[language]
+          : !activeStream && c[5]}
       </p>
       {url && <audio controls src={url} aria-label={c[11]} />}
       {url && import.meta.env.VITE_LOCAL_DICTATION === "true" && !draft?.human_review_required && (
@@ -382,7 +396,8 @@ export function Voice({
           )}
         </div>
       )}
-      <Button variant="secondary"
+      <div className="voice-playback">
+      <Button variant="quiet"
         type="button"
         disabled={!voice || muted}
         onClick={() => {
@@ -394,9 +409,9 @@ export function Voice({
           window.speechSynthesis.speak(speech);
         }}
       >
-        {c[7]}
+        <Volume2 size={15}/>{c[7]}
       </Button>
-      <Button variant="secondary" type="button" disabled={!voice} onClick={() => window.speechSynthesis?.cancel()}>
+      {voice && <><Button variant="quiet" type="button" disabled={!voice} onClick={() => window.speechSynthesis?.cancel()}>
         {c[12]}
       </Button>
       <Button variant="secondary"
@@ -409,7 +424,9 @@ export function Voice({
       >
         {c[8]}
       </Button>
+      </>}
       {!voice && <small>{c[9]}</small>}
+      </div>
     </fieldset>
   );
 }

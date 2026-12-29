@@ -1,0 +1,141 @@
+.recording-dialog {
+  margin: auto;
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 26px 18px 18px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  color: var(--ink);
+  text-align: center;
+  background: var(--surface);
+  box-shadow:
+    0 18px 48px #13295238,
+    0 3px 10px #18326812;
+}
+.recording-dialog::backdrop {
+  background: #213b6938;
+  backdrop-filter: blur(5px);
+}
+.recording-dialog h2 {
+  font-size: 19px;
+  font-weight: 560;
+  color: var(--muted);
+}
+.recording-dialog p {
+  font-size: 12px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.listening-orb {
+  width: clamp(50px, 10dvh, 72px);
+  aspect-ratio: 1;
+  margin: clamp(55px, 11dvh, 78px) auto;
+  border-radius: 50%;
+  background: radial-gradient(#fff, #72a4ff 30%, #2454ed 74%);
+  box-shadow:
+    0 0 0 16px #377aff52,
+    0 0 0 38px #377aff30,
+    0 0 0 60px #377aff1c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .recording-dialog[data-paused="false"] .listening-orb {
+    animation: listening 2s ease-in-out infinite alternate;
+  }
+  @keyframes listening {
+    from {
+      transform: scale(0.92);
+    }
+    to {
+      transform: scale(1.04);
+    }
+  }
+}
+.recording-dialog canvas {
+  width: min(90%, 415px);
+  margin: 0 auto 16px;
+}
+.recording-dialog[data-paused="true"] :is(canvas, .listening-orb) {
+  opacity: 0.5;
+}
+.recording-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+.recording-controls button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--surface);
+}
+.recording-controls .finish-recording {
+  width: 57px;
+  height: 57px;
+  background: linear-gradient(135deg, #5196ff, #204efd);
+  color: white;
+  border: none;
+  box-shadow: 0 5px 16px #2054fe45;
+}
+.recording-controls .cancel-recording {
+  background: #ed443c;
+  color: white;
+  border: none;
+}
+.recording-controls button:hover {
+  filter: brightness(0.93);
+}
+.voice-input {
+  min-width: 0;
+  padding: 14px;
+  font-size: 13px;
+}
+.voice-input > label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.voice-input input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.voice-input audio {
+  width: 100%;
+  margin: 12px auto;
+}
+.voice-input > p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.voice-actions,
+.voice-playback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.voice-actions {
+  margin: 12px 0;
+}
+.voice-playback {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.voice-playback small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.voice-input [data-slot="button"] {
+  font-size: 13px;
+  padding: 8px 12px;
+}
+.voice-playback .product-ghost {
+  padding-inline: 0;
+}

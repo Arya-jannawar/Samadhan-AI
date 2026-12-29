@@ -1,4 +1,16 @@
-# Phase 3 implementation
+# Current master spec coverage
+
+- [x] Reuse the existing citizen and officer portals, dataset importer, LangGraph workflow, routing and policy gates, historical retrieval, duplicate review, case actions, SLA scoring and local traces.
+- [x] Add a local WhatsApp sandbox. Authenticated delivery retries reuse the same draft. The citizen can review, confirm and track it through the existing portal.
+- [x] Add an optional local SLA sweep. A configured staff account refreshes visible active cases in one department and produces the existing reviewable alerts.
+- [x] Add a lab supporting-file flow. Citizens can replace or remove a PDF, PNG or JPEG before confirmation. Confirmed files stay private and visible only to the owner and eligible staff.
+- [ ] Verify production file retention and scanning requirements and add live WhatsApp media delivery.
+- [ ] Add streaming chat if needed beyond the current turn-based interface. Validate natural-speech quality in all three languages.
+- [ ] Provision and validate live channel credentials, delivery, PostgreSQL and the hosted environment. Keep synthetic judging runs separate from operational data.
+
+See [demo steps and lab limits](docs/DEMO_SCRIPT.md#whatsapp-sandbox-and-sla-monitor).
+
+## Phase 3 implementation
 
 [Phase 10 acceptance checklist](docs/PHASE10_VOICE_AND_ACTIONS.md) covers offline integration and the remaining live-provider, audio and production gates. Earlier phase records follow.
 

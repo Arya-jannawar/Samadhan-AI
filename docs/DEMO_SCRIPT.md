@@ -22,6 +22,20 @@ Structured provider intake is lab-only. Before a request, the service checks own
 
 Do not present previous judging media as footage of the integrated UI. The prior three privately inspected Langfuse traces belong to the prior pilot; any new trace transmission or public sharing requires separate approval.
 
+### WhatsApp sandbox and SLA monitor
+
+In the marked officer lab, sign in to the citizen portal and open **Submit a grievance → WhatsApp sandbox**. Enter a fictional message in English, Hindi or Marathi, optionally using the existing lab dictation controls to edit a transcript before sending. Saving creates a draft, and a retry of the same message ID under the same account returns that draft. Use the standard draft screen to analyze it, answer follow-up questions, preview and confirm. Use the tracking reference to revisit the case and see its updates in the portal. This sandbox uses the signed-in account as its identity and has no WhatsApp network connection. It accepts text, including edited dictation, and does not receive media or send outbound messages.
+
+On the draft screen, **Supporting file** accepts one fictional PDF, PNG or JPEG up to 2 MiB. Replacing or removing the file invalidates an earlier confirmation preview. After confirmation, the file appears on the owner's tracking page and on eligible officers' case pages. The lab stores bytes in SQLite, forces attachments to download, and keeps them out of model inputs and traces. Format checks are not a malware scanner. Use only fictional files in the disposable lab.
+
+To refresh SLA alerts automatically in the same fictional lab, run the following from the repository root with the lab database and Python environment configured. Replace the two UUIDs with the IDs of the authorized staff account and its department. The command works with the existing reviewed catalog policies and real UTC time. Use the existing controlled-clock rehearsal to demonstrate a predictable near-deadline case.
+
+```bash
+.venv/bin/python apps/officer-portal/dev/monitor_sla.py --actor STAFF_UUID --department DEPARTMENT_UUID --interval 300
+```
+
+Omit `--interval` to run a single sweep, for example from an operating system scheduler. The monitor records assessments and updates the existing officer alerts. Repeated sweeps keep a single active alert for each applicable condition. Escalation decisions remain with authorized officers, and the monitor sends no external notifications.
+
 ### Optional CPU model demonstration on Windows
 
 Use the isolated, authenticated pilot on a machine with its verified assets staged and sufficient available RAM. On the officer queue choose **Analyze the fictional sentence**. Show the proposed category, the directory's responsible department, and any fields that still need citizen confirmation. This action leaves the case database untouched. Once the worker exits, open the citizen dashboard and choose **Transcribe the fictional recording**. The transcript is editable. Both demonstrations use the single owner-permitted English fixture. Show elapsed time including model loading and disclose the absence of independent language-quality measurements. [Local pilot scope and measured results](LOCAL_MODEL_PILOT.md).

@@ -14,6 +14,7 @@ import { profile } from "./contracts";
 import { Button } from "./components/ui/button";
 import { Field, Notice, useAction } from "./common";
 import { useLang } from "./i18n";
+import { ProductPreview } from "./landing";
 
 export function Protected() {
   const me = useSyncExternalStore(session.subscribe, session.get),
@@ -21,12 +22,12 @@ export function Protected() {
   return me ? (
     <Outlet key={me.id} />
   ) : (
-    <Navigate to="/login" replace state={{ to: loc.pathname }} />
+    <Navigate to="/login" replace state={{ to: loc.pathname + loc.search }} />
   );
 }
 
 export function Auth({ registering = false }: { registering?: boolean }) {
-  const { t } = useLang(),
+  const { t, tr } = useLang(),
     nav = useNavigate(),
     loc = useLocation(),
     a = useAction();
@@ -37,22 +38,20 @@ export function Auth({ registering = false }: { registering?: boolean }) {
   } = useForm<{ display_name: string; email: string; password: string }>();
   const to =
     typeof loc.state?.to === "string" &&
-    /^\/(?:intake|draft|track|dashboard)(?:\/|$)/.test(loc.state.to)
+    /^\/(?:intake|draft|track|dashboard|whatsapp-sandbox|citizen)(?:\/|\?|$)/.test(loc.state.to)
       ? loc.state.to
       : "/dashboard";
   return (
-    <section className="gov-container flex min-h-[calc(100dvh-12rem)] items-center justify-center py-12">
-      <div className="gov-card w-full max-w-md overflow-hidden shadow-md">
-        <div className="bg-gov-sky px-6 py-7 text-center text-gov-navy">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-gov-blue">
-            <LockKeyhole size={22} />
-          </div>
-          <h1 className="font-display text-3xl font-semibold">
-            {t(registering ? "register" : "login")}
-          </h1>
-          <p className="mt-1 text-sm text-gov-muted">{t("authNote")}</p>
-        </div>
-        <div className="p-7">
+    <section className="auth-split">
+      <div className="auth-intro">
+        <p className="product-kicker">{t("portal")}</p>
+        <p className="product-title">{tr("From report to resolution", "शिकायत से समाधान तक", "तक्रारीपासून समाधानापर्यंत")}</p>
+        <ProductPreview />
+      </div>
+      <div className="auth-form">
+          <span className="tile-icon mb-4"><LockKeyhole /></span>
+          <h1 className="product-title">{t(registering ? "register" : "login")}</h1>
+          <p>{t("authNote")}</p>
           {loc.state?.created && (
             <p
               role="status"
@@ -134,7 +133,6 @@ export function Auth({ registering = false }: { registering?: boolean }) {
               {t(registering ? "login" : "register")}
             </Link>
           </p>
-        </div>
       </div>
     </section>
   );

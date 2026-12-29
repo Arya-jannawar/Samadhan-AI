@@ -2,7 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { Locale } from "./contracts";
@@ -27,10 +27,10 @@ const words = {
     "सामुदायिक शिकायत सेवा",
     "सामुदायिक तक्रार सेवा",
   ],
-  hero1: ["Your concerns,", "आपकी समस्याएँ,", "तुमच्या समस्या,"],
-  hero2: ["heard here.", "आपकी आवाज़।", "तुमचा आवाज."],
+  hero1: ["Report a problem.", "आपकी आवाज़ मायने रखती है।", "तुमच्या समस्यांना आवाज द्या."],
+  hero2: ["Improve your city.", "हर चरण पर नज़र रखें।", "प्रत्येक टप्पा पाहा."],
   intro: [
-    "Report a local issue, review it in your language, and follow its progress from one citizen portal.",
+    "Submit a grievance in your language and track its progress with Samadhan AI.",
     "स्थानीय समस्या दर्ज करें, अपनी भाषा में उसकी जाँच करें और उसकी स्थिति देखें।",
     "स्थानिक समस्या नोंदवा, आपल्या भाषेत तपासा आणि तिची स्थिती पाहा.",
   ],
@@ -329,8 +329,20 @@ const Context = createContext<{
   locale: Locale;
   setLocale: (v: Locale) => void;
 }>({ locale: "en", setLocale: () => {} });
+function readLocale(): Locale {
+  const stored = localStorage.getItem("samadhan.language");
+  return stored === "hi" || stored === "mr" ? stored : "en";
+}
+function subscribeLocale(listener: () => void) {
+  window.addEventListener("samadhan-language", listener);
+  return () => window.removeEventListener("samadhan-language", listener);
+}
+function setLocale(value: Locale) {
+  localStorage.setItem("samadhan.language", value);
+  window.dispatchEvent(new Event("samadhan-language"));
+}
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocale] = useState<Locale>("en");
+  const locale = useSyncExternalStore(subscribeLocale, readLocale, (): Locale => "en");
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
@@ -346,6 +358,7 @@ export function useLang() {
     locale,
     setLocale,
     t: (k: Key) => words[k][locales[locale]],
+    tr: (en: string, hi: string, mr: string) => [en, hi, mr][locales[locale]],
     label: (k: string) =>
       labels[k]?.[locales[locale]] ?? k.replaceAll("_", " "),
     date: (s: string | null) =>

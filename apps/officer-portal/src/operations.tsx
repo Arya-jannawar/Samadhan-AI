@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { BarChart3, Clock3, GitMerge, Inbox } from "lucide-react";
+import { Link } from "react-router-dom";
 import { z } from "zod";
 import { api } from "./api";
 import { Notice, Pager, Panel, pretty, stamp, useAction, useRead } from "./ui";
@@ -6,20 +8,35 @@ import { Notice, Pager, Panel, pretty, stamp, useAction, useRead } from "./ui";
 const counts = z.record(z.string(), z.number().int().nonnegative());
 const analytics = z.object({total:z.number(), status:counts, priority:counts, resolutions:counts,
   active_breaches:z.number(), overdue:z.number(), reviewed_groups:z.number()});
+function Bars({rows}: {rows: [string, number][]}) {
+  const max = Math.max(1, ...rows.map(([, n]) => n));
+  return rows.length ? <div className="bar-list">{rows.map(([name, n]) =>
+    <div className="bar-row" key={name}><span>{name}</span><strong>{n}</strong>
+    <div className="bar-track" aria-hidden="true"><i style={{width: `${n / max * 100}%`}} /></div></div>
+  )}</div> : <p className="muted">No recorded events in this scope.</p>;
+}
 export function Analytics({dep}:{dep:string}) {
   const q = useRead("/casework/departments/"+dep+"/analytics", analytics);
   const totals=useRead("/casework/department-totals",z.array(z.object({code:z.string(),department:z.string(),count:z.number()})));
-  return <><h1>Department analytics</h1><Notice error={q.error}/>
-    <Panel title="Complaints by department"><Notice error={totals.error}/><dl className="breakdown">
-      {totals.data?.map(d=><div key={d.code}><dt>{d.code} · {d.department}</dt><dd>{d.count}</dd></div>)}</dl></Panel>
+  return <>
+    <div className="officer-heading"><div><h1>Department analytics</h1><p>Operational counts from the cases this account is allowed to see.</p></div>
+      <Link className="officer-heading-link" to="/officer/sla">Open SLA monitor</Link></div>
+    <Notice error={q.error}/>
     {q.isPending && <p role="status">Loading department figures…</p>}
-    {q.data && <><div className="metric-grid">{Object.entries({"Visible complaints":q.data.total,
-      "Open cases past deadline":q.data.overdue, "Active breach alerts":q.data.active_breaches,"Reviewed duplicate groups":q.data.reviewed_groups}).map(([k,v])=>
-      <section key={k}><h2>{k}</h2><strong>{v}</strong></section>)}</div>
-      {Object.entries({"Status distribution":q.data.status,"Priority levels":q.data.priority,
-        "Resolutions by date (UTC)":q.data.resolutions}).map(([k,rows])=><Panel key={k} title={k}>
-        {Object.keys(rows).length ? <dl className="breakdown">{Object.entries(rows).map(([name,n])=>
-          <div key={name}><dt>{pretty(name)}</dt><dd>{n}</dd></div>)}</dl>:<p>No recorded events in this scope.</p>}</Panel>)}</>}
+    <div className="metric-cards">{([
+      [Inbox, "Visible grievances", q.data?.total], [Clock3, "Open cases past deadline", q.data?.overdue],
+      [BarChart3, "Active breach alerts", q.data?.active_breaches], [GitMerge, "Reviewed duplicate groups", q.data?.reviewed_groups],
+    ] as const).map(([Icon,title,value]) => <div className="metric-card" key={title}><Icon /><strong>{value ?? "—"}</strong><span>{title}</span></div>)}</div>
+    <div className="chart-grid mt-4">
+      {q.data && Object.entries({"Status distribution":q.data.status,"Priority levels":q.data.priority,
+        "Resolutions by date (UTC)":q.data.resolutions}).map(([title,rows]) => <Panel key={title} title={title}>
+          <Bars rows={Object.entries(rows).map(([name,n]) => [pretty(name), n])} />
+        </Panel>)}
+      <Panel title="Complaints by department"><Notice error={totals.error}/>
+        {totals.isPending && <p role="status">Loading department totals…</p>}
+        {totals.data && <Bars rows={totals.data.map(d => [d.code + " · " + d.department, d.count])} />}
+      </Panel>
+    </div>
     </>;
 }
 

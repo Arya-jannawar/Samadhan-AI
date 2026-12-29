@@ -238,6 +238,25 @@ def test_elevated_risk_before_breach(sample):
     assert not s.service.alerts(s.actor, s.gid, 20, 0)
 
 
+def test_monitor_refreshes_scoped_cases_without_duplicate_alerts(sample):
+    s = sample
+    s.clock[0] = START + 1.9 * DAY
+    with pytest.raises(DomainError) as denied:
+        s.service.monitor_page(s.c.outsider.id, s.c.dep.id, uuid4())
+    assert denied.value.status_code == 404
+
+    report, cursor = s.service.monitor_page(s.actor, s.c.dep.id, uuid4())
+    assert cursor is None
+    assert any(str(item.grievance_id) == s.gid for item in report.items)
+    initial = s.service.alerts(s.actor, s.gid, 20, 0)
+    assert {alert.kind for alert in initial} == {
+        "elevated_risk", "approaching_deadline", "escalation_review"
+    }
+    s.service.monitor_page(s.actor, s.c.dep.id, uuid4())
+    retried = s.service.alerts(s.actor, s.gid, 20, 0)
+    assert retried == initial
+
+
 def test_missing_policy_and_unknown_chronology(sample):
     s = sample
     c = s.c
