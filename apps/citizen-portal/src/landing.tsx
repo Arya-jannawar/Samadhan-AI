@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
-import { ArrowDownRight, ArrowRight, AudioLines, Bot, Bus, Check, ChevronRight, Droplets, FileCheck2, GraduationCap, HeartPulse, Landmark, Languages, LockKeyhole, MessageCircle, ScanSearch, Shield, ShieldCheck, Sprout, Trash2, Waypoints, Zap } from "lucide-react";
+import { Megaphone, Clock3, CircleHelp, ArrowDownRight, ArrowRight, AudioLines, Bot, Bus, Check, ChevronRight, Droplets, FileCheck2, GraduationCap, HeartPulse, Landmark, Languages, LockKeyhole, MessageCircle, ScanSearch, Shield, ShieldCheck, Sprout, Trash2, Waypoints, Zap } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { useLang } from "./i18n";
 
-export function ProductPreview({ illustrated = false }: { illustrated?: boolean } = {}) {
+export function ProductPreview() {
   const { tr } = useLang();
   return (
     <div className="product-preview">
@@ -16,7 +16,6 @@ export function ProductPreview({ illustrated = false }: { illustrated?: boolean 
         <div className="preview-content">
           <div className="preview-citizen">{tr("The water supply in my locality stopped yesterday.", "मेरे इलाके में कल से पानी नहीं आ रहा है।", "माझ्या परिसरात कालपासून पाणी येत नाही.")}</div>
           <div className="preview-answer"><Bot size={17} /><p>{tr("I can help. Let’s review the details before you submit.", "मैं मदद कर सकता हूँ। भेजने से पहले जानकारी की समीक्षा करें।", "मी मदत करू शकतो. पाठवण्यापूर्वी तपशील पडताळूया.")}</p></div>
-          {illustrated && <img className="preview-city" src="/neighborhood.png" alt="" />}
           <div className="preview-receipt">
             <span className="tile-icon"><Droplets /></span>
             <div><b>{tr("Water supply interruption", "जल आपूर्ति में रुकावट", "पाणीपुरवठा खंडित")}</b><small className="record-id">SAM-DEMO-0248</small></div>
@@ -32,6 +31,12 @@ export function ProductPreview({ illustrated = false }: { illustrated?: boolean 
 export function Home() {
   const { t, tr } = useLang();
   const report = tr("Report an issue", "समस्या दर्ज करें", "समस्या नोंदवा");
+  const shortcuts = [
+    [Megaphone, report, tr("Start a new draft", "नया मसौदा बनाएँ", "नवीन मसुदा तयार करा"), "/intake"],
+    [Clock3, t("track"), tr("Check the latest status", "ताज़ा स्थिति देखें", "सद्यस्थिती पाहा"), "/track"],
+    [ShieldCheck, t("how"), tr("See the review process", "समीक्षा प्रक्रिया देखें", "पडताळणी प्रक्रिया पाहा"), "/#how"],
+    [CircleHelp, t("help"), tr("Privacy and support", "गोपनीयता और सहायता", "गोपनीयता आणि मदत"), "/#help"],
+  ] as const;
   const categories = [
     [Waypoints, tr("Roads & infrastructure", "सड़कें और बुनियादी ढाँचा", "रस्ते आणि पायाभूत सुविधा")],
     [Droplets, tr("Water supply", "जल आपूर्ति", "पाणीपुरवठा")],
@@ -68,17 +73,18 @@ export function Home() {
               <Button asChild><Link to="/intake">{report}<ArrowRight size={17} /></Link></Button>
               <Button asChild variant="secondary"><Link to="/track"><ScanSearch size={17} />{t("track")}</Link></Button>
             </div>
-            <dl className="stats-grid" aria-label={tr("Demonstration coverage", "डेमो का दायरा", "प्रात्यक्षिकाची व्याप्ती")}>
-              {[
-                ["20", tr("Demo departments", "नमूना विभाग", "नमुना विभाग")],
-                ["30", tr("Grievance types", "शिकायत प्रकार", "तक्रार प्रकार")],
-                ["3", tr("Languages", "भाषाएँ", "भाषा")],
-              ].map(([number, title]) => <div key={title}><dt>{title}</dt><dd>{number}</dd></div>)}
-            </dl>
           </div>
-          <ProductPreview illustrated />
         </div>
       </section>
+      <nav className="public-wrap service-links" aria-label={tr("Quick links", "त्वरित लिंक", "जलद दुवे")}>
+        {shortcuts.map(([Icon, title, description, to]) => (
+          <Link key={to} to={to}>
+            <span className="tile-icon"><Icon /></span>
+            <span><strong>{title}</strong><small>{description}</small></span>
+            <ChevronRight size={16} />
+          </Link>
+        ))}
+      </nav>
       <section className="public-wrap landing-section" id="how">
         <div className="landing-heading"><h2>{t("how")}</h2><p>{t("guide")}</p></div>
         <div className="workflow-tiles">

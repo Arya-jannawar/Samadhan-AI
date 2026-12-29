@@ -118,9 +118,10 @@ export function Shell() {
         <div className="public-wrap public-header-inner">
           <Brand />
           <nav id="public-menu" aria-label={t("menu")} className={open ? "is-open" : ""}>
-            <Link to="/#how">{t("how")}</Link>
-            <Link to="/#features">{tr("Channels", "माध्यम", "माध्यमे")}</Link>
-            <Link to="/#departments">{tr("Departments", "विभाग", "विभाग")}</Link>
+            <Link to="/" aria-current={loc.pathname === "/" && !loc.hash ? "page" : undefined}>{t("home")}</Link>
+            <Link to="/#how" aria-current={loc.hash === "#how" ? "location" : undefined}>{t("how")}</Link>
+            <Link to="/#features" aria-current={loc.hash === "#features" ? "location" : undefined}>{tr("Channels", "माध्यम", "माध्यमे")}</Link>
+            <Link to="/#departments" aria-current={loc.hash === "#departments" ? "location" : undefined}>{tr("Departments", "विभाग", "विभाग")}</Link>
             <NavLink to="/track">{t("track")}</NavLink>
             {!me && <Link className="mobile-register" to="/register">{t("register")}</Link>}
           </nav>

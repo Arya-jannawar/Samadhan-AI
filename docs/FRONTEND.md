@@ -1,10 +1,10 @@
 # Samadhan AI frontend
 
-The citizen and officer portals share a navy, saffron and green design system with locally hosted Geist, Geist Mono and Noto Sans Devanagari. The default is light, and the theme switch persists the user's selection in each portal origin. English, Hindi and Marathi selections also persist.
+The citizen and officer portals share a navy, blue and green design system with locally hosted Geist, Geist Mono and Noto Sans Devanagari. The default is light, and the theme switch persists the user's selection in each portal origin. English, Hindi and Marathi selections also persist.
 
 | Surface | Entry point | Data source |
 | --- | --- | --- |
-| Public website | `/` on the citizen portal | Labeled demonstration preview and synthetic catalog counts |
+| Public website | `/` on the citizen portal | Municipal illustration, quick links, service categories and reporting channels |
 | Citizen workspace | `/citizen/dashboard`, `/citizen/grievances` | Owner-scoped drafts and grievances. The dashboard counts up to the latest 100 records. List filters apply to the visible page. |
 | Submission and tracking | `/citizen/chat`, `/citizen/grievances/:id` | Existing draft analyze, clarify, preview and confirm endpoints, followed by owner-scoped status history and available case actions |
 | Voice and WhatsApp | `/citizen/voice`, `/citizen/whatsapp` in the lab | Existing voice controls and authenticated WhatsApp sandbox. Supporting files remain accessible through the existing lab file endpoints. |

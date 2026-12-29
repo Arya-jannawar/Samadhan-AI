@@ -6,6 +6,7 @@ import { z } from "zod";
 import { useContext, useEffect, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   ClipboardList,
@@ -174,9 +175,8 @@ export function Queue({ dep, overview = false, view, reference = "" }: {
             ...(overview ? [[Files, "Visible grievances", "total"] as const] : []),
             [ClipboardList, "Review required", "awaiting_human_review"],
             [FolderOpen, "In progress", "in_progress"],
-            [Clock3, "Approaching deadline", "approaching_deadline"],
+            ...(!overview ? [[Clock3, "Approaching deadline", "approaching_deadline"] as const] : []),
             [ShieldCheck, "Resolved", "resolved"],
-            ...(overview ? [[Clock3, "Recorded breaches", "actual_breach"] as const] : []),
           ] as const
         ).map(([Icon, title, k]) => (
           <div key={k}>
@@ -188,6 +188,7 @@ export function Queue({ dep, overview = false, view, reference = "" }: {
           </div>
         ))}
       </div>
+      <div className={overview ? "queue-layout" : undefined}>
       <Panel
         title={t("Department cases", "विभागीय प्रकरण", "विभागाची प्रकरणे")}
       >
@@ -303,6 +304,25 @@ export function Queue({ dep, overview = false, view, reference = "" }: {
         )}
         <Pager page={page} more={q.data?.items.length === 20} set={setPage} />
       </Panel>
+      {overview && <aside className="queue-alerts">
+        <Panel title={t("Alert overview", "चेतावनियाँ", "सूचना")}>
+          <p>{t("Select an alert to filter the current results.", "परिणाम छाँटने के लिए चेतावनी चुनें।", "निकाल गाळण्यासाठी सूचना निवडा.")}</p>
+          {([
+            [AlertTriangle, "Recorded breaches", "sla", "actual_breach"],
+            [Clock3, "Approaching deadline", "sla", "approaching_deadline"],
+            [ClipboardList, "Review required", "status", "awaiting_human_review"],
+          ] as const).map(([Icon, title, key, value]) => (
+            <Button key={value} variant="outline" aria-pressed={filters[key] === value}
+              onClick={() => field(key, filters[key] === value ? "" : value)}>
+              <Icon size={18} />
+              {label(title)}
+              <strong>{counts ? counts[value] ?? 0 : "—"}</strong>
+            </Button>
+          ))}
+          <Link to="/officer/sla">{label("SLA monitor")} <ArrowRight size={15} /></Link>
+        </Panel>
+      </aside>}
+      </div>
     </>
   );
 }

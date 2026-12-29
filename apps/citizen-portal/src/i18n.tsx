@@ -27,10 +27,10 @@ const words = {
     "सामुदायिक शिकायत सेवा",
     "सामुदायिक तक्रार सेवा",
   ],
-  hero1: ["Your voice matters.", "आपकी आवाज़ मायने रखती है।", "तुमच्या समस्यांना आवाज द्या."],
-  hero2: ["Track every step.", "हर चरण पर नज़र रखें।", "प्रत्येक टप्पा पाहा."],
+  hero1: ["Report a problem.", "आपकी आवाज़ मायने रखती है।", "तुमच्या समस्यांना आवाज द्या."],
+  hero2: ["Improve your city.", "हर चरण पर नज़र रखें।", "प्रत्येक टप्पा पाहा."],
   intro: [
-    "Report a local issue in your language. Review your grievance before sending it to the department, then follow its progress here.",
+    "Submit a grievance in your language and track its progress with Samadhan AI.",
     "स्थानीय समस्या दर्ज करें, अपनी भाषा में उसकी जाँच करें और उसकी स्थिति देखें।",
     "स्थानिक समस्या नोंदवा, आपल्या भाषेत तपासा आणि तिची स्थिती पाहा.",
   ],

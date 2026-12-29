@@ -166,7 +166,7 @@ export function Dashboard() {
   ] as const;
   return (
     <section className="gov-container space-y-6 py-8 pb-16">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="citizen-banner">
         <div>
           <p className="gov-eyebrow mb-2">{t("dashboard")}</p>
           <h1 className="product-title wrap-anywhere">{tr("Welcome", "स्वागत है", "स्वागत आहे")}{me?.display_name ? ", " + me.display_name : ""}</h1>

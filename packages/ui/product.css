@@ -1,26 +1,26 @@
 :root {
   color-scheme: light;
-  --canvas: #f7f8fa;
+  --canvas: #f3f7fd;
   --surface: #fff;
-  --raised: #f4f5f6;
-  --ink: #14263e;
-  --muted: #556172;
-  --line: #dfe3e7;
-  --brand: #143b60;
-  --brand-hover: #0d2d4c;
-  --accent: #0d2d4c;
-  --tint: #eaf3f9;
+  --raised: #f3f6fb;
+  --ink: #102648;
+  --muted: #52647e;
+  --line: #dbe5f2;
+  --brand: #084bb0;
+  --brand-hover: #063c91;
+  --accent: #063c91;
+  --tint: #e8f2ff;
   --positive: #16753a;
   --positive-bg: #e9f8ee;
   --warning: #a24b09;
   --warning-bg: #fff4df;
   --danger: #b91c1c;
   --danger-bg: #fef2f2;
-  --focus: #143b60;
-  --saffron: #dc5006;
-  --action: #c44505;
-  --action-hover: #aa3900;
-  --card-shadow: 0 1px 1px #14263e12, 0 2px 5px #14263e06;
+  --focus: #084bb0;
+
+  --action: #084bb0;
+  --action-hover: #053885;
+  --card-shadow: 0 2px 5px #14467508, 0 6px 18px #14467508;
   --control-shadow: inset 0 1px 0 #ffffff45, 0 1px 1px #14263e24, 0 2px 3px #14263e08;
   --civic-stripe: linear-gradient(90deg, #ff8426 33.33%, #fff 33.33% 66.67%, #13815a 66.67%);
   --ease-press: cubic-bezier(.23, 1, .32, 1);
@@ -35,7 +35,7 @@
   --ink: #edf3ff;
   --muted: #a6b6cd;
   --line: #34445b;
-  --brand-hover: #0d2d4c;
+  --brand-hover: #063c91;
   --accent: #abd6fa;
   --tint: #192d50;
   --positive: #8ee3a5;
@@ -45,7 +45,7 @@
   --danger: #ffaaaa;
   --danger-bg: #3d222b;
   --focus: #91baff;
-  --saffron: #ff995b;
+
   --brand: #255485;
   --control-shadow: inset 0 1px 0 #ffffff15, 0 2px 3px #0003;
 }
@@ -103,7 +103,7 @@ code, kbd, .record-id { font-family: var(--product-mono); }
 [data-slot=button]:active, .icon-button:active { box-shadow: inset 0 1px 3px #14263e29; }
 .product-primary {
   background: linear-gradient(#ffffff0a, transparent), var(--action);
-  border: 1px solid #9130004d;
+  border: 1px solid #07377a55;
   color: #fff;
 }
 .product-primary:hover { background-color: var(--action-hover); }
@@ -111,7 +111,7 @@ code, kbd, .record-id { font-family: var(--product-mono); }
 .product-outline:hover { background: var(--raised); }
 .product-ghost[data-slot] { color: var(--muted); box-shadow: none; }
 .product-ghost:hover { background: var(--raised); color: var(--ink); }
-.product-status { border-radius: 5px; padding: 4px 8px; font-size: 11px; font-weight: 650; background: var(--tint); color: var(--accent); display: inline-flex; align-items: center; gap: 6px; }
+.product-status { border-radius: 20px; padding: 4px 8px; font-size: 11px; font-weight: 650; background: var(--tint); color: var(--accent); display: inline-flex; align-items: center; gap: 6px; }
 .product-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
 .product-status[data-state=resolved], .product-status[data-state=closed] { background: var(--positive-bg); color: var(--positive); }
 .product-status[data-state=awaiting_human_review], .product-status[data-state=reopened] { background: var(--warning-bg); color: var(--warning); }
@@ -140,4 +140,42 @@ input[type=checkbox] { accent-color: var(--brand); }
   inset: 0 0 auto;
   height: 3px;
   background: var(--civic-stripe);
+}
+
+/* Both workspaces use the same summary cards and navigation contrast. */
+:is(.citizen-sidebar, .officer-sidebar) {
+  --surface: #143766;
+  --raised: #224779;
+  --line: #ffffff28;
+  --ink: #fff;
+  --muted: #cfdef5;
+  --accent: #fff;
+  --tint: #225590;
+  --focus: #a6e5ff;
+  color: var(--ink);
+  background: linear-gradient(160deg, #11386b, #0c2144);
+}
+:is(.citizen-sidebar, .officer-sidebar) .product-mark { background: #ffffff1f; }
+:is(.citizen-sidebar .citizen-nav-link.selected, .officer-nav-group a.active) {
+  background: linear-gradient(105deg, #1265c7, #007b89);
+  color: white;
+  box-shadow: inset 0 1px 0 #ffffff32, 0 2px 6px #091f4630;
+}
+:is(.metric-cards, .metrics) > div {
+  --tone: #1463cf;
+  background: linear-gradient(110deg, var(--surface), color-mix(in srgb, var(--tone) 11%, var(--surface)));
+  border-color: color-mix(in srgb, var(--tone) 16%, var(--surface));
+}
+:is(.metric-cards, .metrics) > div:nth-child(2) { --tone: #7041bf; }
+.metric-cards > div:nth-child(3), .metrics > div:last-child { --tone: #008567; }
+.metric-cards > div:nth-child(4), .metrics > div:nth-child(3) { --tone: #c46108; }
+
+:is(.metric-cards, .metrics) > div > svg {
+  width: 33px;
+  height: 33px;
+  padding: 7px;
+  background: var(--tone);
+  color: white;
+  border-radius: 50%;
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--tone) 20%, transparent);
 }

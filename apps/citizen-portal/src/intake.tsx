@@ -3,7 +3,7 @@ import { Voice } from "./voice";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AudioLines, Bot, MessageCircle, FileCheck2, Send, ShieldCheck, Files, ClipboardList } from "lucide-react";
+import { Droplets, Waypoints, Lightbulb, AudioLines, Bot, MessageCircle, FileCheck2, Send, ShieldCheck, Files, ClipboardList } from "lucide-react";
 import { api, ApiError } from "./api";
 import {
   analysis,
@@ -229,11 +229,14 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
             <h2>{voiceMode ? tr("Dictate your grievance", "बोलकर शिकायत दर्ज करें", "बोलून तक्रार नोंदवा") : tr("How can we help you today?", "आज हम आपकी क्या मदद कर सकते हैं?", "आज आम्ही तुम्हाला कशी मदत करू शकतो?")}</h2>
             <p>{whatsapp ? sandboxNote : t("describeBody")}</p>
             {!voiceMode && !whatsapp && !text && <div className="chat-prompts">
-              {[
-                tr("Water supply has stopped in my locality.", "मेरे इलाके में पानी आना बंद हो गया है।", "माझ्या परिसरात पाणीपुरवठा बंद आहे."),
-                tr("There is a pothole on my road.", "मेरी सड़क पर गड्ढा है।", "माझ्या रस्त्यावर खड्डा आहे."),
-                tr("The streetlights are not working.", "सड़क की बत्तियाँ काम नहीं कर रही हैं।", "रस्त्यावरील दिवे बंद आहेत."),
-              ].map(message => <Button key={message} type="button" variant="secondary" onClick={() => setText(message)}>{message}</Button>)}
+              {([
+                [Droplets, tr("Water supply has stopped in my locality.", "मेरे इलाके में पानी आना बंद हो गया है।", "माझ्या परिसरात पाणीपुरवठा बंद आहे.")],
+                [Waypoints, tr("There is a pothole on my road.", "मेरी सड़क पर गड्ढा है।", "माझ्या रस्त्यावर खड्डा आहे.")],
+                [Lightbulb, tr("The streetlights are not working.", "सड़क की बत्तियाँ काम नहीं कर रही हैं।", "रस्त्यावरील दिवे बंद आहेत.")],
+              ] as const).map(([Icon, message]) =>
+                <Button key={message} type="button" variant="secondary" onClick={() => setText(message)}>
+                  <Icon size={16} />{message}
+                </Button>)}
             </div>}
           </div>
         </div>
