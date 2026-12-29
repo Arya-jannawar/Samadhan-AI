@@ -22,7 +22,7 @@ export function Protected() {
   return me ? (
     <Outlet key={me.id} />
   ) : (
-    <Navigate to="/login" replace state={{ to: loc.pathname }} />
+    <Navigate to="/login" replace state={{ to: loc.pathname + loc.search }} />
   );
 }
 
@@ -38,7 +38,7 @@ export function Auth({ registering = false }: { registering?: boolean }) {
   } = useForm<{ display_name: string; email: string; password: string }>();
   const to =
     typeof loc.state?.to === "string" &&
-    /^\/(?:intake|draft|track|dashboard|whatsapp-sandbox|citizen)(?:\/|$)/.test(loc.state.to)
+    /^\/(?:intake|draft|track|dashboard|whatsapp-sandbox|citizen)(?:\/|\?|$)/.test(loc.state.to)
       ? loc.state.to
       : "/dashboard";
   return (

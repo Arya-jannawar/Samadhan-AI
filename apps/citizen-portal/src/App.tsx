@@ -1,5 +1,6 @@
+import { Home } from "./site/Home";
 import { Routes, Route, Link } from "react-router-dom";
-import { Shell, Home } from "./shell";
+import { Shell } from "./shell";
 import { Auth, Protected } from "./auth";
 import { Dashboard, Lookup, Tracking, MyGrievances, SettingsPage, UpdatesPage } from "./dashboard";
 import { NewDraft, DraftPage } from "./intake";
@@ -8,8 +9,8 @@ export default function App() {
   const { t } = useLang();
   return (
     <Routes>
+      <Route index element={<Home />} />
       <Route element={<Shell />}>
-        <Route index element={<Home />} />
         <Route path="login" element={<Auth key="login" />} />
         <Route path="register" element={<Auth key="register" registering />} />
         <Route element={<Protected />}>

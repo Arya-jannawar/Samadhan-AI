@@ -122,6 +122,30 @@ describe("citizen portal, fictional transport only", () => {
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
     expect(f).not.toHaveBeenCalled();
   });
+  it("replays the illustrative handoff and opens FAQ answers without API calls", () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    page("/");
+    press("Replay demo");
+    expect(screen.queryByText("Grievance successfully registered")).toBeNull();
+    press("Add location");
+    press("Assign department");
+    expect(screen.getByText("Grievance successfully registered")).toBeVisible();
+    const question = "Is Samadhan AI an official government platform?";
+    press(question);
+    expect(screen.getByRole("button", { name: question })).toHaveAttribute("aria-expanded", "true");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("keeps a suggested topic through sign-in without submitting a grievance", async () => {
+    backend();
+    page("/");
+    fireEvent.click(screen.getByRole("link", { name: "Water Supply" }));
+    fill("Email address", me.email);
+    fill("Password", "fictional password");
+    press("Sign in");
+    expect(await screen.findByText(/Suggested topic · Water Supply/)).toBeVisible();
+    expect(screen.getByLabelText("Grievance description")).toHaveValue("");
+  });
   it("localizes navigation and exposes a skip link", () => {
     page("/");
     expect(

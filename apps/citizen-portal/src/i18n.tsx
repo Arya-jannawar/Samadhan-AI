@@ -2,7 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { Locale } from "./contracts";
@@ -329,14 +329,22 @@ const Context = createContext<{
   locale: Locale;
   setLocale: (v: Locale) => void;
 }>({ locale: "en", setLocale: () => {} });
+function readLocale(): Locale {
+  const stored = localStorage.getItem("samadhan.language");
+  return stored === "hi" || stored === "mr" ? stored : "en";
+}
+function subscribeLocale(listener: () => void) {
+  window.addEventListener("samadhan-language", listener);
+  return () => window.removeEventListener("samadhan-language", listener);
+}
+function setLocale(value: Locale) {
+  localStorage.setItem("samadhan.language", value);
+  window.dispatchEvent(new Event("samadhan-language"));
+}
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocale] = useState<Locale>(() => {
-    const stored = localStorage.getItem("samadhan.language");
-    return stored === "hi" || stored === "mr" ? stored : "en";
-  });
+  const locale = useSyncExternalStore(subscribeLocale, readLocale, (): Locale => "en");
   useEffect(() => {
     document.documentElement.lang = locale;
-    localStorage.setItem("samadhan.language", locale);
   }, [locale]);
   return (
     <Context.Provider value={{ locale, setLocale }}>

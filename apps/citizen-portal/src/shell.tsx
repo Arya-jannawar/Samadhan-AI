@@ -7,7 +7,7 @@ import { session } from "./api";
 import { Button } from "./components/ui/button";
 import type { Locale } from "./contracts";
 
-export { Home } from "./landing";
+
 
 export function Brand() {
   return (

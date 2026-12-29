@@ -1,7 +1,8 @@
+import { categories } from "./site/categories";
 import { z } from "zod";
 import { Voice } from "./voice";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Droplets, Waypoints, Lightbulb, AudioLines, Bot, MessageCircle, FileCheck2, Send, ShieldCheck, Files, ClipboardList } from "lucide-react";
 import { api, ApiError } from "./api";
@@ -198,6 +199,8 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
     nav = useNavigate();
   const messageId = useRef<string>(null);
   const [retryMessage, setRetryMessage] = useState(false);
+  const [params] = useSearchParams();
+  const suggestion = categories.find(([id]) => id === params.get("category"));
   const sandboxTitle = { en: "WhatsApp sandbox", hi: "WhatsApp सैंडबॉक्स", mr: "WhatsApp सँडबॉक्स" }[locale];
   const sandboxNote = {
     en: "Simulate a WhatsApp message with fictional details. Then review and confirm your draft in the citizen portal. This demo sends no messages to WhatsApp.",
@@ -211,36 +214,18 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
     [lang, setLang] = useState<Locale>(locale);
   return (
     <Frame wide title={whatsapp ? sandboxTitle : voiceMode ? tr("Voice assistant", "वॉइस सहायक", "आवाज सहाय्यक") : t("submit")}>
-      {whatsapp ? (
-        <Link className="font-semibold text-gov-blue hover:underline" to="/track">{t("track")}</Link>
-      ) : import.meta.env.VITE_PHASE10_LAB === "true" ? (
-        <Link className="font-semibold text-gov-blue hover:underline" to="/whatsapp-sandbox">{sandboxTitle}</Link>
-      ) : null}
-      <div className="chat-layout">
-      <RecentDrafts />
-      <div className="gov-card flex flex-col overflow-hidden">
-        <div
-          className="flex max-h-[min(62vh,540px)] flex-col gap-3 overflow-y-auto px-4 py-4"
-          role="log"
-          aria-live="polite"
-        >
-          <div className="chat-welcome">
-            <span className={voiceMode ? "voice-orb" : "tile-icon"}>{voiceMode ? <AudioLines/> : <Bot/>}</span>
+      <div className="intake-layout">
+      <div className="gov-card intake-card">
+        <div className="chat-welcome">
+          <span className="tile-icon">{voiceMode ? <AudioLines/> : <Bot/>}</span>
+          <div>
             <h2>{voiceMode ? tr("Dictate your grievance", "बोलकर शिकायत दर्ज करें", "बोलून तक्रार नोंदवा") : tr("How can we help you today?", "आज हम आपकी क्या मदद कर सकते हैं?", "आज आम्ही तुम्हाला कशी मदत करू शकतो?")}</h2>
+            {suggestion && !whatsapp && !voiceMode && <span className="gov-pill">
+              {tr("Suggested topic", "सुझाया गया विषय", "सुचवलेला विषय")} · {tr(suggestion[2], suggestion[3], suggestion[4])}
+            </span>}
             <p>{whatsapp ? sandboxNote : t("describeBody")}</p>
-            {!voiceMode && !whatsapp && !text && <div className="chat-prompts">
-              {([
-                [Droplets, tr("Water supply has stopped in my locality.", "मेरे इलाके में पानी आना बंद हो गया है।", "माझ्या परिसरात पाणीपुरवठा बंद आहे.")],
-                [Waypoints, tr("There is a pothole on my road.", "मेरी सड़क पर गड्ढा है।", "माझ्या रस्त्यावर खड्डा आहे.")],
-                [Lightbulb, tr("The streetlights are not working.", "सड़क की बत्तियाँ काम नहीं कर रही हैं।", "रस्त्यावरील दिवे बंद आहेत.")],
-              ] as const).map(([Icon, message]) =>
-                <Button key={message} type="button" variant="secondary" onClick={() => setText(message)}>
-                  <Icon size={16} />{message}
-                </Button>)}
-            </div>}
           </div>
         </div>
-        <div className="sticky bottom-0 border-t border-gov-border bg-white px-4 py-4">
           <form
             onSubmit={(e) =>
               submit(e, () => {
@@ -278,7 +263,7 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
               })
             }
           >
-            <fieldset disabled={a.pending || retryMessage}>
+            <fieldset className="intake-fields" disabled={a.pending || retryMessage}>
               {import.meta.env.VITE_PHASE10_LAB === "true" && (
                 <details className="chat-voice" open={voiceMode || undefined}>
                 <summary><AudioLines size={14} />{tr("Add voice input", "आवाज जोड़ें", "आवाज जोडा")}</summary>
@@ -288,6 +273,26 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
                 />
                 </details>
               )}
+              <Field label={t("description")}>
+                <textarea
+                  required
+                  rows={4}
+                  maxLength={10000}
+                  placeholder={t("chatPlaceholder")}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+              </Field>
+            {!voiceMode && !whatsapp && !suggestion && !text && <div className="chat-prompts">
+              {([
+                [Droplets, tr("Water supply has stopped in my locality.", "मेरे इलाके में पानी आना बंद हो गया है।", "माझ्या परिसरात पाणीपुरवठा बंद आहे.")],
+                [Waypoints, tr("There is a pothole on my road.", "मेरी सड़क पर गड्ढा है।", "माझ्या रस्त्यावर खड्डा आहे.")],
+                [Lightbulb, tr("The streetlights are not working.", "सड़क की बत्तियाँ काम नहीं कर रही हैं।", "रस्त्यावरील दिवे बंद आहेत.")],
+              ] as const).map(([Icon, message]) =>
+                <Button key={message} type="button" variant="secondary" onClick={() => setText(message)}>
+                  <Icon size={16} />{message}
+                </Button>)}
+            </div>}
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={t("locality") + " · " + t("optional")}>
                   <input
@@ -304,16 +309,6 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
                   />
                 </Field>
               </div>
-              <Field label={t("description")}>
-                <textarea
-                  required
-                  rows={4}
-                  maxLength={10000}
-                  placeholder={t("chatPlaceholder")}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                />
-              </Field>
               <Field label={t("language")}>
                 <select value={lang} onChange={(e) => setLang(e.target.value as Locale)}>
                   <option value="en">English</option>
@@ -322,16 +317,25 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
                 </select>
               </Field>
             </fieldset>
+            <div className="intake-actions">
             <Button disabled={a.pending || uncertain || !text.trim()}>
               <Send size={17} />
               {t(retryMessage ? "retry" : "save")}
             </Button>
+            </div>
             <Notice error={a.error} />
             {uncertain && <Link to="/dashboard">{t("manual")}</Link>}
           </form>
-        </div>
       </div>
-      <DraftSnapshot text={text} locality={loc} taluka={area} language={lang} />
+      <aside className="intake-sidebar">
+        <DraftSnapshot text={text} locality={loc} taluka={area} language={lang} />
+        <RecentDrafts />
+        {whatsapp ? (
+          <Link to="/track">{t("track")}</Link>
+        ) : import.meta.env.VITE_PHASE10_LAB === "true" ? (
+          <Link to="/whatsapp-sandbox"><MessageCircle size={16}/>{sandboxTitle}</Link>
+        ) : null}
+      </aside>
       </div>
     </Frame>
   );
