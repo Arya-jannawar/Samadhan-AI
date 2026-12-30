@@ -1,4 +1,14 @@
-from sqlalchemy import JSON, BigInteger, Boolean, ForeignKey, Integer, String
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    Float,
+    ForeignKey,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -48,3 +58,32 @@ class WhatsAppConversation(Base):
     pending_confirmation: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     authorized_reference: Mapped[str | None] = mapped_column(String(64))
     updated_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+
+
+class WhatsAppEvidence(Base):
+    __tablename__ = "whatsapp_evidence"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    draft_id: Mapped[str | None] = mapped_column(
+        ForeignKey("grievance_drafts.id", ondelete="CASCADE"), index=True
+    )
+    owner_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    evidence_type: Mapped[str] = mapped_column(String(16), nullable=False)  # "image" | "location"
+    provider_message_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    sha256: Mapped[str | None] = mapped_column(String(64), index=True)
+    media_type: Mapped[str | None] = mapped_column(String(64))
+    content: Mapped[bytes | None] = mapped_column(LargeBinary)
+    caption: Mapped[str | None] = mapped_column(Text)
+    ai_observation: Mapped[str | None] = mapped_column(Text)
+    ai_category: Mapped[str | None] = mapped_column(String(128))
+    ai_confidence: Mapped[float | None] = mapped_column(Float)
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    location_name: Mapped[str | None] = mapped_column(String(255))
+    address: Mapped[str | None] = mapped_column(String(512))
+    verification_status: Mapped[str] = mapped_column(
+        String(32), default="unverified", nullable=False
+    )
+    created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)

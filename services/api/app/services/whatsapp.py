@@ -4,22 +4,29 @@ import hashlib
 import logging
 import time
 from dataclasses import dataclass
+from uuid import uuid4
 
 import httpx
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.errors import DomainError
 from app.core.whatsapp import WhatsAppSettings
-from app.models import Category, Grievance, GrievanceDraft
-from app.models.whatsapp import WhatsAppConversation, WhatsAppLink, WhatsAppReceipt
+from app.models import Category, DraftAttachment, Grievance, GrievanceDraft
+from app.models.whatsapp import (
+    WhatsAppConversation,
+    WhatsAppEvidence,
+    WhatsAppLink,
+    WhatsAppReceipt,
+)
 from app.schemas.grievance_draft import DraftCreate
 from app.services.classification import classify_local
 from app.services.extraction import extract_local
 from app.services.grievance_draft import change_draft, create_draft, require_read
 from app.services.grievance_registration import confirm, preview
+from app.services.whatsapp_media import fetch_and_validate_image, parse_location
 from app.services.whatsapp_nlu import analyze_message
 from app.services.whatsapp_voice import process_voice_note
 
@@ -347,6 +354,36 @@ def reply_for(
     missing = [f for f in extraction.missing_information if f not in supplied]
     conv.missing_fields = missing
 
+    # Attach any pending unlinked image/location evidence for this owner to the newly created draft
+    db.execute(
+        select(WhatsAppEvidence).where(
+            WhatsAppEvidence.owner_id == owner, WhatsAppEvidence.draft_id.is_(None)
+        )
+    )
+    pending_ev = list(
+        db.scalars(
+            select(WhatsAppEvidence).where(
+                WhatsAppEvidence.owner_id == owner, WhatsAppEvidence.draft_id.is_(None)
+            )
+        )
+    )
+    for ev in pending_ev:
+        ev.draft_id = draft.id
+        if ev.evidence_type == "image" and ev.content is not None and ev.media_type:
+            if db.get(DraftAttachment, draft.id) is None:
+                db.add(DraftAttachment(draft_id=draft.id, media_type=ev.media_type, content=ev.content))
+
+    photo_count = db.scalar(
+        select(func.count(WhatsAppEvidence.id)).where(
+            WhatsAppEvidence.draft_id == draft.id, WhatsAppEvidence.evidence_type == "image"
+        )
+    ) or 0
+    has_loc = db.scalar(
+        select(WhatsAppEvidence.id).where(
+            WhatsAppEvidence.draft_id == draft.id, WhatsAppEvidence.evidence_type == "location"
+        )
+    )
+
     draft_url = f"{cfg.portal_url}/draft/{draft.id}"
     if nlu.intent == "emergency_sensitive":
         conv.pending_confirmation = False
@@ -366,7 +403,9 @@ def reply_for(
             f"Category: {cat_name or 'Pending review'}, "
             f"Locality: {supplied.get('locality')}, "
             f"Taluka: {supplied.get('taluka')}, "
-            f"Date: {supplied.get('incident_date')}"
+            f"Date: {supplied.get('incident_date')}, "
+            f"Photos: {photo_count}"
+            + (", Location: shared" if has_loc else "")
         )
         return (
             _localized(
@@ -440,6 +479,63 @@ def _voice_error_reply(style: str, error: str | None) -> str:
     )
 
 
+def _image_error_reply(style: str, error: str | None) -> str:
+    if error == "image_too_large":
+        return _localized(
+            style,
+            "Image exceeds the 2 MiB limit. Please send a smaller JPEG or PNG photo.",
+            "छवि 2 MiB सीमा से अधिक है। कृपया छोटी JPEG या PNG फ़ोटो भेजें।",
+            "फोटो 2 MiB मर्यादेपेक्षा मोठा आहे. कृपया लहान JPEG किंवा PNG फोटो पाठवा.",
+        )
+    return _localized(
+        style,
+        "Only valid JPEG or PNG photos are supported. Please send a valid photo or describe your issue in text.",
+        "केवल वैध JPEG या PNG फ़ोटो समर्थित हैं। कृपया सही फ़ोटो भेजें या समस्या लिखें।",
+        "फक्त वैध JPEG किंवा PNG फोटो समर्थित आहेत. कृपया योग्य फोटो पाठवा किंवा तक्रार लिहा.",
+    )
+
+
+def _store_image_evidence(
+    db: Session,
+    owner: str,
+    draft_id: str | None,
+    mid: str,
+    caption: str,
+    img_res,
+    now: int,
+) -> bool:
+    """Persist image evidence if not a duplicate SHA-256 on the same draft. Returns True if stored."""
+    if draft_id is not None:
+        dup = db.scalar(
+            select(WhatsAppEvidence.id).where(
+                WhatsAppEvidence.draft_id == draft_id,
+                WhatsAppEvidence.sha256 == img_res.sha256,
+            )
+        )
+        if dup is not None:
+            return False
+    ev = WhatsAppEvidence(
+        id=str(uuid4()),
+        draft_id=draft_id,
+        owner_id=owner,
+        evidence_type="image",
+        provider_message_id=mid,
+        sha256=img_res.sha256,
+        media_type=img_res.media_type,
+        content=img_res.content,
+        caption=caption or None,
+        ai_observation=img_res.analysis.observation if img_res.analysis else None,
+        ai_category=img_res.analysis.category if img_res.analysis else None,
+        ai_confidence=img_res.analysis.confidence if img_res.analysis else None,
+        verification_status="unverified",
+        created_at=now,
+    )
+    db.add(ev)
+    if draft_id is not None and db.get(DraftAttachment, draft_id) is None:
+        db.add(DraftAttachment(draft_id=draft_id, media_type=img_res.media_type, content=img_res.content))
+    return True
+
+
 def deliver(
     db: Session,
     cfg: WhatsAppSettings,
@@ -450,14 +546,24 @@ def deliver(
     *,
     is_text: bool = True,
     media_id: str | None = None,
+    kind: str | None = None,
+    location_payload: dict | None = None,
 ) -> bool:
+    if kind is None:
+        if media_id is not None:
+            kind = "audio"
+        elif location_payload is not None:
+            kind = "location"
+        else:
+            kind = "text" if is_text else "unsupported"
     now = int(time.time())
     if not now - 86400 < sent <= now + 300:
         return True
     key = hashlib.sha256(f"{cfg.phone_number_id}:{mid}".encode()).hexdigest()
     masked = mask_phone(phone)
-    needs_voice = False
+    needs_external_media = kind in ("audio", "image") and media_id is not None
     voice_style = "en"
+    owner_id_for_media = None
     with db.begin():
         db.execute(delete(WhatsAppReceipt).where(WhatsAppReceipt.created < now - 2 * 86400))
         receipt = db.get(WhatsAppReceipt, key, with_for_update=True, populate_existing=True)
@@ -469,8 +575,7 @@ def deliver(
                 return True
             if receipt.lease_until > now:
                 return False
-            if receipt.reply is None and media_id is not None:
-                needs_voice = True
+            if receipt.reply is None and needs_external_media:
                 receipt.lease_until = now + 30
         else:
             receipt = WhatsAppReceipt(
@@ -483,7 +588,7 @@ def deliver(
             db.add(receipt)
             db.flush()
             receipt.status = "processing"
-            if media_id is not None:
+            if needs_external_media or kind == "location":
                 sender = cfg.digest("sender:" + phone)
                 db.execute(delete(WhatsAppLink).where(WhatsAppLink.expires <= now))
                 link = db.scalar(select(WhatsAppLink).where(WhatsAppLink.sender == sender))
@@ -494,11 +599,76 @@ def deliver(
                         + "/citizen/settings"
                     )
                     receipt.status = "pending_delivery"
+                    needs_external_media = False
                 else:
                     voice_style = link.language
-                    needs_voice = True
-                    receipt.lease_until = now + 30
-            if not needs_voice and receipt.reply is None:
+                    owner_id_for_media = link.owner_id
+                    if needs_external_media:
+                        receipt.lease_until = now + 30
+                    elif kind == "location":
+                        loc = parse_location(location_payload or {})
+                        if loc is None:
+                            receipt.reply = _localized(
+                                voice_style,
+                                "Invalid location coordinates. Please share a valid location or type your locality and taluka.",
+                                "अमान्य स्थान निर्देशांक। कृपया सही स्थान साझा करें या मोहल्ला और तालुका लिखें।",
+                                "अवैध स्थान निर्देशांक. कृपया योग्य स्थान पाठवा किंवा परिसर व तालुका लिहा.",
+                            )
+                        else:
+                            conv = _get_or_create_conversation(db, link.owner_id, link.language, now)
+                            target_draft = None
+                            if conv.active_draft_id:
+                                d = db.get(GrievanceDraft, conv.active_draft_id)
+                                if d and d.owner_id == link.owner_id and d.state not in ("confirmed", "abandoned"):
+                                    target_draft = d
+                            db.add(
+                                WhatsAppEvidence(
+                                    id=str(uuid4()),
+                                    draft_id=target_draft.id if target_draft else None,
+                                    owner_id=link.owner_id,
+                                    evidence_type="location",
+                                    provider_message_id=mid,
+                                    latitude=loc.latitude,
+                                    longitude=loc.longitude,
+                                    location_name=loc.name,
+                                    address=loc.address,
+                                    verification_status="unverified",
+                                    created_at=now,
+                                )
+                            )
+                            if target_draft is not None and (loc.locality_hint or loc.taluka_hint):
+                                with Session(bind=db.connection(), join_transaction_mode="create_savepoint") as owned:
+                                    change_draft(
+                                        owned,
+                                        link.owner_id,
+                                        target_draft.id,
+                                        target_draft.version,
+                                        changes={
+                                            k: v
+                                            for k, v in {
+                                                "locality": loc.locality_hint or target_draft.locality,
+                                                "taluka": loc.taluka_hint or target_draft.taluka,
+                                            }.items()
+                                            if v is not None
+                                        },
+                                    )
+                            if loc.locality_hint and loc.taluka_hint:
+                                receipt.reply = _localized(
+                                    voice_style,
+                                    f"Location saved ({loc.locality_hint}, {loc.taluka_hint}). Please confirm or describe your grievance.",
+                                    f"स्थान सहेजा गया ({loc.locality_hint}, {loc.taluka_hint})। कृपया पुष्टि करें या शिकायत लिखें।",
+                                    f"स्थान जतन केले ({loc.locality_hint}, {loc.taluka_hint}). कृपया पुष्टी करा किंवा तक्रार लिहा.",
+                                )
+                            else:
+                                receipt.reply = _localized(
+                                    voice_style,
+                                    "Location received. Please confirm your locality and taluka"
+                                    + ("." if target_draft else ", and describe your grievance."),
+                                    "स्थान प्राप्त हुआ। कृपया अपना मोहल्ला और तालुका बताएं।",
+                                    "स्थान मिळाले. कृपया तुमचा परिसर आणि तालुका कळवा.",
+                                )
+                        receipt.status = "pending_delivery"
+            if not needs_external_media and receipt.reply is None:
                 try:
                     with db.begin_nested():
                         receipt.reply = reply_for(db, cfg, phone, body, now, sent, is_text=is_text)
@@ -516,10 +686,10 @@ def deliver(
                 receipt.status = "pending_delivery"
                 receipt.status_updated_at = now
         reply = receipt.reply
-        if not needs_voice:
+        if not needs_external_media:
             receipt.lease_until = now + 30
 
-    if needs_voice and media_id is not None:
+    if needs_external_media and media_id is not None and kind == "audio":
         # Never hold a database transaction open during Meta media download or Groq STT.
         voice_res = process_voice_note(cfg, media_id)
         with db.begin():
@@ -554,6 +724,79 @@ def deliver(
                         raise
                     receipt.reply = "Sign in to the portal for assistance."
                     receipt.status = "pending_delivery"
+            reply = receipt.reply
+            receipt.lease_until = now + 30
+
+    if needs_external_media and media_id is not None and kind == "image":
+        img_res = fetch_and_validate_image(cfg, media_id)
+        with db.begin():
+            receipt = db.get(WhatsAppReceipt, key, with_for_update=True, populate_existing=True)
+            receipt.status_updated_at = now
+            if not img_res.ok:
+                if img_res.retryable and receipt.attempts + 1 < MAX_ATTEMPTS:
+                    receipt.attempts += 1
+                    receipt.next_retry_at = now + min(300, 2 ** min(receipt.attempts, 8))
+                    receipt.status = "retry_pending"
+                    receipt.last_error = img_res.error
+                    receipt.lease_until = 0
+                    return False
+                receipt.reply = _image_error_reply(voice_style, img_res.error)
+                receipt.last_error = img_res.error
+                receipt.status = "pending_delivery"
+            else:
+                conv = _get_or_create_conversation(db, owner_id_for_media, voice_style, now)
+                active_draft = None
+                if conv.active_draft_id:
+                    d = db.get(GrievanceDraft, conv.active_draft_id)
+                    if d and d.owner_id == owner_id_for_media and d.state not in ("confirmed", "abandoned"):
+                        active_draft = d
+                if body:
+                    with db.begin_nested():
+                        receipt.reply = reply_for(db, cfg, phone, body, now, sent, is_text=True)
+                    db.flush()
+                    if conv.active_draft_id:
+                        _store_image_evidence(
+                            db, owner_id_for_media, conv.active_draft_id, mid, body, img_res, now
+                        )
+                elif active_draft is not None:
+                    stored = _store_image_evidence(
+                        db, owner_id_for_media, active_draft.id, mid, "", img_res, now
+                    )
+                    count = db.scalar(
+                        select(func.count(WhatsAppEvidence.id)).where(
+                            WhatsAppEvidence.draft_id == active_draft.id,
+                            WhatsAppEvidence.evidence_type == "image",
+                        )
+                    ) or 0
+                    receipt.reply = (
+                        _localized(
+                            voice_style,
+                            f"Photo attached ({count} total on draft). Reply with missing details or CONFIRM.",
+                            f"फ़ोटो संलग्न की गई (कुल {count})। कृपया विवरण या CONFIRM लिखें।",
+                            f"फोटो जोडला (एकूण {count}). कृपया तपशील किंवा CONFIRM लिहा.",
+                        )
+                        if stored
+                        else _localized(
+                            voice_style,
+                            "This photo is already attached to your draft.",
+                            "यह फ़ोटो पहले से आपके मसौदे में संलग्न है।",
+                            "हा फोटो आधीच तुमच्या मसुद्याला जोडलेला आहे.",
+                        )
+                    )
+                else:
+                    _store_image_evidence(db, owner_id_for_media, None, mid, "", img_res, now)
+                    obs = (
+                        f" AI observation: {img_res.analysis.observation}."
+                        if img_res.analysis
+                        else ""
+                    )
+                    receipt.reply = _localized(
+                        voice_style,
+                        f"Photo saved as evidence.{obs} Please describe the issue in text or voice.",
+                        f"फ़ोटो साक्ष्य के रूप में सहेजी गई।{obs} कृपया समस्या लिखकर या बोलकर बताएं।",
+                        f"फोटो पुरावा म्हणून जतन केला.{obs} कृपया तक्रार लिहून किंवा बोलून कळवा.",
+                    )
+                receipt.status = "pending_delivery"
             reply = receipt.reply
             receipt.lease_until = now + 30
     # Never hold a database transaction open during a Graph API call.

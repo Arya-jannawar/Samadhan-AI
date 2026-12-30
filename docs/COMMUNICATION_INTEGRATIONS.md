@@ -82,3 +82,11 @@ Meta delivery-status webhook events (`value.statuses[]`) are matched by `provide
 | Voice Service | `services/api/app/services/whatsapp_voice.py` | Retrieves media from Meta Graph API (`media_id` only, verified HTTPS Meta CDN host), validates audio magic bytes (`.ogg`, `.wav`, `.mp3`, `.m4a`, `.webm`, `.flac`) and `WHATSAPP_VOICE_MAX_BYTES`, manages temporary files with guaranteed cleanup, and transcribes via Groq `whisper-large-v3-turbo`. |
 | Configuration | `services/api/app/core/whatsapp.py`, `.env.example` | `WHATSAPP_VOICE_ENABLED`, `WHATSAPP_VOICE_MAX_BYTES` (default 5 MiB), `WHATSAPP_VOICE_MAX_SECONDS` (default 120s). |
 | Webhook & Continuity | `services/api/app/api/v1/whatsapp.py`, `services/api/app/services/whatsapp.py` | Routes `audio` messages through the same `WhatsAppConversation` and `reply_for()` pipeline so voice and text turns share draft state, clarifications, corrections, and confirmation gates. |
+
+## 8. Feature 6 — WhatsApp Image Evidence & GPS Location Processing
+
+| Component | File | Responsibility |
+| --- | --- | --- |
+| Media & Location Service | `services/api/app/services/whatsapp_media.py` | Retrieves JPEG/PNG images via Meta Graph API (`media_id` only), enforces 2 MiB size and `4096x4096` dimension limits (decompression bomb guard), hashes with SHA-256, optionally runs Groq vision analysis (`WHATSAPP_VISION_MODEL`), and validates GPS coordinates (`[-90, 90]`, `[-180, 180]`). |
+| Evidence Persistence | `services/api/app/models/whatsapp.py` (`WhatsAppEvidence`), `services/api/alembic/versions/d9a23b5c6e78_whatsapp_evidence.py` | Stores multiple photographs (deduplicated by SHA-256 per draft), captions, clearly labelled AI observations, GPS coordinates, and timestamps; syncs the primary image to `DraftAttachment`. |
+| Authorized Evidence API | `services/api/app/api/v1/whatsapp.py` | `GET /api/v1/whatsapp/evidence/drafts/{draft_id}`, `GET /api/v1/whatsapp/evidence/grievances/{grievance_id}`, and `GET /api/v1/whatsapp/evidence/files/{evidence_id}` restricted to the draft/grievance owner or authorized staff (`staff_scope`), with `attachment.download` audit logging. |

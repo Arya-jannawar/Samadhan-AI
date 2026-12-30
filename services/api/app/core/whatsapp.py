@@ -23,6 +23,8 @@ class WhatsAppSettings(BaseSettings):
     voice_enabled: bool = True
     voice_max_bytes: int = 5 * 1024 * 1024
     voice_max_seconds: int = 120
+    image_max_bytes: int = 2 * 1024 * 1024
+    vision_model: str = "meta-llama/llama-4-scout-17b-16e-instruct"
 
     @model_validator(mode="after")
     def configured(self):

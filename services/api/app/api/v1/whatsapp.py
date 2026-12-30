@@ -7,19 +7,22 @@ import secrets
 import time
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.api.v1.attachments import FORMATS
 from app.api.v1.auth import current_user
 from app.core.whatsapp import PHONE, WhatsAppSettings
 from app.db.session import get_db
-from app.models import User
-from app.models.whatsapp import WhatsAppLink
+from app.models import Grievance, GrievanceDraft, User
+from app.models.whatsapp import WhatsAppEvidence, WhatsAppLink
 from app.schemas.grievance_draft import Language
-from app.services.grievance_draft import require_read
+from app.services.audit import AuditInput, append_audit
+from app.services.authorization import authorize
+from app.services.grievance_draft import inaccessible, require_read
 from app.services.whatsapp import deliver, record_status
 
 Db = Annotated[Session, Depends(get_db)]
@@ -70,15 +73,25 @@ def messages(payload: dict, cfg: WhatsAppSettings):
                         and isinstance(text, dict)
                         and isinstance(text.get("body"), str)
                     ):
-                        yield mid, phone, text["body"].strip(), int(stamp), True, None
+                        yield mid, phone, text["body"].strip(), int(stamp), True, None, "text", None
                     elif (
                         msg.get("type") == "audio"
                         and isinstance(msg.get("audio"), dict)
                         and isinstance(msg["audio"].get("id"), str)
                     ):
-                        yield mid, phone, "", int(stamp), False, msg["audio"]["id"].strip()
+                        yield mid, phone, "", int(stamp), False, msg["audio"]["id"].strip(), "audio", None
+                    elif (
+                        msg.get("type") == "image"
+                        and isinstance(msg.get("image"), dict)
+                        and isinstance(msg["image"].get("id"), str)
+                    ):
+                        img = msg["image"]
+                        cap = img.get("caption") if isinstance(img.get("caption"), str) else ""
+                        yield mid, phone, cap.strip(), int(stamp), False, img["id"].strip(), "image", None
+                    elif msg.get("type") == "location" and isinstance(msg.get("location"), dict):
+                        yield mid, phone, "", int(stamp), False, None, "location", msg["location"]
                     else:
-                        yield mid, phone, "", int(stamp), False, None
+                        yield mid, phone, "", int(stamp), False, None, "unsupported", None
 
 
 def statuses(payload: dict, cfg: WhatsAppSettings):
@@ -186,13 +199,123 @@ def cloud_router(cfg: WhatsAppSettings) -> APIRouter:
     @router.post("/webhook")
     def receive(db: Db, payload: Annotated[dict, Depends(verified_payload)]):
         retry = False
-        for mid, phone, body, stamp, is_text, media_id in messages(payload, cfg):
-            if not deliver(db, cfg, mid, phone, body, stamp, is_text=is_text, media_id=media_id):
+        for mid, phone, body, stamp, is_text, media_id, kind, loc in messages(payload, cfg):
+            if not deliver(
+                db,
+                cfg,
+                mid,
+                phone,
+                body,
+                stamp,
+                is_text=is_text,
+                media_id=media_id,
+                kind=kind,
+                location_payload=loc,
+            ):
                 retry = True
         for wamid, status, stamp, error_detail in statuses(payload, cfg):
             record_status(db, wamid, status, stamp, error_detail)
         if retry:
             raise HTTPException(503)
         return {"ok": True}
+
+    def _serialize_evidence(row: WhatsAppEvidence) -> dict:
+        return {
+            "id": row.id,
+            "evidence_type": row.evidence_type,
+            "caption": row.caption,
+            "ai_observation": row.ai_observation,
+            "ai_category": row.ai_category,
+            "ai_confidence": row.ai_confidence,
+            "latitude": row.latitude,
+            "longitude": row.longitude,
+            "location_name": row.location_name,
+            "address": row.address,
+            "sha256": row.sha256,
+            "verification_status": row.verification_status,
+            "created_at": row.created_at,
+        }
+
+    @router.get("/evidence/drafts/{draft_id}")
+    def draft_evidence(draft_id: str, actor: Actor, db: Db):
+        draft = db.get(GrievanceDraft, draft_id)
+        if draft is None or draft.owner_id != actor.id:
+            raise inaccessible()
+        require_read(db, actor.id, draft.owner_id)
+        rows = db.scalars(
+            select(WhatsAppEvidence)
+            .where(WhatsAppEvidence.draft_id == draft_id)
+            .order_by(WhatsAppEvidence.created_at.asc())
+        )
+        return [_serialize_evidence(r) for r in rows]
+
+    def _require_grievance_evidence_access(db: Session, actor_id: str, case: Grievance) -> None:
+        if case.owner_id == actor_id:
+            require_read(db, actor_id, case.owner_id)
+            return
+        if (
+            case.department_id is not None
+            and authorize(
+                db, actor_id, "grievance.read_department", department_id=case.department_id
+            ).allowed
+        ):
+            return
+        raise inaccessible()
+
+    @router.get("/evidence/grievances/{grievance_id}")
+    def grievance_evidence(grievance_id: str, actor: Actor, db: Db):
+        case = db.get(Grievance, grievance_id)
+        if case is None:
+            raise inaccessible()
+        _require_grievance_evidence_access(db, actor.id, case)
+        if not case.source_draft_id:
+            return []
+        rows = db.scalars(
+            select(WhatsAppEvidence)
+            .where(WhatsAppEvidence.draft_id == case.source_draft_id)
+            .order_by(WhatsAppEvidence.created_at.asc())
+        )
+        return [_serialize_evidence(r) for r in rows]
+
+    @router.get("/evidence/files/{evidence_id}")
+    def download_evidence(evidence_id: str, actor: Actor, db: Db):
+        row = db.get(WhatsAppEvidence, evidence_id)
+        if row is None or row.content is None or row.media_type not in FORMATS:
+            raise inaccessible()
+        target_type, target_id = "grievance_draft", row.draft_id or row.id
+        if row.owner_id == actor.id:
+            require_read(db, actor.id, row.owner_id)
+        else:
+            case = (
+                db.scalar(select(Grievance).where(Grievance.source_draft_id == row.draft_id))
+                if row.draft_id
+                else None
+            )
+            if case is None:
+                raise inaccessible()
+            _require_grievance_evidence_access(db, actor.id, case)
+            target_type, target_id = "grievance", case.id
+        append_audit(
+            db,
+            AuditInput(
+                "HUMAN",
+                actor.id,
+                "attachment.download",
+                target_type,
+                target_id,
+                "allowed",
+                "private_file_released",
+            ),
+        )
+        db.commit()
+        return Response(
+            row.content,
+            media_type="application/octet-stream",
+            headers={
+                "Content-Disposition": f'attachment; filename="{FORMATS[row.media_type][1]}"',
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
 
     return router
