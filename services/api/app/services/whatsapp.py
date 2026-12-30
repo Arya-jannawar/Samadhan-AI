@@ -2,8 +2,10 @@
 
 import hashlib
 import logging
+import re
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import httpx
@@ -14,7 +16,11 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.errors import DomainError
 from app.core.whatsapp import WhatsAppSettings
-from app.models import Category, DraftAttachment, Grievance, GrievanceDraft
+from app.models import Category, Department, DraftAttachment, Grievance, GrievanceDraft
+from app.models.casework import CaseDecision
+from app.models.department_task import DepartmentTask
+from app.models.field_review import FieldReview
+from app.models.sla import SlaAdjustment, SlaAlert, SlaClock
 from app.models.whatsapp import (
     WhatsAppConversation,
     WhatsAppEvidence,
@@ -22,6 +28,7 @@ from app.models.whatsapp import (
     WhatsAppReceipt,
 )
 from app.schemas.grievance_draft import DraftCreate
+from app.services import casework
 from app.services.classification import classify_local
 from app.services.extraction import extract_local
 from app.services.grievance_draft import change_draft, create_draft, require_read
@@ -101,6 +108,85 @@ def _missing_prompt(style: str, missing: list[str]) -> str:
         f"मसुदा जतन केला. कृपया कळवा: {names}.",
         f"Draft save ho gaya. Kripya batayein: {names}.",
         f"Draft save zhala. Krupaya sanga: {names}.",
+    )
+
+
+def _format_grievance_status(
+    db: Session, case: Grievance, now: int, cfg: WhatsAppSettings
+) -> str:
+    status_label = case.status.replace("_", " ")
+    cat = db.get(Category, case.category_id) if case.category_id else None
+    dept = db.get(Department, case.department_id) if case.department_id else None
+    parts = [f"Status: {status_label}", f"Ref: {case.reference}"]
+    if cat:
+        parts.append(f"Category: {cat.name}")
+    if dept:
+        parts.append(f"Department: {dept.name}")
+    if case.created_at:
+        parts.append(f"Submitted: {case.created_at.date().isoformat()}")
+
+    tasks = list(
+        db.scalars(select(DepartmentTask).where(DepartmentTask.grievance_id == case.id))
+    )
+    if tasks:
+        done = sum(1 for t in tasks if t.status == "completed")
+        parts.append(f"Work orders: {done}/{len(tasks)} completed")
+
+    fv = db.scalar(
+        select(FieldReview)
+        .where(FieldReview.grievance_id == case.id)
+        .order_by(FieldReview.created_at.desc())
+        .limit(1)
+    )
+    if fv:
+        parts.append("Field verification: recorded")
+
+    clock = db.get(SlaClock, case.id)
+    if clock:
+        adj = db.scalar(
+            select(SlaAdjustment.deadline)
+            .where(SlaAdjustment.grievance_id == case.id)
+            .order_by(SlaAdjustment.version.desc())
+            .limit(1)
+        )
+        deadline = adj or clock.original_deadline
+        if deadline:
+            overdue = deadline < datetime.now(UTC) and case.status not in ("resolved", "closed")
+            parts.append(
+                f"SLA deadline: {deadline.date().isoformat()}"
+                + (" (overdue)" if overdue else "")
+            )
+    alert = db.scalar(
+        select(SlaAlert)
+        .where(SlaAlert.grievance_id == case.id)
+        .limit(1)
+    )
+    if alert:
+        parts.append(f"Escalation: {alert.kind.replace('_', ' ')}")
+
+    latest_decision = db.scalar(
+        select(CaseDecision)
+        .where(
+            CaseDecision.grievance_id == case.id,
+            CaseDecision.action.in_(("resolve", "accept", "dispute")),
+        )
+        .order_by(CaseDecision.version.desc())
+        .limit(1)
+    )
+    if latest_decision and latest_decision.note:
+        parts.append(f"Latest update: {latest_decision.note[:120]}")
+    parts.append(f"Portal: {cfg.portal_url}/track")
+    return " | ".join(parts)
+
+
+def _ordinary_grievance(db: Session, owner: str, ref: str) -> Grievance | None:
+    return db.scalar(
+        select(Grievance).where(
+            Grievance.owner_id == owner,
+            Grievance.reference == ref,
+            Grievance.sensitive_snapshot.is_(False),
+            Grievance.identity_hiding_snapshot.is_(False),
+        )
     )
 
 
@@ -187,6 +273,21 @@ def reply_for(
     link.language = nlu.language
     style = nlu.reply_style
 
+    supplied_map = dict(conv.supplied_fields or {})
+    candidates = supplied_map.get("candidate_references") or []
+    if (
+        isinstance(candidates, list)
+        and body.strip().isdigit()
+        and 1 <= int(body.strip()) <= len(candidates)
+    ):
+        chosen_ref = candidates[int(body.strip()) - 1]
+        case = _ordinary_grievance(db, owner, chosen_ref)
+        supplied_map.pop("candidate_references", None)
+        conv.supplied_fields = supplied_map
+        if case:
+            conv.authorized_reference = case.reference
+            return _format_grievance_status(db, case, now, cfg)
+
     if nlu.language_switched:
         return _localized(
             style,
@@ -228,31 +329,140 @@ def reply_for(
         )
 
     if nlu.intent == "resolution_dispute":
-        return _localized(
-            style,
-            "To dispute or reopen a resolution, sign in to the portal: " + cfg.portal_url + "/track",
-            "समाधान पर आपत्ति दर्ज करने के लिए पोर्टल पर साइन इन करें: " + cfg.portal_url + "/track",
-            "निराकरणावर हरकत नोंदवण्यासाठी पोर्टलवर साइन इन करा: " + cfg.portal_url + "/track",
-        )
-
-    if nlu.intent == "status_tracking":
-        ref = nlu.entities.reference or (arg.upper() if command == "TRACK" else "") or conv.authorized_reference or ""
-        case = (
-            db.scalar(
-                select(Grievance).where(
+        ref = nlu.entities.reference or conv.authorized_reference
+        case = _ordinary_grievance(db, owner, ref) if ref else None
+        if case is None:
+            case = db.scalar(
+                select(Grievance)
+                .where(
                     Grievance.owner_id == owner,
-                    Grievance.reference == ref,
+                    Grievance.status == "resolved",
                     Grievance.sensitive_snapshot.is_(False),
                     Grievance.identity_hiding_snapshot.is_(False),
                 )
+                .order_by(Grievance.created_at.desc())
+                .limit(1)
             )
-            if ref
-            else None
+        if case is None:
+            latest_any = db.scalar(
+                select(Grievance)
+                .where(
+                    Grievance.owner_id == owner,
+                    Grievance.sensitive_snapshot.is_(False),
+                    Grievance.identity_hiding_snapshot.is_(False),
+                )
+                .order_by(Grievance.created_at.desc())
+                .limit(1)
+            )
+            if latest_any and latest_any.status != "resolved":
+                return (
+                    f"Grievance {latest_any.reference} is currently {latest_any.status.replace('_', ' ')}. "
+                    + _format_grievance_status(db, latest_any, now, cfg)
+                )
+            return "Sign in to check or dispute your grievance: " + cfg.portal_url + "/track"
+        if case.status == "reopened":
+            return f"Grievance {case.reference} is already reopened for officer review."
+        if case.status != "resolved":
+            return (
+                f"Grievance {case.reference} has status {case.status.replace('_', ' ')} and cannot be disputed here. "
+                + cfg.portal_url
+                + "/track"
+            )
+        conv.authorized_reference = case.reference
+        conv.current_intent = "dispute_confirmation"
+        conv.pending_confirmation = True
+        supplied_map["dispute_gid"] = case.id
+        supplied_map["dispute_ref"] = case.reference
+        supplied_map["dispute_reason"] = body[:500]
+        conv.supplied_fields = supplied_map
+        return _localized(
+            style,
+            f"Dispute summary for {case.reference}: \"{body[:140]}\". Reply CONFIRM to submit this dispute or CANCEL to abort.",
+            f"{case.reference} के लिए आपत्ति सारांश: \"{body[:140]}\"। जमा करने के लिए CONFIRM या रद्द करने के लिए CANCEL लिखें।",
+            f"{case.reference} साठी हरकत सारांश: \"{body[:140]}\". सादर करण्यासाठी CONFIRM किंवा रद्द करण्यासाठी CANCEL लिहा.",
         )
-        if case:
-            conv.authorized_reference = case.reference
-            return "Status: " + case.status.replace("_", " ")
-        return "Sign in to check your grievance. " + cfg.portal_url + "/track"
+
+    if nlu.intent == "status_tracking":
+        ref = nlu.entities.reference or (arg.upper() if command == "TRACK" else "")
+        if ref:
+            case = _ordinary_grievance(db, owner, ref)
+            if case:
+                conv.authorized_reference = case.reference
+                return _format_grievance_status(db, case, now, cfg)
+            return "Sign in to check your grievance. " + cfg.portal_url + "/track"
+        owned_cases = list(
+            db.scalars(
+                select(Grievance)
+                .where(
+                    Grievance.owner_id == owner,
+                    Grievance.sensitive_snapshot.is_(False),
+                    Grievance.identity_hiding_snapshot.is_(False),
+                )
+                .order_by(Grievance.created_at.desc())
+                .limit(5)
+            )
+        )
+        if not owned_cases:
+            return "Sign in to check your grievance. " + cfg.portal_url + "/track"
+        if len(owned_cases) == 1:
+            conv.authorized_reference = owned_cases[0].reference
+            return _format_grievance_status(db, owned_cases[0], now, cfg)
+        if conv.authorized_reference and re.search(
+            r"\b(sla|deadline|overdue|escalat\w*|work order|department|evidence)\b", body, re.I
+        ):
+            case = _ordinary_grievance(db, owner, conv.authorized_reference)
+            if case:
+                return _format_grievance_status(db, case, now, cfg)
+        supplied_map["candidate_references"] = [c.reference for c in owned_cases]
+        conv.supplied_fields = supplied_map
+        listing = "; ".join(
+            f"{idx}) {c.reference} ({c.status.replace('_', ' ')})"
+            for idx, c in enumerate(owned_cases, start=1)
+        )
+        return _localized(
+            style,
+            f"Multiple grievances found: {listing}. Reply with the number or TRACK <reference>.",
+            f"कई शिकायतें मिलीं: {listing}। कृपया नंबर या TRACK <reference> भेजें।",
+            f"अनेक तक्रारी आढळल्या: {listing}. कृपया क्रमांक किंवा TRACK <reference> पाठवा.",
+        )
+
+    if supplied_map.get("dispute_gid") and body.strip().upper() in ("CANCEL", "ABORT", "NAKO", "RADD"):
+        for k in ("dispute_gid", "dispute_ref", "dispute_reason"):
+            supplied_map.pop(k, None)
+        conv.supplied_fields = supplied_map
+        conv.pending_confirmation = False
+        conv.current_intent = "idle"
+        return _localized(
+            style,
+            "Dispute cancelled. Your grievance status was not changed.",
+            "आपत्ति रद्द कर दी गई। शिकायत की स्थिति नहीं बदली गई।",
+            "हरकत रद्द केली. तक्रारीची स्थिती बदललेली नाही.",
+        )
+
+    if supplied_map.get("dispute_gid") and body.strip().upper() in ("CONFIRM", "YES", "SUBMIT", "OK", "HAAN", "HO"):
+        dispute_gid = supplied_map["dispute_gid"]
+        dispute_reason = supplied_map.get("dispute_reason") or "Citizen reported issue unresolved"
+        case = db.get(Grievance, dispute_gid)
+        if case is None or case.owner_id != owner or case.status != "resolved":
+            for k in ("dispute_gid", "dispute_ref", "dispute_reason"):
+                supplied_map.pop(k, None)
+            conv.supplied_fields = supplied_map
+            conv.pending_confirmation = False
+            return "Grievance is no longer in resolved state. " + cfg.portal_url + "/track"
+        resolve_decision = db.scalar(
+            select(CaseDecision)
+            .where(CaseDecision.grievance_id == case.id, CaseDecision.action == "resolve")
+            .order_by(CaseDecision.version.desc())
+            .limit(1)
+        )
+        if resolve_decision is None:
+            return "Sign in to dispute this resolution in the portal: " + cfg.portal_url + "/track"
+        for k in ("dispute_gid", "dispute_ref", "dispute_reason"):
+            supplied_map.pop(k, None)
+        conv.supplied_fields = supplied_map
+        conv.pending_confirmation = False
+        conv.current_intent = "idle"
+        return f"__DISPUTE_EXEC__:{case.id}:{case.version}:{resolve_decision.id}:{case.reference}:{dispute_reason}"
 
     if nlu.intent == "grievance_cancellation" and active_draft is not None:
         with Session(bind=db.connection(), join_transaction_mode="create_savepoint") as owned:
@@ -799,6 +1009,44 @@ def deliver(
                 receipt.status = "pending_delivery"
             reply = receipt.reply
             receipt.lease_until = now + 30
+    if reply and reply.startswith("__DISPUTE_EXEC__:"):
+        _, d_gid, d_ver, d_res, d_ref, d_note = reply.split(":", 5)
+        sender_digest = cfg.digest("sender:" + phone)
+        with db.begin():
+            link_row = db.scalar(
+                select(WhatsAppLink).where(WhatsAppLink.sender == sender_digest)
+            )
+            conv_row = (
+                db.get(WhatsAppConversation, link_row.owner_id) if link_row else None
+            )
+            d_style = conv_row.reply_style if conv_row else "en"
+            try:
+                casework.apply_change(
+                    db,
+                    link_row.owner_id,
+                    d_gid,
+                    None,
+                    casework.Command(
+                        action="dispute",
+                        version=int(d_ver),
+                        resolution=d_res,
+                        note=d_note,
+                        confirmed=True,
+                    ),
+                    str(uuid4()),
+                )
+                reply = _localized(
+                    d_style,
+                    f"Dispute submitted. Grievance {d_ref} is now reopened for officer review.",
+                    f"आपत्ति दर्ज हो गई। शिकायत {d_ref} को पुनः समीक्षा के लिए खोला गया है।",
+                    f"हरकत नोंदवली गेली. तक्रार {d_ref} पुन्हा तपासणीसाठी उघडली आहे.",
+                )
+            except DomainError:
+                reply = "Grievance is no longer in resolved state. " + cfg.portal_url + "/track"
+            rec = db.get(WhatsAppReceipt, key, with_for_update=True, populate_existing=True)
+            if rec:
+                rec.reply = reply
+
     # Never hold a database transaction open during a Graph API call.
     result = send_text(cfg, phone, reply)
     with db.begin():

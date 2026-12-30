@@ -355,25 +355,29 @@ def analyze_message(
             entities=entities,
         )
 
-    if normalized.startswith("TRACK ") or (
-        entities.reference and re.search(r"\b(status|track|check|kahan|sthiti)\b", text, re.I)
-    ):
-        return NluResult(
-            intent="status_tracking",
-            confidence=0.95,
-            language=lang,
-            reply_style=style,
-            entities=entities,
-        )
-
     if re.search(
-        r"\b(dispute|reopen|not resolved|not fixed|still broken|unsatisfied)\b|समाधान नहीं|सुटले नाही",
+        r"\b(dispute|reopen|not resolved|not fixed|still broken|still not solved|still unavailable|unsatisfied)\b"
+        r"|समाधान नहीं|सुटले नाही|दुरुस्त झालेला नाही|abhi bhi hai|solve nahi",
         text,
         re.I,
     ):
         return NluResult(
             intent="resolution_dispute",
-            confidence=0.90,
+            confidence=0.92,
+            language=lang,
+            reply_style=style,
+            entities=entities,
+        )
+
+    if normalized.startswith("TRACK ") or re.search(
+        r"\b(status|track|resolved|pending complaints?|my complaints?|which department|sla|deadline|overdue|escalat\w*|work order|resolution summary|resolution evidence)\b"
+        r"|स्थिती|स्थिति|तक्रारीची|kya hua|kahan tak",
+        text,
+        re.I,
+    ):
+        return NluResult(
+            intent="status_tracking",
+            confidence=0.95,
             language=lang,
             reply_style=style,
             entities=entities,
