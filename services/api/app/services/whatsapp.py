@@ -91,8 +91,17 @@ def send_text(cfg: WhatsAppSettings, phone: str, body: str) -> bool:
             timeout=5,
             follow_redirects=False,
         )
-        return response.is_success
-    except httpx.HTTPError:
+        if not response.is_success:
+            return False
+        payload = response.json()
+        if not isinstance(payload, dict):
+            return False
+        messages = payload.get("messages")
+        if not isinstance(messages, list) or not messages:
+            return False
+        first = messages[0]
+        return isinstance(first, dict) and isinstance(first.get("id"), str) and bool(first["id"].strip())
+    except (httpx.HTTPError, ValueError):
         return False
 
 

@@ -49,7 +49,7 @@ def cloud(auth_context, monkeypatch):
         assert url == "https://graph.facebook.com/v23.0/123/messages"
         assert kwargs["headers"]["Authorization"] == "Bearer test-token"
         out.append(kwargs["json"])
-        return httpx.Response(200)
+        return httpx.Response(200, json={"messages": [{"id": f"wamid.{len(out)}"}]})
 
     monkeypatch.setattr(httpx, "post", post)
     return client, out
@@ -111,6 +111,12 @@ def test_link_draft_retry_registration_and_unlink(cloud, monkeypatch, auth_conte
     text = "कालपासून पाणी येत नाही."
     with monkeypatch.context() as m:
         m.setattr(httpx, "post", lambda *a, **kw: httpx.Response(503))
+        assert inbound(client, "4", text).status_code == 503
+    with monkeypatch.context() as m:
+        m.setattr(httpx, "post", lambda *a, **kw: httpx.Response(200, json={}))
+        assert inbound(client, "4", text).status_code == 503
+    with monkeypatch.context() as m:
+        m.setattr(httpx, "post", lambda *a, **kw: httpx.Response(200, text="ok"))
         assert inbound(client, "4", text).status_code == 503
     assert inbound(client, "4", text).status_code == 200
     assert inbound(client, "4", text).status_code == 200
