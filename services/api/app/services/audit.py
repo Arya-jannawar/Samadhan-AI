@@ -106,6 +106,10 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
     valid = {
         "case.refer": {("succeeded", "citizen_catalog_referral")},
         "case.delegate": {("succeeded", "protected_review_delegated")},
+        "case.field_review": {("succeeded", "field_observations_recorded")},
+        "case.task": {("succeeded", reason) for reason in (
+            "created", "started", "completed", "transferred", "loop_stopped", "resumed",
+        )},
         "advisory.infer": {("advisory", "tone_scored"), ("advisory", "tone_abstained")},
         "routing.fulfill": {("succeeded", "routing_corrected")},
         "receipt.issue": {("succeeded", "tracking_receipt_issued")},

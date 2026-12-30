@@ -8,6 +8,36 @@ import { Notice, Pager, Panel, pretty, stamp, useAction, useRead } from "./ui";
 const counts = z.record(z.string(), z.number().int().nonnegative());
 const analytics = z.object({total:z.number(), status:counts, priority:counts, resolutions:counts,
   active_breaches:z.number(), overdue:z.number(), reviewed_groups:z.number()});
+const observation = z.object({
+  id: z.uuid(), reference: z.string(), category: z.string(),
+  locality: z.string(), taluka: z.string(), submitted: z.string(),
+});
+const recurrence = z.object({
+  items: z.array(z.object({ evidence: z.tuple([observation, observation]) })),
+  sample_limited: z.boolean(),
+});
+
+function RecurringIssues({ dep }: { dep: string }) {
+  const result = useRead("/casework/departments/" + dep + "/recurrence", recurrence);
+  return <Panel title="Possible recurring issues">
+    <Notice error={result.error} />
+    {result.isPending && <p role="status">Checking recorded cases…</p>}
+    {result.data?.sample_limited && <p>Showing patterns in the 250 most recent eligible reports.</p>}
+    {result.data?.items.length === 0 && <p>No recurrence candidates met the evidence criteria.</p>}
+    {result.data?.items.map(({ evidence: [earlier, later] }) => (
+      <article key={later.id}>
+        <h3>{later.category} · {later.locality}, {later.taluka}</h3>
+        <ul>{[earlier, later].map(row => <li key={row.id}>
+          <Link to={"/cases/" + row.id}>{row.reference}</Link>{" · "}
+          {row.submitted.slice(0, 10)}{" · "}{row.locality}, {row.taluka}
+        </li>)}</ul>
+        <p>The second report arrived at least 30 days after the first and after a recorded resolution.
+          The issue may have returned or may have a separate cause. A preventive inspection can check
+          whether the reports refer to the same asset and whether an underlying problem remains.</p>
+      </article>
+    ))}
+  </Panel>;
+}
 function Bars({rows}: {rows: [string, number][]}) {
   const max = Math.max(1, ...rows.map(([, n]) => n));
   return rows.length ? <div className="bar-list">{rows.map(([name, n]) =>
@@ -37,6 +67,7 @@ export function Analytics({dep}:{dep:string}) {
         {totals.data && <Bars rows={totals.data.map(d => [d.code + " · " + d.department, d.count])} />}
       </Panel>
     </div>
+    <RecurringIssues dep={dep} />
     </>;
 }
 

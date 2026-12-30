@@ -9,6 +9,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse
 
 from app.api.v1 import actions, attachments, casework, duplicates, rag, sla, voice, whatsapp_sandbox, workflows
+from app.api.v1.field_reviews import router as field_reviews_router
+from app.api.v1.recurrence import router as recurrence_router
 from app.core.config import settings
 from app.db.session import SessionLocal
 from app.main import create_app
@@ -73,6 +75,8 @@ def create_officer_lab(
     from desk_operations import router as desk_router
 
     app.include_router(desk_router, prefix=settings.api_v1_prefix)
+    app.include_router(field_reviews_router, prefix=settings.api_v1_prefix)
+    app.include_router(recurrence_router, prefix=settings.api_v1_prefix)
     app.include_router(group_router, prefix=settings.api_v1_prefix)
     deadlines = CatalogSla(SessionLocal)
     app.dependency_overrides[sla.sla_service] = lambda: deadlines

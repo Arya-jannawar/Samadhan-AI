@@ -50,6 +50,7 @@ import { Analytics, Intake } from "./operations";
 import { Workflow } from "./intelligence";
 import { isDarkTheme, setDarkTheme } from "../../../packages/ui/theme";
 import { CaseExplorer, SlaBoard } from "./desks";
+import { MyDepartmentTasks } from "./departmentTasks";
 
 function Login() {
   const {
@@ -371,7 +372,10 @@ function Desk({ controls }: { controls: React.ReactNode }) {
                 {dep && <>
                   <Route path="/officer/dashboard" element={<Queue key={dep.id} dep={dep.id} overview />} />
                   <Route path="/officer/grievances" element={<Queue key={dep.id + location.search} dep={dep.id} reference={new URLSearchParams(location.search).get("reference") ?? ""} />} />
-                  <Route path="/officer/assigned" element={<Queue key={dep.id + "assigned"} dep={dep.id} view="assigned" />} />
+                  <Route path="/officer/assigned" element={<>
+                    <Queue key={dep.id + "assigned"} dep={dep.id} view="assigned" />
+                    {import.meta.env.VITE_PHASE10_LAB === "true" && <MyDepartmentTasks key={dep.id} dep={dep.id} />}
+                  </>} />
                   <Route path="/officer/reviews" element={<Queue key={dep.id + "reviews"} dep={dep.id} view="reviews" />} />
                   <Route path="/officer/grievances/:id" element={<CasePage key={dep.id} dep={dep.id} departmentName={dep.name} manage={dep.assign} audit={q.data?.audit} />} />
                   <Route path="/officer/sla" element={<SlaBoard key={dep.id} dep={dep.id} />} />

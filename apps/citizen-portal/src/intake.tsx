@@ -24,6 +24,7 @@ import { useLang } from "./i18n";
 import { Field, Frame, Notice, submit, useAction } from "./common";
 import { Button } from "./components/ui/button";
 import { SupportingFile, changeSupportingFile } from "./supportingFile";
+import { rememberRegistration } from "./pendingRegistration";
 
 function SpeakQuestion({text,language}:{text:string;language:Locale}) {
   const [voice,setVoice]=useState<SpeechSynthesisVoice>();
@@ -501,14 +502,26 @@ function Conversation({ initial }: { initial: Draft }) {
     if (!p || !agree) return;
     const payload = {
       expected_version: p.draft.version,
-      confirmed: true,
+      confirmed: true as const,
       preview_token: p.preview_token,
     };
+    let settle: ReturnType<typeof rememberRegistration> | undefined;
+    let keepPending = false;
     try {
       if (active) {
         await resume("confirm", { confirmation: payload });
         clear();
       } else {
+        try {
+          settle = rememberRegistration(d.id, payload);
+        } catch (error) {
+          if (!navigator.onLine) throw error;
+        }
+        if (!navigator.onLine) {
+          keepPending = true;
+          setAmbiguous(true);
+          return;
+        }
         const g = await api(url + "/confirm", grievance, {
           method: "POST",
           body: payload,
@@ -516,9 +529,16 @@ function Conversation({ initial }: { initial: Draft }) {
         nav("/track/" + g.id, { replace: true });
       }
     } catch (e) {
-      if (e instanceof ApiError && (e.status === 0 || e.status >= 500))
+      if (e instanceof ApiError && (e.status === 0 || e.status >= 500)) {
         setAmbiguous(true);
+        if (settle) {
+          keepPending = true;
+          return;
+        }
+      }
       throw e;
+    } finally {
+      settle?.(keepPending);
     }
   }
   const showClarify =

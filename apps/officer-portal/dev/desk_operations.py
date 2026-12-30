@@ -20,9 +20,10 @@ from app.models import (
     UserRole,
 )
 from app.models.casework import CaseMandate, IntakeReferral
+from app.models.department_task import DepartmentTask, DepartmentTaskEvent
 from app.models.duplicates import DuplicateGroup, DuplicateMember
 from app.models.sla import SlaAdjustment, SlaAlert, SlaClock
-from app.services import casework as cases
+from app.services import casework as cases, department_tasks as tasks
 from app.services.audit import AuditInput, append_audit
 from app.services.authorization import authorize
 from app.services.duplicates import DuplicateService
@@ -372,6 +373,74 @@ def analytics(dep: UUID, actor: Actor, sessions: Sessions):
             overdue=overdue,
             reviewed_groups=groups,
         )
+
+
+@router.get("/departments/{dep}/cases/{gid}/tasks")
+def case_tasks(dep: UUID, gid: UUID, actor: Actor, sessions: Sessions):
+    with cases.transaction(sessions) as db:
+        if db.scalar(cases.visible(db, actor.id, str(dep)).where(Grievance.id == str(gid))) is None:
+            raise cases.hidden()
+        return [tasks.view(db, task) for task in db.scalars(
+            select(DepartmentTask).where(DepartmentTask.grievance_id == str(gid))
+            .order_by(DepartmentTask.deadline, DepartmentTask.id)
+        )]
+
+
+@router.get("/departments/{dep}/my-tasks")
+def my_tasks(dep: UUID, actor: Actor, sessions: Sessions, limit: Limit = 25, offset: Offset = 0):
+    with cases.transaction(sessions) as db:
+        if not all(authorize(db, actor.id, code, department_id=str(dep)).allowed for code in (
+            "grievance.update_department", "grievance.read_department",
+        )):
+            raise cases.hidden()
+        rows = db.scalars(
+            select(DepartmentTask)
+            .join(Grievance, Grievance.id == DepartmentTask.grievance_id)
+            .join(Category, Category.id == Grievance.category_id)
+            .where(
+                DepartmentTask.owner_id == actor.id, DepartmentTask.department_id == str(dep),
+                Grievance.sensitive_snapshot.is_(False), Grievance.identity_hiding_snapshot.is_(False),
+                Category.is_sensitive.is_(False), Category.is_identity_hiding.is_(False),
+            )
+            .order_by(DepartmentTask.deadline, DepartmentTask.id).limit(limit).offset(offset)
+        )
+        return [tasks.view(db, task) for task in rows]
+
+
+@router.post("/cases/{gid}/tasks", status_code=201)
+def create_task(gid: UUID, body: tasks.TaskCreate, actor: Actor, sessions: Sessions, request: Request):
+    with cases.transaction(sessions, write=True) as db:
+        return tasks.create(db, actor.id, str(gid), body, request.state.correlation_id)
+
+
+@router.post("/tasks/{key}/decision")
+def decide_task(key: UUID, body: tasks.TaskDecision, actor: Actor, sessions: Sessions, request: Request):
+    with cases.transaction(sessions, write=True) as db:
+        return tasks.step(db, actor.id, str(key), body, request.state.correlation_id)
+
+
+@router.post("/tasks/{key}/handoff")
+def handoff_task(key: UUID, body: tasks.TaskHandoff, actor: Actor, sessions: Sessions, request: Request):
+    with cases.transaction(sessions, write=True) as db:
+        return tasks.handoff(db, actor.id, str(key), body, request.state.correlation_id)
+
+
+@router.get("/tasks/{key}/history")
+def task_history(key: UUID, actor: Actor, sessions: Sessions):
+    with cases.transaction(sessions) as db:
+        task = db.get(DepartmentTask, str(key))
+        if task is None or task.owner_id != actor.id or not authorize(
+            db, actor.id, "grievance.update_department", department_id=task.department_id,
+        ).allowed:
+            raise cases.hidden()
+        cases.visible(db, actor.id, task.department_id)
+        tasks.check_scope(db, task.grievance_id)
+        return [
+            dict(version=event.version, action=event.action, department=event.department_id,
+                 requested_department=event.requested_department_id)
+            for event in db.scalars(select(DepartmentTaskEvent)
+                .where(DepartmentTaskEvent.task_id == task.id).order_by(DepartmentTaskEvent.version))
+        ]
 
 
 @router.get("/departments/{dep}/runs")
