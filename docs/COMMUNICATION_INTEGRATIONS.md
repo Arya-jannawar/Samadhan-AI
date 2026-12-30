@@ -134,3 +134,11 @@ Meta delivery-status webhook events (`value.statuses[]`) are matched by `provide
 | Adapter & Memory | `services/api/app/schemas/omnichannel.py`, `services/api/app/models/whatsapp.py` (`OmnichannelMemory`), `services/api/alembic/versions/h4e67f9a0b12_omnichannel_memory.py` | Normalizes inbound events (`ChannelMessage`) across `whatsapp`, `gmail`, `web`, and `voice`; persists `active_draft_id`, `expected_draft_version` (stale confirmation guard), `supplied_fields`, `missing_fields`, `last_channel`, and privacy-safe `recent_turns`. |
 | Sync & Fallback | `services/api/app/services/omnichannel.py` | `sync_memory_turn`, `is_stale_confirmation`, `dispatch_with_fallback` (WhatsApp -> authorized Email fallback -> Portal retention), `build_citizen_omnichannel_view`, and `build_officer_timeline`. |
 | Omnichannel API | `services/api/app/api/v1/omnichannel.py`, `services/api/app/main.py` | `GET /api/v1/omnichannel/me`, `POST /api/v1/omnichannel/drafts/{id}/select`, and `GET /api/v1/omnichannel/grievances/{id}/timeline`. |
+
+## 14. Feature 12 — Integration Management, Health Monitoring & Automatic Recovery
+
+| Component | File | Responsibility |
+| --- | --- | --- |
+| Models & Migration | `services/api/app/models/integrations.py`, `services/api/alembic/versions/i5f78a0b1c23_integration_monitoring.py` | Persists `IntegrationHealthRecord` (status, latency, last success/failure, error category, recovery status) and deduplicated `IntegrationAlert` rows. |
+| Diagnostics & Recovery | `services/api/app/services/integrations.py` | Evaluates 15 backend integrations (`database`, `attachment_storage`, `whatsapp`, `gmail`, `groq_llm`, `gemini_llm`, `speech_to_text`, `embedding_model`, `vector_index`, `rag_pipeline`, `langgraph_workflow`, `langfuse`, `background_workers`, `notification_scheduler`, `sla_engine`), deduplicates/auto-resolves alerts, manages failed jobs, and recovers stalled `processing` jobs (`>120s`). |
+| Admin API & Portal UI | `services/api/app/api/v1/integrations.py`, `apps/officer-portal/src/integrations.tsx`, `apps/officer-portal/src/App.tsx` | `system.manage_configuration`-gated endpoints (`/api/v1/integrations/dashboard`, `/{integration}/probe`, `/recover`, `/jobs/{id}/retry`, `/jobs/{id}/cancel`) and the **Integrations** view in the Officer Portal. |

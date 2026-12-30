@@ -170,6 +170,10 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
         },
         "protected.mutation": {("succeeded", "mutation_completed")},
         "protected.replay": {("succeeded", "request_replayed")},
+        "integration.probe": {("allowed", "probed")},
+        "integration.job_retry": {("allowed", "retried")},
+        "integration.job_cancel": {("allowed", "cancelled")},
+        "integration.recover": {("allowed", "recovered")},
     }
     if (item.outcome, item.reason_code) not in valid.get(item.action, ()):
         raise ValueError("Inconsistent audit outcome")

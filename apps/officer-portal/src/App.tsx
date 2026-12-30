@@ -51,6 +51,7 @@ import { Workflow } from "./intelligence";
 import { isDarkTheme, setDarkTheme } from "../../../packages/ui/theme";
 import { CaseExplorer, SlaBoard } from "./desks";
 import { MyDepartmentTasks } from "./departmentTasks";
+import { IntegrationManagement } from "./integrations";
 
 function Login() {
   const {
@@ -278,6 +279,7 @@ function Desk({ controls }: { controls: React.ReactNode }) {
       ...(q.data?.admin && q.data.audit && import.meta.env.VITE_LIVE_POLICY==="true" ? [{to:"/policy",label:"Live policy",icon:Clock3}] : []),
       ...(q.data?.admin && q.data.audit ? [{ to: "/intake", label: "Initial review", icon: Inbox }] : []),
       ...(q.data?.admin ? [{ to: "/admin", label: label("Administration"), icon: Landmark }] : []),
+      ...(q.data?.admin ? [{ to: "/admin/integrations", label: "Integrations", icon: Activity }] : []),
       ...(q.data?.audit ? [{ to: "/audit", label: label("Audit review"), icon: ShieldCheck }] : []),
     ] },
   ];
@@ -394,6 +396,7 @@ function Desk({ controls }: { controls: React.ReactNode }) {
                     <Route path="/admin/departments" element={<Admin key="admin-departments" audit={false} initial="departments" />} />
                     <Route path="/admin/categories" element={<Admin key="admin-categories" audit={false} initial="categories" />} />
                     <Route path="/admin/users" element={<Admin key="admin-users" audit={false} initial="users" />} />
+                    <Route path="/admin/integrations" element={<IntegrationManagement />} />
                   </>
                 )}
                 {dep && <>

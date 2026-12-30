@@ -99,3 +99,7 @@ The isolated benchmark projects typed workflow events into an OTLP payload entir
 ## Omnichannel Communication Layer
 
 WhatsApp Cloud API, Gmail OAuth 2.0, and the Citizen/Officer Web Portals share the same authoritative `GrievanceDraft`, `Grievance`, `CaseDecision`, `DraftAttachment`, and `WhatsAppNotification` outbox tables, coordinated by `OmnichannelMemory` (`services/api/app/services/omnichannel.py`) and documented in [COMMUNICATION_INTEGRATIONS.md](COMMUNICATION_INTEGRATIONS.md).
+
+## Integration Health & Recovery
+
+Administrator-only integration diagnostics, deduplicated alerting, stalled-worker recovery, and failed-job management are implemented in `services/api/app/services/integrations.py` and `apps/officer-portal/src/integrations.tsx` (gated on `system.manage_configuration`).
