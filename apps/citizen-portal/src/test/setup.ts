@@ -7,6 +7,7 @@ afterEach(() => {
   cleanup();
   session.logout();
   localStorage.clear();
+  sessionStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();

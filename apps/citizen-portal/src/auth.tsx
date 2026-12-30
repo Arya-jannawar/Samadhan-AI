@@ -15,12 +15,16 @@ import { Button } from "./components/ui/button";
 import { Field, Notice, useAction } from "./common";
 import { useLang } from "./i18n";
 import { ProductPreview } from "./landing";
+import { PendingRegistration } from "./pendingRegistration";
 
 export function Protected() {
   const me = useSyncExternalStore(session.subscribe, session.get),
     loc = useLocation();
   return me ? (
-    <Outlet key={me.id} />
+    <div key={me.id}>
+      <PendingRegistration actor={me.id} />
+      <Outlet />
+    </div>
   ) : (
     <Navigate to="/login" replace state={{ to: loc.pathname + loc.search }} />
   );

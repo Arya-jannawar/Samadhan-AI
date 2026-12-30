@@ -2,6 +2,8 @@ import { Button } from "./components/ui/button";
 import { SupportingFile } from "./supportingFile";
 import { Automation } from "./automation";
 import { CaseTrace } from "./trace";
+import { CaseTasks } from "./departmentTasks";
+import { FieldVerification } from "./fieldVerification";
 import { z } from "zod";
 import { useContext, useEffect, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
@@ -396,6 +398,12 @@ export function CasePage({ dep, departmentName, manage, audit }: { dep: string; 
           {import.meta.env.VITE_PHASE10_LAB === "true" && id && (
             <SupportingFile key={id + ":" + q.data.version} caseId={id} />
           )}
+          {import.meta.env.VITE_PHASE10_LAB === "true" && q.data.statement &&
+            q.data.department === dep && q.data.policy?.sensitive === false &&
+            q.data.policy.identity_hiding === false && (
+            <FieldVerification key={id + ":" + q.data.version} gid={id!} dep={dep} version={q.data.version}
+              statement={q.data.statement} locality={q.data.locality} />
+          )}
           <Panel title={label("Case history")}>
             {q.data.events.map((e, i) => <p key={i}><time>{stamp(e.at, lang)}</time> · {pretty(e.status)}</p>)}
             {q.data.history.map((d) => <p key={d.id}>{d.actor_type === "SYSTEM" ? "Automated decision" : "Human decision"} · {pretty(d.action)} · {d.note ?? stamp(d.at, lang)}</p>)}
@@ -416,6 +424,7 @@ export function CasePage({ dep, departmentName, manage, audit }: { dep: string; 
           )}
           </div>
           <div className="case-column">
+          {import.meta.env.VITE_PHASE10_LAB === "true" && <CaseTasks key={id} dep={dep} gid={id!} manage={manage} />}
           <Decisions
             key={id + ":" + q.data.version}
             url={url}
@@ -476,6 +485,7 @@ function Decisions({
   return (
     <Panel title={label("Record a human decision")}>
       <form
+        aria-label={label("Record a human decision")}
         onSubmit={(e) => {
           e.preventDefault();
           void a.act(async () => {

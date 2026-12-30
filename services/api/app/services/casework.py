@@ -19,6 +19,7 @@ from app.models import (
     GrievanceStatusEvent,
 )
 from app.models.casework import CaseDecision, CaseMandate
+from app.models.department_task import DepartmentTask
 from app.services.audit import AuditInput, append_audit
 from app.services.authorization import authorize
 from app.services.mock_delivery import enqueue
@@ -302,6 +303,12 @@ def apply_change(db, actor, gid, dep, cmd, correlation, *, routing_service=False
             raise hidden()
     if row.version != cmd.version or row.status not in ALLOWED[cmd.action]:
         raise conflict()
+    if cmd.action in ("resolve", "accept") and db.scalar(
+        select(DepartmentTask.id).where(
+            DepartmentTask.grievance_id == gid, DepartmentTask.status != "completed",
+        ).limit(1)
+    ):
+        raise DomainError("department_tasks_incomplete", "Required department tasks remain open", 409)
     previous = row.status
     ordinary_before_transfer = row.human_review_required is False and row.status in ("routed", "in_progress")
     if cmd.action in ("route", "transfer"):

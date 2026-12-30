@@ -1,6 +1,8 @@
 from app.models import automation as automation
 from app.models import casework as casework
+from app.models import department_task as department_task
 from app.models import duplicates as duplicates
+from app.models import field_review as field_review
 from app.models import review as review
 from app.models import sla as sla
 from app.models.attachment import DraftAttachment

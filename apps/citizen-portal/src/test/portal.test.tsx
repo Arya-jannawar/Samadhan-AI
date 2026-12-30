@@ -438,6 +438,38 @@ describe("citizen portal, fictional transport only", () => {
       screen.queryByRole("button", { name: "Confirm registration" }),
     ).toBeNull();
   });
+  it("retries a reviewed offline draft after refresh and reconnect", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const requests: unknown[] = [];
+    backend((u, init) => {
+      if (u === url + "/confirm") {
+        requests.push(JSON.parse(String(init.body)));
+        return g;
+      }
+    });
+    await login();
+    const first = page("/draft/" + id);
+    fireEvent.click(await screen.findByRole("button", { name: "Review preview" }));
+    fireEvent.click(await screen.findByRole("checkbox"));
+    press("Confirm registration");
+    await screen.findByText(/Registration pending/);
+    expect(requests).toEqual([]);
+    expect(Object.values(sessionStorage).join()).not.toContain(d.complaint_text);
+    first.unmount();
+
+    page("/dashboard");
+    await screen.findByText(/Registration pending/);
+    online.mockReturnValue(true);
+    fireEvent(window, new Event("online"));
+    expect(await screen.findByRole("link", { name: g.reference })).toBeVisible();
+    fireEvent(window, new Event("online"));
+    expect(requests).toEqual([{
+      expected_version: p.draft.version,
+      preview_token: p.preview_token,
+      confirmed: true,
+    }]);
+    expect(sessionStorage.length).toBe(0);
+  });
 });
 
 describe("fictional Phase 9 citizen decisions", () => {
