@@ -118,3 +118,11 @@ Meta delivery-status webhook events (`value.statuses[]`) are matched by `provide
 2. Configure the **OAuth consent screen** (External or Internal), add test users if in Testing mode, and add only the `.../auth/gmail.readonly` and `.../auth/gmail.send` scopes.
 3. Create an **OAuth 2.0 Client ID** (Web application) and add your callback URL (e.g., `https://<your-host>/api/v1/gmail/oauth/callback` or `http://127.0.0.1:8000/api/v1/gmail/oauth/callback`) under **Authorized redirect URIs**.
 4. Set `GMAIL_*` variables in `.env`, run `alembic upgrade head`, and complete authorization via `GET /api/v1/gmail/oauth/start`.
+
+## 12. Feature 10 — Intelligent Gmail Replies, Tracking & Automated Notifications
+
+| Component | File | Responsibility |
+| --- | --- | --- |
+| Email Templates | `services/api/app/services/email_templates.py` | Multilingual (`en`/`hi`/`mr`) plain-text and HTML-escaped templates with sanitized headers and zero unresolved placeholders. |
+| Unified Outbox & Preferences | `services/api/app/models/whatsapp.py` (`WhatsAppNotification`, `CommunicationPreference`), `services/api/alembic/versions/g3d56e8f9a01_unified_email_outbox.py` | Adds `thread_id`, `subject`, `html_body` for `channel="email"` and per-user `CommunicationPreference` (`email_opted_in`, `whatsapp_opted_in`, `preferred_channel`, `preferred_language`). |
+| Threading, Tracking & Disputes | `services/api/app/services/gmail.py`, `services/api/app/api/v1/gmail.py` | Strips quoted replies (`strip_quoted_reply`), preserves `In-Reply-To`/`References`/`threadId`, supports natural-language tracking + multi-grievance disambiguation + confirmed `casework.apply_change` disputes, and processes the email outbox (`process_email_outbox`) distinguishing Gmail API acceptance (`sent`) from confirmed delivery. |

@@ -117,6 +117,23 @@ class WhatsAppNotification(Base):
     retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     next_retry_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
     provider_message_id: Mapped[str | None] = mapped_column(String(128), index=True)
+    thread_id: Mapped[str | None] = mapped_column(String(128), index=True)
+    subject: Mapped[str | None] = mapped_column(String(255))
+    html_body: Mapped[str | None] = mapped_column(Text)
     failure_category: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
     completed_at: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class CommunicationPreference(Base):
+    __tablename__ = "communication_preferences"
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    email_opted_in: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    whatsapp_opted_in: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    preferred_channel: Mapped[str] = mapped_column(String(16), default="both", nullable=False)
+    preferred_language: Mapped[str] = mapped_column(String(2), default="en", nullable=False)
+    reminder_cooldown_seconds: Mapped[int] = mapped_column(Integer, default=21600, nullable=False)
+    updated_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
