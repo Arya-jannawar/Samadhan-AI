@@ -21,6 +21,7 @@ from app.services.extraction import extract_local
 from app.services.grievance_draft import change_draft, create_draft, require_read
 from app.services.grievance_registration import confirm, preview
 from app.services.whatsapp_nlu import analyze_message
+from app.services.whatsapp_voice import process_voice_note
 
 logger = logging.getLogger(__name__)
 
@@ -423,6 +424,22 @@ def send_text(cfg: WhatsAppSettings, phone: str, body: str) -> SendResult:
         return SendResult(accepted=False, retryable=True, error="network_error")
 
 
+def _voice_error_reply(style: str, error: str | None) -> str:
+    if error == "audio_too_large":
+        return _localized(
+            style,
+            "Voice note is too large. Please send a shorter voice note or type your message.",
+            "वॉइस नोट बहुत बड़ा है। कृपया छोटा वॉइस नोट भेजें या संदेश लिखें।",
+            "व्हॉइस नोट खूप मोठी आहे. कृपया लहान व्हॉइस नोट पाठवा किंवा संदेश लिहा.",
+        )
+    return _localized(
+        style,
+        "Could not transcribe that voice note clearly. Please send another voice note or type your message.",
+        "वॉइस नोट स्पष्ट नहीं सुनाई दिया। कृपया दोबारा वॉइस नोट भेजें या संदेश लिखें।",
+        "व्हॉइस नोट स्पष्ट समजली नाही. कृपया पुन्हा व्हॉइस नोट पाठवा किंवा संदेश लिहा.",
+    )
+
+
 def deliver(
     db: Session,
     cfg: WhatsAppSettings,
@@ -432,24 +449,29 @@ def deliver(
     sent: int,
     *,
     is_text: bool = True,
+    media_id: str | None = None,
 ) -> bool:
     now = int(time.time())
     if not now - 86400 < sent <= now + 300:
         return True
     key = hashlib.sha256(f"{cfg.phone_number_id}:{mid}".encode()).hexdigest()
     masked = mask_phone(phone)
+    needs_voice = False
+    voice_style = "en"
     with db.begin():
         db.execute(delete(WhatsAppReceipt).where(WhatsAppReceipt.created < now - 2 * 86400))
         receipt = db.get(WhatsAppReceipt, key, with_for_update=True, populate_existing=True)
         if receipt:
             if (
                 receipt.reply is None
-                or receipt.provider_message_id is not None
-                or receipt.status in ("accepted_by_provider", "sent", "delivered", "read", "failed")
-            ):
+                and receipt.status in ("accepted_by_provider", "sent", "delivered", "read", "failed")
+            ) or receipt.provider_message_id is not None:
                 return True
             if receipt.lease_until > now:
                 return False
+            if receipt.reply is None and media_id is not None:
+                needs_voice = True
+                receipt.lease_until = now + 30
         else:
             receipt = WhatsAppReceipt(
                 message_key=key,
@@ -461,24 +483,79 @@ def deliver(
             db.add(receipt)
             db.flush()
             receipt.status = "processing"
-            try:
-                with db.begin_nested():
-                    receipt.reply = reply_for(db, cfg, phone, body, now, sent, is_text=is_text)
-                receipt.status = "processed"
-            except DomainError as exc:
-                if exc.status_code not in (403, 404):
-                    raise
-                receipt.reply = "Sign in to the portal for assistance."
-                receipt.status = "processed"
-            except IntegrityError:
-                if not (is_text and body.upper().startswith("LINK ")):
-                    raise
-                receipt.reply = "Cannot link this number."
-                receipt.status = "processed"
-            receipt.status = "pending_delivery"
-            receipt.status_updated_at = now
+            if media_id is not None:
+                sender = cfg.digest("sender:" + phone)
+                db.execute(delete(WhatsAppLink).where(WhatsAppLink.expires <= now))
+                link = db.scalar(select(WhatsAppLink).where(WhatsAppLink.sender == sender))
+                if not link or sent < link.expires - LINK_DURATION:
+                    receipt.reply = (
+                        "Link your WhatsApp number in Samadhan AI Settings first. "
+                        + cfg.portal_url
+                        + "/citizen/settings"
+                    )
+                    receipt.status = "pending_delivery"
+                else:
+                    voice_style = link.language
+                    needs_voice = True
+                    receipt.lease_until = now + 30
+            if not needs_voice and receipt.reply is None:
+                try:
+                    with db.begin_nested():
+                        receipt.reply = reply_for(db, cfg, phone, body, now, sent, is_text=is_text)
+                    receipt.status = "processed"
+                except DomainError as exc:
+                    if exc.status_code not in (403, 404):
+                        raise
+                    receipt.reply = "Sign in to the portal for assistance."
+                    receipt.status = "processed"
+                except IntegrityError:
+                    if not (is_text and body.upper().startswith("LINK ")):
+                        raise
+                    receipt.reply = "Cannot link this number."
+                    receipt.status = "processed"
+                receipt.status = "pending_delivery"
+                receipt.status_updated_at = now
         reply = receipt.reply
-        receipt.lease_until = now + 30
+        if not needs_voice:
+            receipt.lease_until = now + 30
+
+    if needs_voice and media_id is not None:
+        # Never hold a database transaction open during Meta media download or Groq STT.
+        voice_res = process_voice_note(cfg, media_id)
+        with db.begin():
+            receipt = db.get(WhatsAppReceipt, key, with_for_update=True, populate_existing=True)
+            receipt.status_updated_at = now
+            if not voice_res.ok:
+                if voice_res.retryable and receipt.attempts + 1 < MAX_ATTEMPTS:
+                    receipt.attempts += 1
+                    receipt.next_retry_at = now + min(300, 2 ** min(receipt.attempts, 8))
+                    receipt.status = "retry_pending"
+                    receipt.last_error = voice_res.error
+                    receipt.lease_until = 0
+                    logger.warning(
+                        "whatsapp_voice_retry_pending recipient=%s error=%s attempt=%d",
+                        masked,
+                        voice_res.error,
+                        receipt.attempts,
+                    )
+                    return False
+                receipt.reply = _voice_error_reply(voice_style, voice_res.error)
+                receipt.last_error = voice_res.error
+                receipt.status = "pending_delivery"
+            else:
+                try:
+                    with db.begin_nested():
+                        receipt.reply = reply_for(
+                            db, cfg, phone, voice_res.text, now, sent, is_text=True
+                        )
+                    receipt.status = "pending_delivery"
+                except DomainError as exc:
+                    if exc.status_code not in (403, 404):
+                        raise
+                    receipt.reply = "Sign in to the portal for assistance."
+                    receipt.status = "pending_delivery"
+            reply = receipt.reply
+            receipt.lease_until = now + 30
     # Never hold a database transaction open during a Graph API call.
     result = send_text(cfg, phone, reply)
     with db.begin():

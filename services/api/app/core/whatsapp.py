@@ -20,6 +20,9 @@ class WhatsAppSettings(BaseSettings):
     business_number: str = ""
     api_version: str = ""
     portal_url: str = ""
+    voice_enabled: bool = True
+    voice_max_bytes: int = 5 * 1024 * 1024
+    voice_max_seconds: int = 120
 
     @model_validator(mode="after")
     def configured(self):

@@ -70,9 +70,15 @@ def messages(payload: dict, cfg: WhatsAppSettings):
                         and isinstance(text, dict)
                         and isinstance(text.get("body"), str)
                     ):
-                        yield mid, phone, text["body"].strip(), int(stamp), True
+                        yield mid, phone, text["body"].strip(), int(stamp), True, None
+                    elif (
+                        msg.get("type") == "audio"
+                        and isinstance(msg.get("audio"), dict)
+                        and isinstance(msg["audio"].get("id"), str)
+                    ):
+                        yield mid, phone, "", int(stamp), False, msg["audio"]["id"].strip()
                     else:
-                        yield mid, phone, "", int(stamp), False
+                        yield mid, phone, "", int(stamp), False, None
 
 
 def statuses(payload: dict, cfg: WhatsAppSettings):
@@ -180,8 +186,8 @@ def cloud_router(cfg: WhatsAppSettings) -> APIRouter:
     @router.post("/webhook")
     def receive(db: Db, payload: Annotated[dict, Depends(verified_payload)]):
         retry = False
-        for mid, phone, body, stamp, is_text in messages(payload, cfg):
-            if not deliver(db, cfg, mid, phone, body, stamp, is_text=is_text):
+        for mid, phone, body, stamp, is_text, media_id in messages(payload, cfg):
+            if not deliver(db, cfg, mid, phone, body, stamp, is_text=is_text, media_id=media_id):
                 retry = True
         for wamid, status, stamp, error_detail in statuses(payload, cfg):
             record_status(db, wamid, status, stamp, error_detail)

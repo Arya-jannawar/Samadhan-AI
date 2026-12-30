@@ -74,3 +74,11 @@ Meta delivery-status webhook events (`value.statuses[]`) are matched by `provide
 - **Language switching**: Citizens can switch mid-conversation using `LANG EN`, `LANG HI`, `LANG MR`, `HINGLISH`, or `ROMAN MARATHI` (or natural phrases like `speak in hindi`).
 - **Clarification & confirmation**: Missing fields (`locality`, `taluka`, `incident_date`) are requested without repeating answered questions; citizens can correct fields before confirming (`CONFIRM` registers once via `preview()` + `confirm()`; `CANCEL` abandons the draft without registering).
 - **Responsible AI**: Prompt injection and officer impersonation are blocked (`spam_malicious`); emergency/sensitive complaints are flagged for human review and never auto-confirmed.
+
+## 7. Feature 5 — WhatsApp Voice Notes & Multilingual Speech-to-Text
+
+| Component | File | Responsibility |
+| --- | --- | --- |
+| Voice Service | `services/api/app/services/whatsapp_voice.py` | Retrieves media from Meta Graph API (`media_id` only, verified HTTPS Meta CDN host), validates audio magic bytes (`.ogg`, `.wav`, `.mp3`, `.m4a`, `.webm`, `.flac`) and `WHATSAPP_VOICE_MAX_BYTES`, manages temporary files with guaranteed cleanup, and transcribes via Groq `whisper-large-v3-turbo`. |
+| Configuration | `services/api/app/core/whatsapp.py`, `.env.example` | `WHATSAPP_VOICE_ENABLED`, `WHATSAPP_VOICE_MAX_BYTES` (default 5 MiB), `WHATSAPP_VOICE_MAX_SECONDS` (default 120s). |
+| Webhook & Continuity | `services/api/app/api/v1/whatsapp.py`, `services/api/app/services/whatsapp.py` | Routes `audio` messages through the same `WhatsAppConversation` and `reply_for()` pipeline so voice and text turns share draft state, clarifications, corrections, and confirmation gates. |
