@@ -91,6 +91,7 @@ function Login() {
         <h2>{t("Staff sign in", "कर्मचारी लॉगिन", "कर्मचारी लॉगिन")}</h2>
         {import.meta.env.VITE_DEMO_LOGIN === "true" && <>
           <p className="demo-caption">{t("Choose a demo role","डेमो भूमिका चुनें","डेमो भूमिका निवडा")}</p>
+          <p className="demo-caption">{t("Password for every demo account: Demo-Lab-2026!","सभी डेमो खातों का पासवर्ड: Demo-Lab-2026!","सर्व डेमो खात्यांसाठी पासवर्ड: Demo-Lab-2026!")}</p>
           <div className="demo-roles">
             {([
               ["duty", t("Duty officer","ड्यूटी अधिकारी","कर्तव्य अधिकारी"), ClipboardList],
