@@ -8,7 +8,15 @@ from sqlalchemy import func, select
 
 from app.core.passwords import hash_password
 from app.db.session import SessionLocal
-from app.models import ActorAuthorizationVersion, Category, Department, Grievance, GrievanceDraft, Role, User
+from app.models import (
+    ActorAuthorizationVersion,
+    Category,
+    Department,
+    Grievance,
+    GrievanceDraft,
+    Role,
+    User,
+)
 from app.schemas.auth import RegisterRequest
 from app.services.auth import register_user
 from app.services.release_writers import set_role_assignment
@@ -131,20 +139,37 @@ def ensure_baseline_grievances() -> None:
         ):
             return
     raise_sample_grievance(
-        note="Baseline demo: park lighting failure reported via lab bootstrap."
+        note="Duplicate demo A: drinking water pipeline burst near MG Road ward 12.",
+        locality="MG Road ward 12",
     )
     raise_sample_grievance(
-        note="Baseline demo: pipeline leakage on MG Road (in progress review)."
+        note="Duplicate demo B: same pipeline burst MG Road ward 12 — multiple households.",
+        locality="MG Road ward 12",
+    )
+    raise_sample_grievance(
+        note="Sensitive demo: confidential workplace grievance requiring human review.",
+        category_external="C017",
+        human_review=True,
+        locality="Withheld",
     )
 
 
-def raise_sample_grievance(*, note: str | None = None) -> str | None:
+def raise_sample_grievance(
+    *,
+    note: str | None = None,
+    category_external: str = "C003",
+    locality: str = "Demo ward",
+    taluka: str = "Nanded",
+    human_review: bool = False,
+) -> str | None:
     lab_path()
     now = datetime.now(UTC)
     with SessionLocal.begin() as db:
         owner = db.scalar(select(User.id).where(User.email == CITIZEN_EMAIL))
-        water = db.scalar(select(Department).where(Department.external_id == "D002"))
-        water_cat = db.scalar(select(Category).where(Category.external_id == "C003"))
+        water_cat = db.scalar(select(Category).where(Category.external_id == category_external))
+        water = (
+            db.get(Department, water_cat.responsible_department_id) if water_cat else None
+        )
         if not all((owner, water, water_cat)):
             return None
         n = db.scalar(select(func.count()).select_from(Grievance)) or 0
@@ -164,11 +189,13 @@ def raise_sample_grievance(*, note: str | None = None) -> str | None:
             proposed_category_id=water_cat.id,
             language="en",
             complaint_text=text,
-            locality="Demo ward",
-            taluka="Nanded",
+            locality=locality,
+            taluka=taluka,
         )
         db.add(draft)
         db.flush()
+        sensitive = bool(water_cat.is_sensitive)
+        hiding = bool(water_cat.is_identity_hiding)
         db.add(
             Grievance(
                 owner_id=owner,
@@ -179,9 +206,9 @@ def raise_sample_grievance(*, note: str | None = None) -> str | None:
                 status="routed",
                 department_id=water.id,
                 category_id=water_cat.id,
-                sensitive_snapshot=False,
-                identity_hiding_snapshot=False,
-                human_review_required=False,
+                sensitive_snapshot=sensitive,
+                identity_hiding_snapshot=hiding,
+                human_review_required=human_review or sensitive or hiding,
                 locality=draft.locality,
                 taluka=draft.taluka,
                 created_at=now,

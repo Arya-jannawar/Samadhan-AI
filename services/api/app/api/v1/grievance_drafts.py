@@ -3,7 +3,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Request
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import auth_settings, current_user
@@ -186,6 +186,7 @@ def get_preview(
 @router.post("/{draft_id}/confirm", response_model=GrievanceView)
 def confirm_draft(
     request: Request,
+    background_tasks: BackgroundTasks,
     draft_id: UUID,
     payload: ConfirmationInput,
     user: Annotated[User, Depends(current_user)],
@@ -193,7 +194,16 @@ def confirm_draft(
     config: Annotated[Settings, Depends(auth_settings)],
 ):
     with Session(bind=session.get_bind(), expire_on_commit=False) as owned:
-        return confirm(
+        created = confirm(
             owned, user.id, str(draft_id), payload.expected_version, payload.preview_token, config,
             receipt_service=getattr(request.app.state, "receipt_service", False),
         )
+    from app.services.agent_autopilot import agent_autopilot_enabled, start_autopilot_pipeline
+
+    if agent_autopilot_enabled():
+        background_tasks.add_task(
+            start_autopilot_pipeline,
+            str(created.id),
+            getattr(request.state, "correlation_id", None),
+        )
+    return created

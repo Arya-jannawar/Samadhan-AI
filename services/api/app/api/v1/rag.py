@@ -1,6 +1,6 @@
 """Internal recommendation endpoint. Only the isolated integration app mounts it."""
 
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -17,7 +17,11 @@ from app.schemas.rag import RecommendationRequest
 router = APIRouter(prefix="/grievances", tags=["historical recommendations"])
 
 
-def recommendation_services() -> IntegratedRecommendations | None:
+def recommendation_services() -> IntegratedRecommendations | Any | None:
+    from app.rag.demo_historical import DemoHistoricalBackend, demo_release_enabled
+
+    if demo_release_enabled():
+        return DemoHistoricalBackend()
     return None
 
 
@@ -34,7 +38,7 @@ def grievance_recommendations(
     response: Response,
     actor: Annotated[User, Depends(current_user)],
     sessions: Annotated[sessionmaker, Depends(primary_sessions)],
-    backend: Annotated[IntegratedRecommendations | None, Depends(recommendation_services)],
+    backend: Annotated[Any | None, Depends(recommendation_services)],
 ) -> RecommendationResult:
     decision = Decision(uuid4(), UUID(actor.id), grievance_id, UUID(request.state.correlation_id))
     result = finalize(sessions, backend, decision, payload.top_k, require_authorization_audit=True)

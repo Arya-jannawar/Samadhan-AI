@@ -266,4 +266,9 @@ class GroqIntakeProvider(GroqEvaluationProvider):
     def available(self) -> bool:
         if isinstance(self._transport, httpx.MockTransport):
             return bool(self._credential and self._credential.get_secret_value().strip())
-        return bool(structured_intake_approved() and self._credential.get_secret_value().strip())
+        from app.services.agent_intake_llm import agent_intake_approved
+
+        return bool(
+            (structured_intake_approved() or agent_intake_approved())
+            and self._credential.get_secret_value().strip()
+        )

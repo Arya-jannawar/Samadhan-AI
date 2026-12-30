@@ -5,8 +5,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Droplets, Waypoints, Lightbulb, AudioLines, Bot, MessageCircle, FileCheck2, Send, ShieldCheck, Files, ClipboardList } from "lucide-react";
-import { api, ApiError } from "./api";
+import { api, ApiError, cache } from "./api";
 import {
+  agentIntakeEligibility,
+  agentTurn,
   analysis,
   draft,
   grievance,
@@ -190,7 +192,9 @@ function DraftSnapshot({ text, locality, taluka, language, review }: {
       [t("locality"), locality],
       [t("taluka"), taluka],
     ].map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value || tr("Not provided", "जानकारी नहीं दी गई", "माहिती दिलेली नाही")}</dd></div>)}</dl>
-    {review && <p className="product-status" data-state="awaiting_human_review">{t("reviewNeeded")}</p>}
+    {review && import.meta.env.VITE_AGENT_AUTOPILOT !== "true" && (
+      <p className="product-status" data-state="awaiting_human_review">{t("reviewNeeded")}</p>
+    )}
   </details>;
 }
 
@@ -360,8 +364,11 @@ export function DraftPage() {
     </Frame>
   );
 }
+type AgentChatTurn = { role: "assistant" | "citizen"; content: string };
+
 function Conversation({ initial }: { initial: Draft }) {
-  const { t, label, locale } = useLang(),
+  const agentOn = import.meta.env.VITE_AGENT_INTAKE === "true",
+    { t, label, locale } = useLang(),
     nav = useNavigate(),
     a = useAction(),
     [d, setD] = useState(initial),
@@ -371,14 +378,27 @@ function Conversation({ initial }: { initial: Draft }) {
     [answer, setAnswer] = useState(""),
     [f, setF] = useState<Flow | null>(null),
     [history, setHistory] = useState<{ q: string; a: string }[]>([]),
+    [agentChat, setAgentChat] = useState<AgentChatTurn[]>([]),
+    agentBoot = useRef(false),
     [lost, setLost] = useState(false),
     [ambiguous, setAmbiguous] = useState(false),
     [structuredSummary, setStructuredSummary] = useState<string | null>(null);
   const url = "/grievance-drafts/" + d.id,
     locked = ["abandoned", "confirmed"].includes(d.state);
+  const agentEligible = useQuery({
+    queryKey: ["agent-intake", d.id, d.version],
+    enabled: agentOn && !locked && !editing,
+    queryFn: ({ signal }) =>
+      api(
+        url + "/agent/eligibility?version=" + encodeURIComponent(String(d.version)),
+        agentIntakeEligibility,
+        { signal },
+      ),
+  });
+  const agentActive = agentOn && Boolean(agentEligible.data?.eligible);
   const qs = useQuery({
     queryKey: ["questions", d.id, d.version],
-    enabled: !locked,
+    enabled: !locked && !agentActive,
     queryFn: ({ signal }) =>
       api(url + "/clarifications", question.array(), { signal }),
   });
@@ -464,6 +484,55 @@ function Conversation({ initial }: { initial: Draft }) {
   useEffect(() => {
     setAnswer("");
   }, [current?.id]);
+  async function applyAgentTurn(message: string | null, version: number, chat: AgentChatTurn[]) {
+    const r = await api(url + "/agent/turn", agentTurn, {
+      method: "POST",
+      body: {
+        expected_version: version,
+        citizen_message: message,
+        history: chat.map(({ role, content }) => ({ role, content })),
+      },
+    });
+    setD(r.draft);
+    const nextChat: AgentChatTurn[] =
+      message === null
+        ? [{ role: "assistant", content: r.assistant_message }]
+        : [
+            ...chat,
+            { role: "citizen", content: message },
+            { role: "assistant", content: r.assistant_message },
+          ];
+    setAgentChat(nextChat);
+    if (r.status === "ready_for_preview" && r.preview) {
+      setP(r.preview);
+      setAgree(false);
+    } else {
+      clear();
+    }
+    return r;
+  }
+  useEffect(() => {
+    if (!agentActive || agentBoot.current || locked || ambiguous || editing || p) return;
+    agentBoot.current = true;
+    void a.act(async () => {
+      try {
+        await applyAgentTurn(null, d.version, []);
+      } catch (e) {
+        agentBoot.current = false;
+        throw e;
+      }
+    });
+  }, [agentActive, locked, ambiguous, editing, p, d.version]);
+  function sendAgentReply() {
+    const text = answer.trim();
+    if (!text) return;
+    const version = d.version;
+    const chat = agentChat;
+    work(async () => {
+      setAnswer("");
+      await applyAgentTurn(text, version, chat);
+    });
+  }
   async function getPreview() {
     const data = await api(url + "/preview", preview);
     setD(data.draft);
@@ -526,7 +595,10 @@ function Conversation({ initial }: { initial: Draft }) {
           method: "POST",
           body: payload,
         });
-        nav("/track/" + g.id, { replace: true });
+        nav("/track/" + g.id, {
+          replace: true,
+          state: { pipeline: import.meta.env.VITE_AGENT_AUTOPILOT === "true" },
+        });
       }
     } catch (e) {
       if (e instanceof ApiError && (e.status === 0 || e.status >= 500)) {
@@ -542,11 +614,14 @@ function Conversation({ initial }: { initial: Draft }) {
     }
   }
   const showClarify =
+    !agentActive &&
     !locked &&
     !ambiguous &&
     !lost &&
     !editing &&
-    (!f || (active && f.gate === "clarification"));
+    (!f || (active && f.gate === "clarification") || (active && f.gate === "classification_review"));
+  const showAgentChat =
+    agentActive && !locked && !ambiguous && !lost && !editing && !p;
   const showConfirm =
     !locked &&
     !ambiguous &&
@@ -588,6 +663,24 @@ function Conversation({ initial }: { initial: Draft }) {
             </ChatMessage>
           </div>
         ))}
+        {showAgentChat &&
+          agentChat.map((turn, i) => (
+            <ChatMessage
+              key={i}
+              role={turn.role === "citizen" ? "citizen" : "assistant"}
+              label={turn.role === "citizen" ? t("chatYou") : t("chatAssistant")}
+            >
+              {turn.content}
+              {turn.role === "assistant" ? (
+                <SpeakQuestion text={turn.content} language={d.language} />
+              ) : null}
+            </ChatMessage>
+          ))}
+        {showAgentChat && agentEligible.isPending && (
+          <ChatMessage role="assistant" label={t("chatAssistant")}>
+            {t("loading")}
+          </ChatMessage>
+        )}
         {showClarify && current ? (
           <ChatMessage role="assistant" label={t("chatAssistant")}>
             <MessageCircle size={18} /> {current.question}
@@ -662,7 +755,7 @@ function Conversation({ initial }: { initial: Draft }) {
         ) : null}
         {!locked && !ambiguous && !lost && !editing && (
           <>
-            {import.meta.env.VITE_WORKFLOW_ENABLED === "true" && (
+            {import.meta.env.VITE_WORKFLOW_ENABLED === "true" && !agentOn && (
               <ChatMessage role="assistant" label={t("workflow")}>
                 <p>{t("workflowNote")}</p>
                 {!f ? (
@@ -688,6 +781,9 @@ function Conversation({ initial }: { initial: Draft }) {
                 ) : (
                   <>
                     <p aria-live="polite">{label(f.gate ?? f.outcome)}</p>
+                    {f.gate === "classification_review" && (
+                      <p className="mt-2 text-sm text-gov-muted">{t("classificationReviewNote")}</p>
+                    )}
                     <div className="mt-2 flex flex-wrap gap-2">
                       <Button
                         variant="secondary"
@@ -741,7 +837,23 @@ function Conversation({ initial }: { initial: Draft }) {
               </ChatMessage>
             )}
             {active && showConfirm && <Button variant="secondary" disabled={a.pending} onClick={()=>work(getPreview)}>{t("preview")}</Button>}
-            {!f && (
+            {agentActive && !editing && !p && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={a.pending}
+                  onClick={() => {
+                    edit(true);
+                    agentBoot.current = false;
+                    setAgentChat([]);
+                    clear();
+                  }}
+                >
+                  {t("edit")}
+                </Button>
+              </div>
+            )}
+            {!f && !agentActive && (
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
@@ -749,6 +861,8 @@ function Conversation({ initial }: { initial: Draft }) {
                   onClick={() => {
                     edit(!editing);
                     clear();
+                    agentBoot.current = false;
+                    setAgentChat([]);
                   }}
                 >
                   {t(editing ? "cancel" : "edit")}
@@ -824,6 +938,17 @@ function Conversation({ initial }: { initial: Draft }) {
               })
             }
           />
+        ) : showAgentChat && agentChat.length > 0 ? (
+          <form onSubmit={(e) => submit(e, sendAgentReply)}>
+            <Field label={t("answer")}>
+              <input
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                maxLength={2000}
+              />
+            </Field>
+            <Button disabled={a.pending || !answer.trim()}>{t("send")}</Button>
+          </form>
         ) : showClarify && current && !(showConfirm && p) ? (
           <form onSubmit={(e) => submit(e, () => respond(false))}>
             <Field label={t("answer")}>
@@ -868,12 +993,25 @@ function Conversation({ initial }: { initial: Draft }) {
         <DraftSnapshot text={d.complaint_text} locality={d.locality} taluka={d.taluka} language={d.language} review={d.human_review_required} />
         {import.meta.env.VITE_PHASE10_LAB === "true" && (
           <SupportingFile path={supportingPath} version={d.version} busy={a.pending}
-            onChange={!locked && !ambiguous && !lost && !active && !editing ? (method, file) => {
-              work(async () => {
-                setD(await changeSupportingFile(supportingPath, d.version, method, file));
-                clear();
-              });
-            } : undefined}
+            onChange={
+              !locked && !ambiguous && !lost && !editing && !(active && f)
+                ? (method, file) => {
+                    const version = d.version;
+                    work(async () => {
+                      const fresh = await changeSupportingFile(
+                        supportingPath,
+                        version,
+                        method,
+                        file,
+                      );
+                      setD(fresh);
+                      clear();
+                      await cache.invalidateQueries({ queryKey: ["supporting-file"] });
+                      await cache.invalidateQueries({ queryKey: ["agent-intake"] });
+                    });
+                  }
+                : undefined
+            }
           />
         )}
       </aside>

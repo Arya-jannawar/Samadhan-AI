@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     category_master_path: Path = Field(default=Path("data/official/grievance_category_master.csv"))
     department_directory_path: Path = Field(default=Path("data/official/department_directory.csv"))
     mock_history_path: Path = Field(default=Path("data/official/mock_grievance_history.csv"))
+    demo_mode: str = ""
+    rag_demo_release: str = ""
 
     @model_validator(mode="after")
     def validate_auth_settings(self):

@@ -242,6 +242,11 @@ const words = {
     "मार्गदर्शित सत्र सुरू करा",
   ],
   recheck: ["Check again", "फिर जाँचें", "पुन्हा तपासा"],
+  classificationReviewNote: [
+    "Answer the questions above, then run Analyze draft (or Structured summary) and tap Check again so the workflow can propose a category.",
+    "ऊपर के प्रश्नों के उत्तर दें, फिर Analyze draft चलाएँ और Check again दबाएँ ताकि श्रेणी का प्रस्ताव बन सके।",
+    "वरील प्रश्नांची उत्तरे द्या, मग Analyze draft चालवा आणि Check again दाबा जेणेकरून वर्गीकरणाचा प्रस्ताव तयार होईल.",
+  ],
   refresh: ["Refresh", "रीफ़्रेश", "रीफ्रेश"],
   lost: [
     "Guided session is unavailable or expired. Reopen the saved draft to continue.",

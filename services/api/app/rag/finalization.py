@@ -255,6 +255,12 @@ def finalize(
     require_authorization_audit: bool = False,
 ) -> RecommendationResult:
     """Caller supplies a fresh-session primary factory and a single decision/correlation identity."""
+    from app.rag.demo_historical import DemoHistoricalBackend, finalize_demo
+
+    if isinstance(backend, DemoHistoricalBackend):
+        return finalize_demo(
+            sessions, request, top_k, require_authorization_audit=require_authorization_audit
+        )
     if any(
         type(v) is not UUID
         for v in (request.id, request.actor, request.grievance, request.correlation)

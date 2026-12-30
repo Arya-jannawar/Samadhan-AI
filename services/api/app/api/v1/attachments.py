@@ -30,6 +30,23 @@ FORMATS = {
     "image/jpeg": (b"\xff\xd8\xff", "supporting-file.jpg"),
     "image/png": (b"\x89PNG\r\n\x1a\n", "supporting-file.png"),
 }
+MIME_ALIASES = {
+    "image/jpg": "image/jpeg",
+    "image/pjpeg": "image/jpeg",
+    "image/x-png": "image/png",
+    "application/x-pdf": "application/pdf",
+}
+
+
+def resolve_media_type(header: str | None, content: bytes) -> str:
+    raw = (header or "").split(";", 1)[0].strip().lower()
+    candidate = MIME_ALIASES.get(raw, raw)
+    if candidate in FORMATS and content.startswith(FORMATS[candidate][0]):
+        return candidate
+    for media_type, (magic, _) in FORMATS.items():
+        if content.startswith(magic):
+            return media_type
+    raise DomainError("file_format", "Choose a PDF, PNG or JPEG file", 415)
 
 
 class FileInfo(BaseModel):
@@ -121,16 +138,14 @@ def store(bind, actor_id, draft_id, version, media_type, content):
 async def upload(
     draft_id: UUID, version: Annotated[int, Query(ge=1)], request: Request, actor: Actor, db: Database
 ):
-    media_type = request.headers.get("Content-Type")
-    if media_type not in FORMATS:
-        raise DomainError("file_format", "Choose a PDF, PNG or JPEG file", 415)
     content = bytearray()
     async for chunk in request.stream():
         if len(content) + len(chunk) > LIMIT:
             raise DomainError("file_size", "File exceeds 2 MiB", 413)
         content.extend(chunk)
-    if not content.startswith(FORMATS[media_type][0]):
-        raise DomainError("file_format", "File type does not match its content", 415)
+    if not content:
+        raise DomainError("file_format", "Choose a PDF, PNG or JPEG file", 415)
+    media_type = resolve_media_type(request.headers.get("Content-Type"), bytes(content))
     return await run_in_threadpool(
         store, db.get_bind(), actor.id, str(draft_id), version, media_type, bytes(content)
     )

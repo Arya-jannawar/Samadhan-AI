@@ -58,6 +58,13 @@ class WorkflowRuntime:
         except Exception:
             # Business services own their transactional audits. A lost trace is diagnostic.
             self.dropped_events += 1
+        else:
+            try:
+                from app.observability.langfuse_sink import observe_workflow_event
+
+                observe_workflow_event(event)
+            except Exception:
+                pass
 
     def telemetry(self):
         """Process-local aggregate for offline inspection. No case or actor identifiers."""

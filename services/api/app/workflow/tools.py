@@ -35,8 +35,11 @@ class Tools:
         duplicates=None,
         sla=None,
     ):
-        if rag is not None and rag.spec.dataset != "fictional_fixture":
-            raise ValueError("Only fictional workflow integration is supported")
+        from app.rag.demo_historical import DemoHistoricalBackend
+
+        if rag is not None and not isinstance(rag, DemoHistoricalBackend):
+            if rag.spec.dataset != "fictional_fixture":
+                raise ValueError("Only fictional workflow integration is supported")
         self.sessions = sessions
         self.receipt_service = receipt_service
         self.settings = settings
@@ -148,7 +151,13 @@ class Tools:
 
     def classified(self, s):
         if self.provider is None:
-            return True  # SQL already holds a classified, reviewed category.
+            with self.sessions() as db:
+                draft = db.get(GrievanceDraft, s["resource"])
+                if draft is None or draft.version != s["resource_version"]:
+                    raise conflict()
+                return draft.classification_state == "classified" and bool(
+                    draft.proposed_category_id
+                )
         from app.services.voice_provider import GroqLabProvider
         from app.workflow.contracts import ProjectionWithheld
 

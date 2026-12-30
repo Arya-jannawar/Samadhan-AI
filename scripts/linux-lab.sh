@@ -21,8 +21,14 @@ SAMADHAN_DATABASE_URL=sqlite:////$LAB/fictional.sqlite
 SAMADHAN_AUTH_ENABLED=true
 SAMADHAN_JWT_SECRET=$JWT
 SAMADHAN_DEMO_LOGIN=1
-PYTHONPATH=$ROOT/services/api:$ROOT/apps/officer-portal/dev
-# Optional structured intake: SAMADHAN_STRUCTURED_INTAKE=approved, OPENAI_API_KEY, GROQ_API_KEY (fallback)
+SAMADHAN_DEMO_MODE=unified
+SAMADHAN_RAG_DEMO_RELEASE=approved
+SAMADHAN_LIVE_POLICY=1
+PYTHONPATH="$ROOT/services/api:$ROOT/apps/officer-portal/dev"
+# Agent intake (default on): SAMADHAN_AGENT_INTAKE=approved — needs OPENAI_API_KEY or GROQ_API_KEY in repo .env
+SAMADHAN_AGENT_INTAKE=approved
+SAMADHAN_AGENT_AUTOPILOT=approved
+# Optional structured intake: SAMADHAN_STRUCTURED_INTAKE=approved
 EOF
 set -a
 # shellcheck source=/dev/null
@@ -30,9 +36,9 @@ source "$LAB/lab.env"
 set +a
 if [[ ! -f "$LAB/fictional.sqlite" ]]; then
   .venv/bin/python -m alembic upgrade head
-  echo "Create fictional staff (enter a password when prompted):"
-  .venv/bin/python apps/officer-portal/dev/fictional_authority.py --create-fictional-staff
 fi
+.venv/bin/python apps/officer-portal/dev/import_lab_datasets.py
+.venv/bin/python -c "from demo_lab import ensure_demo_lab; ensure_demo_lab()"
 if [[ -f "$ROOT/.env" ]]; then
   set -a
   # shellcheck source=/dev/null
@@ -52,17 +58,17 @@ for p in officer-portal citizen-portal; do
   (cd "apps/$p" && npm ci --legacy-peer-deps --ignore-scripts --engine-strict --no-audit --no-fund)
 done
 mkdir -p "$LAB/logs"
-nohup .venv/bin/python -m uvicorn officer_lab:create_officer_lab --factory \
-  --app-dir apps/officer-portal/dev --host 127.0.0.1 --port 8000 --no-access-log \
+nohup .venv/bin/python -m uvicorn app.demo_factory:create_unified_demo_app --factory \
+  --app-dir "$ROOT/services/api" --host 127.0.0.1 --port 8000 --no-access-log \
   >"$LAB/logs/api.log" 2>&1 &
 echo $! >"$LAB/logs/api.pid"
 (
-  export VITE_DEMO_LOGIN=true VITE_PHASE10_LAB=true VITE_CASEWORK_ENABLED=true VITE_WORKFLOW_ENABLED=true VITE_PHASE11_LAB=true
+  export VITE_API_BASE_URL=http://127.0.0.1:8000 VITE_DEMO_LOGIN=true VITE_PHASE10_LAB=true VITE_CASEWORK_ENABLED=true VITE_PHASE11_LAB=true VITE_AGENT_INTAKE=true VITE_AGENT_AUTOPILOT=true
   cd apps/citizen-portal && nohup npm run dev >"$LAB/logs/citizen.log" 2>&1 &
   echo $! >"$LAB/logs/citizen.pid"
 )
 (
-  export VITE_DEMO_LOGIN=true VITE_PHASE10_LAB=true VITE_CASEWORK_ENABLED=true VITE_WORKFLOW_ENABLED=true VITE_PHASE11_LAB=true
+  export VITE_API_BASE_URL=http://127.0.0.1:8000 VITE_DEMO_LOGIN=true VITE_PHASE10_LAB=true VITE_CASEWORK_ENABLED=true VITE_WORKFLOW_ENABLED=true VITE_PHASE11_LAB=true
   cd apps/officer-portal && nohup npm run dev >"$LAB/logs/officer.log" 2>&1 &
   echo $! >"$LAB/logs/officer.pid"
 )

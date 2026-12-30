@@ -46,6 +46,7 @@ def create_officer_lab(
     intake_provider=None,
 ):
     lab_path()
+    from app.api.v1.agent_intake import router as agent_intake_router
     from app.api.v1.grievance_drafts import structured_router
 
     cloud = WhatsAppSettings()
@@ -55,6 +56,7 @@ def create_officer_lab(
 
         app.include_router(native_router, prefix=settings.api_v1_prefix)
     app.include_router(structured_router, prefix=settings.api_v1_prefix)
+    app.include_router(agent_intake_router, prefix=settings.api_v1_prefix)
     app.state.receipt_service = True
     app.state.routing_service = True
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]"])
@@ -74,6 +76,11 @@ def create_officer_lab(
 
     duplicate_service = DuplicateService(SessionLocal, RehearsalVectors(lab_path().parent))
     app.dependency_overrides[duplicates.duplicate_service] = lambda: duplicate_service
+    from app.rag.demo_historical import DemoHistoricalBackend, demo_release_enabled
+
+    demo_rag = DemoHistoricalBackend() if demo_release_enabled() else None
+    if demo_rag is not None:
+        app.dependency_overrides[rag.recommendation_services] = lambda: demo_rag
     from desk_operations import router as desk_router
 
     if os.environ.get("SAMADHAN_LIVE_POLICY") == "1":
@@ -92,8 +99,17 @@ def create_officer_lab(
     app.include_router(group_router, prefix=settings.api_v1_prefix)
     deadlines = CatalogSla(SessionLocal)
     app.dependency_overrides[sla.sla_service] = lambda: deadlines
-    runtime = WorkflowRuntime(Tools(SessionLocal, settings, provider=provider,
-                                    receipt_service=True, sla=deadlines, duplicates=duplicate_service))
+    runtime = WorkflowRuntime(
+        Tools(
+            SessionLocal,
+            settings,
+            provider=provider,
+            receipt_service=True,
+            sla=deadlines,
+            duplicates=duplicate_service,
+            rag=demo_rag,
+        )
+    )
     app.dependency_overrides[workflows.runtime] = lambda: runtime
     from judging_audit import router as audit_router
     from local_dictation import router as dictation_router
