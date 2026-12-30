@@ -35,6 +35,7 @@ from app.services.extraction import extract_local
 from app.services.grievance_draft import change_draft, create_draft, require_read
 from app.services.grievance_registration import confirm, preview
 from app.services.omnichannel import get_or_create_memory, is_stale_confirmation, sync_memory_turn
+from app.services.privacy_protection import detect_confidential_request
 from app.services.whatsapp_media import fetch_and_validate_image, parse_location
 from app.services.whatsapp_nlu import analyze_message
 from app.services.whatsapp_voice import process_voice_note
@@ -298,6 +299,17 @@ def reply_for(
         if case:
             conv.authorized_reference = case.reference
             return _format_grievance_status(db, case, now, cfg)
+
+    if detect_confidential_request(body) and not supplied_map.get("confidential_ack"):
+        supplied_map["confidential_mode"] = True
+        supplied_map["confidential_ack"] = True
+        conv.supplied_fields = supplied_map
+        return _localized(
+            style,
+            f"Note: WhatsApp exposes your phone number to Meta and this service. Your identity will be hidden from routine officer workflows, or you can submit anonymously on the web portal: {cfg.portal_url}/intake. Send your complaint or reply CONFIRM to proceed confidentially.",
+            f"सूचना: WhatsApp पर आपका नंबर सेवा को दिखाई देता है। आपकी पहचान सामान्य अधिकारियों से गोपनीय रखी जाएगी, या पोर्टल पर गुमनाम रूप से दर्ज करें: {cfg.portal_url}/intake",
+            f"सूचना: WhatsApp वर तुमचा क्रमांक सेवेला दिसतो. तुमची ओळख नियमित अधिकाऱ्यांपासून गोपनीय ठेवली जाईल, किंवा पोर्टलवर निनावी तक्रार करा: {cfg.portal_url}/intake",
+        )
 
     if nlu.language_switched:
         return _localized(

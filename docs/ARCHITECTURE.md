@@ -103,3 +103,7 @@ WhatsApp Cloud API, Gmail OAuth 2.0, and the Citizen/Officer Web Portals share t
 ## Integration Health & Recovery
 
 Administrator-only integration diagnostics, deduplicated alerting, stalled-worker recovery, and failed-job management are implemented in `services/api/app/services/integrations.py` and `apps/officer-portal/src/integrations.tsx` (gated on `system.manage_configuration`).
+
+## Privacy & Identity Isolation
+
+Anonymous submissions, deterministic PII redaction (`redact_pii`), sensitive grievance detection, and audited identity disclosure (`IdentityDisclosureLog`) are implemented in `services/api/app/services/privacy_protection.py`.

@@ -142,3 +142,11 @@ Meta delivery-status webhook events (`value.statuses[]`) are matched by `provide
 | Models & Migration | `services/api/app/models/integrations.py`, `services/api/alembic/versions/i5f78a0b1c23_integration_monitoring.py` | Persists `IntegrationHealthRecord` (status, latency, last success/failure, error category, recovery status) and deduplicated `IntegrationAlert` rows. |
 | Diagnostics & Recovery | `services/api/app/services/integrations.py` | Evaluates 15 backend integrations (`database`, `attachment_storage`, `whatsapp`, `gmail`, `groq_llm`, `gemini_llm`, `speech_to_text`, `embedding_model`, `vector_index`, `rag_pipeline`, `langgraph_workflow`, `langfuse`, `background_workers`, `notification_scheduler`, `sla_engine`), deduplicates/auto-resolves alerts, manages failed jobs, and recovers stalled `processing` jobs (`>120s`). |
 | Admin API & Portal UI | `services/api/app/api/v1/integrations.py`, `apps/officer-portal/src/integrations.tsx`, `apps/officer-portal/src/App.tsx` | `system.manage_configuration`-gated endpoints (`/api/v1/integrations/dashboard`, `/{integration}/probe`, `/recover`, `/jobs/{id}/retry`, `/jobs/{id}/cancel`) and the **Integrations** view in the Officer Portal. |
+
+## 15. Feature 13 — Anonymous Submission & Sensitive Identity Protection
+
+| Component | File | Responsibility |
+| --- | --- | --- |
+| Models & Migration | `services/api/app/models/privacy.py`, `services/api/alembic/versions/j6a89b1c2d34_anonymous_privacy_modes.py` | `AnonymousSubmission` (HMAC-SHA256 `credential_hash`, `privacy_mode`, `redacted_summary`) and `IdentityDisclosureLog` (purpose-bound granted/denied disclosure records). |
+| Privacy Service | `services/api/app/services/privacy_protection.py` | Deterministic `redact_pii`, `detect_sensitive_content`, `detect_confidential_request`, `create_anonymous_grievance`, `track_anonymous_grievance`, `dispute_anonymous_grievance`, `get_officer_privacy_view`, and `request_identity_disclosure` (audited via `privacy.anonymous_submit` / `privacy.identity_disclose`). |
+| Privacy API | `services/api/app/api/v1/privacy.py`, `services/api/app/main.py` | `/api/v1/privacy/anonymous/submit`, `/track`, `/dispute`, `/grievances/{id}/officer-view`, and `/grievances/{id}/disclose`. |

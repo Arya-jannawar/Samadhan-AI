@@ -32,6 +32,7 @@ from app.services.extraction import extract_local
 from app.services.grievance_draft import change_draft, create_draft, require_read
 from app.services.grievance_registration import confirm, preview
 from app.services.omnichannel import sync_memory_turn
+from app.services.privacy_protection import detect_confidential_request
 from app.services.whatsapp import _format_grievance_status, _ordinary_grievance
 from app.services.whatsapp_nlu import analyze_message
 
@@ -446,6 +447,15 @@ def process_gmail_message(
         reply_text = (
             "Please register or sign in with this email address in Samadhan AI before submitting or tracking grievances: "
             f"{portal_base}"
+        )
+    elif detect_confidential_request(body_text or combined) and not supplied_map.get("confidential_ack"):
+        supplied_map["confidential_mode"] = True
+        supplied_map["confidential_ack"] = True
+        thread.supplied_fields = supplied_map
+        reply_text = (
+            "Note: Gmail exposes your email address and headers to the receiving service, so email cannot provide complete anonymity. "
+            "We will hide your identity from routine officer workflows, or you may submit anonymously via the web portal: "
+            f"{portal_base}/intake. Reply with your complaint details to proceed confidentially."
         )
     elif nlu.intent in ("spam_malicious", "unrelated", "greeting", "help_request", "general_info"):
         if nlu.intent == "spam_malicious":

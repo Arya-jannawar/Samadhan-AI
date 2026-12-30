@@ -18,6 +18,7 @@ from app.api.v1.grievance_drafts import router as draft_router
 from app.api.v1.grievances import router as grievance_router
 from app.api.v1.integrations import router as integrations_router
 from app.api.v1.omnichannel import router as omnichannel_router
+from app.api.v1.privacy import router as privacy_router
 from app.api.v1.whatsapp import cloud_router
 from app.core.config import settings
 from app.core.errors import DomainError, domain_error_handler
@@ -39,6 +40,7 @@ def create_app(
     app.include_router(grievance_router, prefix=settings.api_v1_prefix)
     app.include_router(omnichannel_router, prefix=settings.api_v1_prefix)
     app.include_router(integrations_router, prefix=settings.api_v1_prefix)
+    app.include_router(privacy_router, prefix=settings.api_v1_prefix)
     if cloud and cloud.enabled:
         if not settings.auth_enabled:
             raise ValueError("WhatsApp requires SAMADHAN_AUTH_ENABLED=true")
