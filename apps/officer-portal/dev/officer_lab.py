@@ -82,9 +82,10 @@ def create_officer_lab(
         app.router.lifespan_context = live_desk.timers
         app.dependency_overrides[rag.primary_sessions] = lambda: SessionLocal
         app.include_router(live_desk.router, prefix=settings.api_v1_prefix)
-        if os.environ.get("SAMADHAN_DEMO_LOGIN") == "1":
-            import demo_login
-            app.include_router(demo_login.router, prefix=settings.api_v1_prefix)
+    if os.environ.get("SAMADHAN_DEMO_LOGIN", "1") == "1":
+        import demo_login
+
+        app.include_router(demo_login.router, prefix=settings.api_v1_prefix)
     app.include_router(desk_router, prefix=settings.api_v1_prefix)
     app.include_router(field_reviews_router, prefix=settings.api_v1_prefix)
     app.include_router(recurrence_router, prefix=settings.api_v1_prefix)

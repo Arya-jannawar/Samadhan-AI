@@ -20,7 +20,8 @@ SAMADHAN_OFFICER_LAB=$LAB
 SAMADHAN_DATABASE_URL=sqlite:////$LAB/fictional.sqlite
 SAMADHAN_AUTH_ENABLED=true
 SAMADHAN_JWT_SECRET=$JWT
-PYTHONPATH=$ROOT/services/api
+SAMADHAN_DEMO_LOGIN=1
+PYTHONPATH=$ROOT/services/api:$ROOT/apps/officer-portal/dev
 # Optional structured intake: SAMADHAN_STRUCTURED_INTAKE=approved, OPENAI_API_KEY, GROQ_API_KEY (fallback)
 EOF
 set -a
@@ -32,6 +33,21 @@ if [[ ! -f "$LAB/fictional.sqlite" ]]; then
   echo "Create fictional staff (enter a password when prompted):"
   .venv/bin/python apps/officer-portal/dev/fictional_authority.py --create-fictional-staff
 fi
+if [[ -f "$ROOT/.env" ]]; then
+  set -a
+  # shellcheck source=/dev/null
+  source "$ROOT/.env"
+  set +a
+fi
+export SAMADHAN_OFFICER_LAB="$LAB"
+export SAMADHAN_DATABASE_URL="sqlite:////$LAB/fictional.sqlite"
+export SAMADHAN_DEMO_LOGIN=1
+export PYTHONPATH="$ROOT/services/api:$ROOT/apps/officer-portal/dev"
+set -a
+# shellcheck source=/dev/null
+source "$LAB/lab.env"
+set +a
+.venv/bin/python apps/officer-portal/dev/demo_login.py
 for p in officer-portal citizen-portal; do
   (cd "apps/$p" && npm ci --legacy-peer-deps --ignore-scripts --engine-strict --no-audit --no-fund)
 done
@@ -41,12 +57,12 @@ nohup .venv/bin/python -m uvicorn officer_lab:create_officer_lab --factory \
   >"$LAB/logs/api.log" 2>&1 &
 echo $! >"$LAB/logs/api.pid"
 (
-  export VITE_PHASE10_LAB=true VITE_CASEWORK_ENABLED=true VITE_WORKFLOW_ENABLED=true VITE_PHASE11_LAB=true
+  export VITE_DEMO_LOGIN=true VITE_PHASE10_LAB=true VITE_CASEWORK_ENABLED=true VITE_WORKFLOW_ENABLED=true VITE_PHASE11_LAB=true
   cd apps/citizen-portal && nohup npm run dev >"$LAB/logs/citizen.log" 2>&1 &
   echo $! >"$LAB/logs/citizen.pid"
 )
 (
-  export VITE_PHASE10_LAB=true VITE_CASEWORK_ENABLED=true VITE_WORKFLOW_ENABLED=true VITE_PHASE11_LAB=true
+  export VITE_DEMO_LOGIN=true VITE_PHASE10_LAB=true VITE_CASEWORK_ENABLED=true VITE_WORKFLOW_ENABLED=true VITE_PHASE11_LAB=true
   cd apps/officer-portal && nohup npm run dev >"$LAB/logs/officer.log" 2>&1 &
   echo $! >"$LAB/logs/officer.pid"
 )
@@ -55,4 +71,5 @@ echo "API:     http://127.0.0.1:8000/docs"
 echo "Citizen: http://127.0.0.1:5173"
 echo "Officer: http://127.0.0.1:5174"
 echo "Lab dir: $LAB"
+echo "Demo logins: $LAB/demo-credentials.txt (password Demo-Lab-2026!)"
 echo "Stop: kill \$(cat $LAB/logs/*.pid)"

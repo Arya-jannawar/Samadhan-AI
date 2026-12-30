@@ -65,6 +65,13 @@ export function Auth({ registering = false }: { registering?: boolean }) {
                 })}>
                 {tr("Try citizen demo", "नागरिक डेमो देखें", "नागरिक डेमो पहा")} <ArrowRight size={17}/>
               </Button>
+              <p className="text-center text-xs text-gov-muted">
+                {tr(
+                  "Signs in as citizen@phase9.example.com and files a sample water grievance (Demo-Lab-2026!).",
+                  "citizen@phase9.example.com से लॉगिन कर एक नमूना जल शिकायत दर्ज करता है।",
+                  "citizen@phase9.example.com ने साइन इन करून नमुना पाणी तक्रार नोंदवते.",
+                )}
+              </p>
               <div className="signin-divider">{tr("or use your email", "या ईमेल से", "किंवा ईमेलने")}</div>
             </>
           )}
