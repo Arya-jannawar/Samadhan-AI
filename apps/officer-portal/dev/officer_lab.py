@@ -12,6 +12,7 @@ from app.api.v1 import actions, attachments, casework, duplicates, rag, sla, voi
 from app.api.v1.field_reviews import router as field_reviews_router
 from app.api.v1.recurrence import router as recurrence_router
 from app.core.config import settings
+from app.core.whatsapp import WhatsAppSettings
 from app.db.session import SessionLocal
 from app.main import create_app
 from app.services.intake_provider import lab_mock_allowed, resolve_intake_provider
@@ -47,7 +48,8 @@ def create_officer_lab(
     lab_path()
     from app.api.v1.grievance_drafts import structured_router
 
-    app = create_app()
+    cloud = WhatsAppSettings()
+    app = create_app(cloud=cloud if cloud.enabled else None)
     if os.environ.get("SAMADHAN_NATIVE_FIXTURE_PILOT") == "approved":
         from native_model_pilot import router as native_router
 
@@ -103,6 +105,8 @@ def create_officer_lab(
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
+        if request.url.path.endswith("/whatsapp/webhook"):
+            return await call_next(request)
         if not request.client or request.client.host not in ("127.0.0.1", "::1"):
             return JSONResponse({"detail": "Local lab required"}, 403)
         token = lab_notifications.set(True)
