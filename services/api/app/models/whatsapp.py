@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, ForeignKey, String
+from sqlalchemy import BigInteger, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -23,3 +23,9 @@ class WhatsAppReceipt(Base):
     reply: Mapped[str | None] = mapped_column(String(1024))
     lease_until: Mapped[int] = mapped_column(BigInteger)
     created: Mapped[int] = mapped_column(BigInteger, index=True)
+    status: Mapped[str] = mapped_column(String(32), default="received", nullable=False)
+    provider_message_id: Mapped[str | None] = mapped_column(String(128), index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    next_retry_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    status_updated_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    last_error: Mapped[str | None] = mapped_column(String(256))

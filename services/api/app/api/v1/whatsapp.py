@@ -20,7 +20,7 @@ from app.models import User
 from app.models.whatsapp import WhatsAppLink
 from app.schemas.grievance_draft import Language
 from app.services.grievance_draft import require_read
-from app.services.whatsapp import deliver
+from app.services.whatsapp import deliver, record_status
 
 Db = Annotated[Session, Depends(get_db)]
 Actor = Annotated[User, Depends(current_user)]
@@ -58,17 +58,57 @@ def messages(payload: dict, cfg: WhatsAppSettings):
             for msg in objects(value.get("messages")):
                 mid, phone, stamp, text = (msg.get(k) for k in ("id", "from", "timestamp", "text"))
                 if (
-                    msg.get("type") == "text"
-                    and isinstance(text, dict)
-                    and isinstance(text.get("body"), str)
-                    and isinstance(mid, str)
+                    isinstance(mid, str)
                     and 0 < len(mid) <= 512
                     and isinstance(phone, str)
                     and re.fullmatch(PHONE, phone)
                     and isinstance(stamp, str)
                     and re.fullmatch(r"[0-9]{1,12}", stamp)
                 ):
-                    yield mid, phone, text["body"].strip(), int(stamp)
+                    if (
+                        msg.get("type") == "text"
+                        and isinstance(text, dict)
+                        and isinstance(text.get("body"), str)
+                    ):
+                        yield mid, phone, text["body"].strip(), int(stamp), True
+                    else:
+                        yield mid, phone, "", int(stamp), False
+
+
+def statuses(payload: dict, cfg: WhatsAppSettings):
+    if payload.get("object") != "whatsapp_business_account":
+        return
+    for entry in objects(payload.get("entry")):
+        if entry.get("id") != cfg.business_account_id:
+            continue
+        for change in objects(entry.get("changes")):
+            value = change.get("value")
+            if change.get("field") != "messages" or not isinstance(value, dict):
+                continue
+            metadata = value.get("metadata")
+            if (
+                not isinstance(metadata, dict)
+                or metadata.get("phone_number_id") != cfg.phone_number_id
+            ):
+                continue
+            for item in objects(value.get("statuses")):
+                wamid = item.get("id")
+                status = item.get("status")
+                stamp = item.get("timestamp")
+                if (
+                    isinstance(wamid, str)
+                    and 0 < len(wamid) <= 128
+                    and isinstance(status, str)
+                    and isinstance(stamp, str)
+                    and re.fullmatch(r"[0-9]{1,12}", stamp)
+                ):
+                    error_detail = None
+                    errors = item.get("errors")
+                    if isinstance(errors, list) and errors and isinstance(errors[0], dict):
+                        code = errors[0].get("code")
+                        title = errors[0].get("title")
+                        error_detail = f"meta_{code}" if code is not None else str(title or "")
+                    yield wamid, status, int(stamp), error_detail
 
 
 def cloud_router(cfg: WhatsAppSettings) -> APIRouter:
@@ -140,9 +180,11 @@ def cloud_router(cfg: WhatsAppSettings) -> APIRouter:
     @router.post("/webhook")
     def receive(db: Db, payload: Annotated[dict, Depends(verified_payload)]):
         retry = False
-        for message in messages(payload, cfg):
-            if not deliver(db, cfg, *message):
+        for mid, phone, body, stamp, is_text in messages(payload, cfg):
+            if not deliver(db, cfg, mid, phone, body, stamp, is_text=is_text):
                 retry = True
+        for wamid, status, stamp, error_detail in statuses(payload, cfg):
+            record_status(db, wamid, status, stamp, error_detail)
         if retry:
             raise HTTPException(503)
         return {"ok": True}

@@ -1,0 +1,62 @@
+# Communication Integrations — WhatsApp Cloud API (Feature 3)
+
+This document describes the end-to-end Meta WhatsApp Cloud API integration in Samadhan AI (`services/api`), covering inbound webhook processing, authenticated citizen pairing, outbound reply delivery, persistent delivery-status tracking, failure recovery, and manual live verification.
+
+## 1. Architecture Overview
+
+| Component | File | Responsibility |
+| --- | --- | --- |
+| Configuration | `services/api/app/core/whatsapp.py` | Validates `WHATSAPP_*` settings (`SecretStr` for tokens/secrets, HTTPS `WHATSAPP_PORTAL_URL`, HMAC-SHA256 pairing/sender digests). |
+| Persistence | `services/api/app/models/whatsapp.py` | `WhatsAppLink` (citizen pairing challenge, hashed sender, language, expiry) and `WhatsAppReceipt` (idempotency key, lease, reply, delivery status, `provider_message_id`, retry metadata). |
+| Migration | `services/api/alembic/versions/b7e91f2a3c45_whatsapp_delivery_tracking.py` | Adds persistent delivery status, `provider_message_id`, `attempts`, `next_retry_at`, `status_updated_at`, and `last_error` to `whatsapp_receipts`. |
+| Webhook & Pairing API | `services/api/app/api/v1/whatsapp.py` | `GET /api/v1/whatsapp/webhook` (challenge verification), `POST /api/v1/whatsapp/webhook` (HMAC-SHA256 signature verification, inbound messages, delivery statuses), and `/api/v1/whatsapp/link` (`GET`, `POST`, `DELETE`). |
+| Delivery & State Service | `services/api/app/services/whatsapp.py` | Account pairing, greeting/help/tracking/draft routing, Graph API `send_text`, retryable vs. permanent error classification, and monotonic status updates. |
+| Citizen Portal UI | `apps/citizen-portal/src/WhatsAppSettings.tsx` | Authenticated **Settings -> WhatsApp** pairing and unlink controls. |
+
+## 2. Inbound & Outbound Message Flow
+
+1. **Webhook verification (`GET /api/v1/whatsapp/webhook`)**: Validates `hub.mode == "subscribe"` and constant-time compares `hub.verify_token`.
+2. **Signature & scope validation (`POST /api/v1/whatsapp/webhook`)**:
+   - Enforces a 1 MiB body limit and verifies `X-Hub-Signature-256` against `WHATSAPP_APP_SECRET`.
+   - Filters events to matching `WHATSAPP_BUSINESS_ACCOUNT_ID` and `WHATSAPP_PHONE_NUMBER_ID`.
+   - Rejects messages older than 24 hours or more than 5 minutes in the future.
+3. **Idempotency & routing (`deliver`)**:
+   - Deduplicates by `SHA-256(phone_number_id:message_id)`.
+   - Transitions `WhatsAppReceipt.status` through `received` -> `processing` -> `processed` -> `pending_delivery`.
+   - `LINK <code>`: Binds the sender digest to the citizen account for 30 days and clears the one-time challenge.
+   - Unlinked senders receive pairing instructions pointing to `/citizen/settings`.
+   - Unsupported media/message types (e.g., `image`, `audio`, `location`) receive a safe text-only notice without creating drafts.
+   - Greetings (`HI`, `HELLO`, `HEY`, `START`, `NAMASTE`, etc.) and `HELP` commands return welcome/help instructions without creating drafts.
+   - `TRACK <reference>` returns status only for the linked owner's non-sensitive, non-identity-hiding grievances.
+   - Other text (1..10,000 chars) creates a `GrievanceDraft` via `create_draft` inside a savepoint and returns `/draft/<id>` for portal review and confirmation.
+4. **Outbound send (`send_text`)**:
+   - Calls `POST https://graph.facebook.com/{api_version}/{phone_number_id}/messages`.
+   - Requires HTTP `2xx` **and** a non-empty `messages[0]["id"]` (`wamid`) before marking `accepted_by_provider`.
+   - Never marks a message as `delivered` from the Graph API HTTP `200` alone.
+
+## 3. Persistent Delivery Status Tracking
+
+`WhatsAppReceipt.status` tracks the full lifecycle:
+
+`received` -> `processing` -> `processed` -> `pending_delivery` / `retry_pending` -> `accepted_by_provider` -> `sent` -> `delivered` -> `read` (or `failed`).
+
+Meta delivery-status webhook events (`value.statuses[]`) are matched by `provider_message_id` and applied monotonically using `STATUS_RANK`, so duplicate or out-of-order events (e.g., `sent` arriving after `delivered` or `read`) never revert status.
+
+## 4. Failure Recovery & Security
+
+- **Retryable failures** (network errors, `429`, `5xx`, `401`/`403` token errors, or `2xx` missing `messages[0].id`): Increment `attempts`, record `next_retry_at` with bounded exponential backoff (`min(300, 2 ** attempts)` seconds, up to `MAX_ATTEMPTS = 5`), set `retry_pending`, and return HTTP `503` so Meta retries.
+- **Permanent failures** (`400`/`404` or exhausted retries): Set `status = "failed"`, clear `reply`, and return `200` to stop infinite retries.
+- **Unknown outcome protection**: Receipts with an existing `provider_message_id` or active 30s `lease_until` are never resent.
+- **Privacy**: Tokens and secrets are never logged; phone numbers are masked (`****1234`) in logs; pairing/sender keys use HMAC-SHA256 digests.
+
+## 5. Manual Live Verification Instructions
+
+1. Ensure the database is migrated to the latest revision (`b7e91f2a3c45`) and start the API from the repository root (where `.env` is located):
+   ```powershell
+   .venv\Scripts\python.exe -m alembic upgrade head
+   .venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+   ```
+2. Expose port `8000` over HTTPS using your configured tunnel (`WHATSAPP_PORTAL_URL` / `WHATSAPP_WEBHOOK_URL`, e.g., `ngrok http 8000`).
+3. In the Meta App Dashboard -> **WhatsApp -> Configuration**, verify the callback URL (`https://<your-tunnel>/api/v1/whatsapp/webhook`) and verify token, and ensure the `messages` webhook field is subscribed.
+4. Sign in to the Citizen Portal, open **Settings -> WhatsApp**, enter your authorized test recipient number, and click **Get linking code**.
+5. From that WhatsApp number, send `LINK <code>` to `WHATSAPP_BUSINESS_NUMBER`, then send `Hi` (verify no draft is created), then send a fictional complaint text (verify draft link reply and `sent`/`delivered`/`read` status updates in `whatsapp_receipts`).
