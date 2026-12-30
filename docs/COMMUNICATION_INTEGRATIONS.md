@@ -103,3 +103,18 @@ Meta delivery-status webhook events (`value.statuses[]`) are matched by `provide
 | Outbox & Preferences | `services/api/app/models/whatsapp.py` (`WhatsAppNotification`, `WhatsAppLink`), `services/api/alembic/versions/e1b34c6d7f89_whatsapp_notifications_outbox.py` | Tracks `opted_in`, `notifications_paused`, `last_inbound_at` (24h window), and persistent outbox rows with `idempotency_key`, `status`, `retry_count`, `next_retry_at`, `provider_message_id`, and `failure_category`. |
 | Notification & SLA Engine | `services/api/app/services/whatsapp_notifications.py` | Deterministic multilingual formatting (`en`/`hi`/`mr`), idempotent `enqueue_notification`, controlled-clock `scan_sla_and_reminders` (draft reminders, `SlaClock` warnings/breaches, overdue `DepartmentTask`s), `process_outbox` worker with 24h window/template compliance and bounded exponential backoff, and monotonic `record_notification_status`. |
 | Citizen & Officer APIs | `services/api/app/api/v1/whatsapp.py` | `GET`/`PUT /api/v1/whatsapp/preferences`, `GET /api/v1/whatsapp/notifications`, `GET /api/v1/whatsapp/admin/notifications`, and `POST /api/v1/whatsapp/admin/notifications/{id}/retry`. |
+
+## 11. Feature 9 — Gmail Integration & Automatic Grievance Intake
+
+| Component | File | Responsibility |
+| --- | --- | --- |
+| Configuration | `services/api/app/core/gmail.py`, `.env.example` | `GMAIL_ENABLED`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REDIRECT_URI`, `GMAIL_MAILBOX`, `GMAIL_INTAKE_LABEL`, `GMAIL_POLL_INTERVAL_SECONDS`, `GMAIL_ATTACHMENT_MAX_BYTES`, `GMAIL_PORTAL_URL`. |
+| Models & Migration | `services/api/app/models/gmail.py`, `services/api/alembic/versions/f2c45d7e8a90_gmail_integration.py` | `GmailConnection` (OAuth tokens, `history_id`, status), `GmailThreadState` (per-thread conversation state), `GmailProcessedMessage` (idempotent message log). |
+| OAuth & Intake Service | `services/api/app/services/gmail.py` | OAuth 2.0 (`gmail.readonly`, `gmail.send` minimal scopes), automatic refresh & `invalid_grant` revocation detection, incremental History API polling with bounded label fallback, safe HTML-to-text, loop/spam filtering, verified citizen matching via `normalize_email`, attachment validation (`DraftAttachment`), and threaded clarification/confirmation replies. |
+| Staff API | `services/api/app/api/v1/gmail.py`, `services/api/app/main.py` | Staff-only `/api/v1/gmail/status`, `/oauth/start`, `/oauth/callback`, `/connection` (`DELETE`), and `/poll`. |
+
+### Google Cloud Console Setup (Manual)
+1. In Google Cloud Console, enable the **Gmail API**.
+2. Configure the **OAuth consent screen** (External or Internal), add test users if in Testing mode, and add only the `.../auth/gmail.readonly` and `.../auth/gmail.send` scopes.
+3. Create an **OAuth 2.0 Client ID** (Web application) and add your callback URL (e.g., `https://<your-host>/api/v1/gmail/oauth/callback` or `http://127.0.0.1:8000/api/v1/gmail/oauth/callback`) under **Authorized redirect URIs**.
+4. Set `GMAIL_*` variables in `.env`, run `alembic upgrade head`, and complete authorization via `GET /api/v1/gmail/oauth/start`.

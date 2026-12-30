@@ -13,18 +13,22 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.auth import router as auth_router
+from app.api.v1.gmail import gmail_router
 from app.api.v1.grievance_drafts import router as draft_router
 from app.api.v1.grievances import router as grievance_router
 from app.api.v1.whatsapp import cloud_router
 from app.core.config import settings
 from app.core.errors import DomainError, domain_error_handler
+from app.core.gmail import GmailSettings
 from app.core.logging import configure_logging, request_correlation_id
 from app.core.whatsapp import WhatsAppSettings
 from app.db.session import get_db
 from app.services.auth import event
 
 
-def create_app(*, cloud: WhatsAppSettings | None = None) -> FastAPI:
+def create_app(
+    *, cloud: WhatsAppSettings | None = None, gmail: GmailSettings | None = None
+) -> FastAPI:
     configure_logging(settings.log_level)
     app = FastAPI(title=settings.app_name, version="0.1.0")
     app.add_exception_handler(DomainError, domain_error_handler)
@@ -35,6 +39,10 @@ def create_app(*, cloud: WhatsAppSettings | None = None) -> FastAPI:
         if not settings.auth_enabled:
             raise ValueError("WhatsApp requires SAMADHAN_AUTH_ENABLED=true")
         app.include_router(cloud_router(cloud), prefix=settings.api_v1_prefix)
+    if gmail and gmail.enabled:
+        if not settings.auth_enabled:
+            raise ValueError("Gmail requires SAMADHAN_AUTH_ENABLED=true")
+        app.include_router(gmail_router(gmail), prefix=settings.api_v1_prefix)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
@@ -121,4 +129,4 @@ def create_app(*, cloud: WhatsAppSettings | None = None) -> FastAPI:
     return app
 
 
-app = create_app(cloud=WhatsAppSettings())
+app = create_app(cloud=WhatsAppSettings(), gmail=GmailSettings())
