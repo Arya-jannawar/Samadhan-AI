@@ -55,7 +55,19 @@ export async function api<T>(
     headers["X-Audio-Consent"] = "explicit";
   }
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
-  if (opts.file) headers["Content-Type"] = opts.file.type;
+  if (opts.file) {
+    const name = opts.file.name.toLowerCase();
+    const hinted =
+      opts.file.type ||
+      (name.endsWith(".pdf")
+        ? "application/pdf"
+        : name.endsWith(".png")
+          ? "image/png"
+          : name.endsWith(".jpg") || name.endsWith(".jpeg")
+            ? "image/jpeg"
+            : "");
+    headers["Content-Type"] = hinted || "application/octet-stream";
+  }
   if (opts.headers) Object.assign(headers, opts.headers);
   const controller = new AbortController(),
     abort = () => controller.abort();

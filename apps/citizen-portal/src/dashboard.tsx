@@ -2,9 +2,9 @@ import { WhatsAppSettings } from "./WhatsAppSettings";
 import { PilotSpeech } from "./pilotSpeech";
 import { Resolutions } from "./resolutions";
 import { useState, useSyncExternalStore } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FilePenLine, Search, ArrowRight, FolderOpen, Inbox, CheckCircle2, Clock3, FileText, Mic, MessageCircle, Copy, LogOut } from "lucide-react";
+import { FilePenLine, Search, ArrowRight, FolderOpen, Inbox, CheckCircle2, Clock3, FileText, Mic, MessageCircle, Copy, LogOut, Loader2, Bot } from "lucide-react";
 import { api, session } from "./api";
 import { draft, grievance, event } from "./contracts";
 import { useLang } from "./i18n";
@@ -281,15 +281,56 @@ export function Lookup() {
   );
 }
 
+const AGENT_STEP_COPY: Record<string, [string, string, string]> = {
+  awaiting_human_review: [
+    "Review agent is verifying your details and checking similar resolved cases (RAG).",
+    "समीक्षा एजेंट आपके विवरण और पिछले मामलों की जाँच कर रहा है।",
+    "पडताळणी एजंट तपशील आणि इतर प्रकरणे तपासत आहे.",
+  ],
+  routed: [
+    "Routing agent is sending the case to the responsible department and officer.",
+    "रूटिंग एजेंट मामला सही विभाग और अधिकारी को भेज रहा है।",
+    "रूटिंग एजंट तक्रार योग्य विभागाकडे पाठवत आहे.",
+  ],
+  in_progress: [
+    "Duty officer is working on the ground to fix the issue.",
+    "ड्यूटी अधिकारी समस्या हल करने पर काम कर रहे हैं।",
+    "ड्यूटी अधिकारी प्रत्यक्ष काम सुरू आहे.",
+  ],
+  resolved: [
+    "Resolution agent is recording the outcome and closing your file.",
+    "समाधान एजेंट परिणाम दर्ज कर रहा है।",
+    "निराकरण एजंट निकाल नोंदवत आहे.",
+  ],
+  closed: [
+    "All automated steps are complete.",
+    "सभी स्वचालित चरण पूरे हुए।",
+    "सर्व स्वयंचलित पायऱ्या पूर्ण.",
+  ],
+};
+
 export function Tracking() {
   const { id } = useParams(),
-    { t, label, date, tr } = useLang(),
+    { t, label, date, tr, locale } = useLang(),
+    loc = useLocation(),
     [page, set] = useState(0),
     [copied, setCopied] = useState(false),
+    autopilot =
+      import.meta.env.VITE_AGENT_AUTOPILOT === "true" ||
+      Boolean((loc.state as { pipeline?: boolean } | null)?.pipeline),
     url = "/grievances/" + encodeURIComponent(id ?? "");
   const q = useQuery({
       queryKey: ["grievance", id],
       queryFn: ({ signal }) => api(url, grievance, { signal }),
+      refetchInterval: (query) => {
+        const status = query.state.data?.status;
+        if (!autopilot || !status) return false;
+        return ["awaiting_human_review", "routed", "in_progress", "resolved"].includes(
+          status,
+        )
+          ? 1600
+          : false;
+      },
     }),
     h = useQuery({
       queryKey: ["history", id, page],
@@ -298,6 +339,7 @@ export function Tracking() {
         api(url + "/history?limit=10&offset=" + page * size, event.array(), {
           signal,
         }),
+      refetchInterval: autopilot ? 1600 : false,
     });
   const progress = [
     ["registered", tr("Submitted", "जमा किया", "नोंदवली")],
@@ -306,8 +348,17 @@ export function Tracking() {
     ["in_progress", tr("In progress", "प्रगति में", "काम सुरू")],
     ["resolved", tr("Resolved", "समाधान हुआ", "सोडवली")],
   ] as const;
-  const current = q.data?.status === "closed" ? "resolved" : q.data?.status;
-  const recorded = new Set(h.data?.map(change => change.new_status));
+  const current =
+    q.data?.status === "closed" ? "resolved" : q.data?.status;
+  const recorded = new Set(h.data?.map((change) => change.new_status));
+  const agentComplete =
+    q.data?.status === "closed" || q.data?.status === "resolved";
+  const agentLang = locale === "hi" ? 1 : locale === "mr" ? 2 : 0;
+  const agentStatus =
+    q.data?.status === "closed"
+      ? "closed"
+      : (q.data?.status ?? "awaiting_human_review");
+  const agentLine = AGENT_STEP_COPY[agentStatus]?.[agentLang];
   return (
     <Frame title={t("track")}>
       <Notice error={q.error} />
@@ -328,12 +379,30 @@ export function Tracking() {
             </p>
           </Panel>
           <Panel title={tr("Resolution progress", "समाधान की प्रगति", "निराकरणाची प्रगती")}>
-            <ol className="case-progress">{progress.map(([state, title]) =>
-              <li key={state} aria-current={current === state ? "step" : undefined}
-                className={recorded.has(state) || state === "registered" ? "reached" : ""}>
-                <span aria-hidden="true">{recorded.has(state) || state === "registered" ? <CheckCircle2 /> : <span />}</span>
+            {autopilot && agentLine && !agentComplete && (
+              <p className="agent-pipeline-banner" role="status">
+                <Bot size={18} aria-hidden="true" />
+                <Loader2 className="agent-spin" size={18} aria-hidden="true" />
+                {agentLine}
+              </p>
+            )}
+            <ol className="case-progress">{progress.map(([state, title]) => {
+              const reached =
+                agentComplete || recorded.has(state) || state === "registered";
+              const working = autopilot && current === state && !agentComplete;
+              return (
+              <li
+                key={state}
+                aria-current={current === state ? "step" : undefined}
+                className={[reached ? "reached" : "", working ? "working" : ""].filter(Boolean).join(" ")}
+              >
+                <span aria-hidden="true">
+                  {reached ? <CheckCircle2 /> : working ? <Loader2 className="agent-spin" /> : <span />}
+                </span>
                 <span>{title}</span>
-              </li>)}</ol>
+              </li>
+              );
+            })}</ol>
             {current === "reopened" && <p className="product-muted text-xs">{tr("This grievance has been reopened.", "यह शिकायत फिर से खोली गई है।", "ही तक्रार पुन्हा उघडली आहे.")}</p>}
           </Panel>
           {import.meta.env.VITE_PHASE10_LAB === "true" && id && (

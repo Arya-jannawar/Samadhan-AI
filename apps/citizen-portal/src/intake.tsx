@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Droplets, Waypoints, Lightbulb, AudioLines, Bot, MessageCircle, FileCheck2, Send, ShieldCheck, Files, ClipboardList } from "lucide-react";
-import { api, ApiError } from "./api";
+import { api, ApiError, cache } from "./api";
 import {
   agentIntakeEligibility,
   agentTurn,
@@ -192,7 +192,9 @@ function DraftSnapshot({ text, locality, taluka, language, review }: {
       [t("locality"), locality],
       [t("taluka"), taluka],
     ].map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value || tr("Not provided", "जानकारी नहीं दी गई", "माहिती दिलेली नाही")}</dd></div>)}</dl>
-    {review && <p className="product-status" data-state="awaiting_human_review">{t("reviewNeeded")}</p>}
+    {review && import.meta.env.VITE_AGENT_AUTOPILOT !== "true" && (
+      <p className="product-status" data-state="awaiting_human_review">{t("reviewNeeded")}</p>
+    )}
   </details>;
 }
 
@@ -593,7 +595,10 @@ function Conversation({ initial }: { initial: Draft }) {
           method: "POST",
           body: payload,
         });
-        nav("/track/" + g.id, { replace: true });
+        nav("/track/" + g.id, {
+          replace: true,
+          state: { pipeline: import.meta.env.VITE_AGENT_AUTOPILOT === "true" },
+        });
       }
     } catch (e) {
       if (e instanceof ApiError && (e.status === 0 || e.status >= 500)) {
@@ -988,12 +993,25 @@ function Conversation({ initial }: { initial: Draft }) {
         <DraftSnapshot text={d.complaint_text} locality={d.locality} taluka={d.taluka} language={d.language} review={d.human_review_required} />
         {import.meta.env.VITE_PHASE10_LAB === "true" && (
           <SupportingFile path={supportingPath} version={d.version} busy={a.pending}
-            onChange={!locked && !ambiguous && !lost && !active && !editing ? (method, file) => {
-              work(async () => {
-                setD(await changeSupportingFile(supportingPath, d.version, method, file));
-                clear();
-              });
-            } : undefined}
+            onChange={
+              !locked && !ambiguous && !lost && !editing && !(active && f)
+                ? (method, file) => {
+                    const version = d.version;
+                    work(async () => {
+                      const fresh = await changeSupportingFile(
+                        supportingPath,
+                        version,
+                        method,
+                        file,
+                      );
+                      setD(fresh);
+                      clear();
+                      await cache.invalidateQueries({ queryKey: ["supporting-file"] });
+                      await cache.invalidateQueries({ queryKey: ["agent-intake"] });
+                    });
+                  }
+                : undefined
+            }
           />
         )}
       </aside>

@@ -27,6 +27,7 @@ SAMADHAN_LIVE_POLICY=1
 PYTHONPATH="$ROOT/services/api:$ROOT/apps/officer-portal/dev"
 # Agent intake (default on): SAMADHAN_AGENT_INTAKE=approved — needs OPENAI_API_KEY or GROQ_API_KEY in repo .env
 SAMADHAN_AGENT_INTAKE=approved
+SAMADHAN_AGENT_AUTOPILOT=approved
 # Optional structured intake: SAMADHAN_STRUCTURED_INTAKE=approved
 EOF
 set -a
@@ -62,7 +63,7 @@ nohup .venv/bin/python -m uvicorn app.demo_factory:create_unified_demo_app --fac
   >"$LAB/logs/api.log" 2>&1 &
 echo $! >"$LAB/logs/api.pid"
 (
-  export VITE_API_BASE_URL=http://127.0.0.1:8000 VITE_DEMO_LOGIN=true VITE_PHASE10_LAB=true VITE_CASEWORK_ENABLED=true VITE_PHASE11_LAB=true VITE_AGENT_INTAKE=true
+  export VITE_API_BASE_URL=http://127.0.0.1:8000 VITE_DEMO_LOGIN=true VITE_PHASE10_LAB=true VITE_CASEWORK_ENABLED=true VITE_PHASE11_LAB=true VITE_AGENT_INTAKE=true VITE_AGENT_AUTOPILOT=true
   cd apps/citizen-portal && nohup npm run dev >"$LAB/logs/citizen.log" 2>&1 &
   echo $! >"$LAB/logs/citizen.pid"
 )
