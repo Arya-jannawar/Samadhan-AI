@@ -1,3 +1,4 @@
+import { FollowUp, liveRule } from "./livePolicy";
 import { useNavigate } from "react-router-dom";
 import { draft } from "./contracts";
 import { Panel } from "./common";
@@ -18,6 +19,7 @@ const revision = z.object({
   at: z.string(),
 });
 const response = z.object({
+  live:liveRule.nullish(),
   status: z.string(),
   version: z.number().int().positive(),
   progress:z.array(z.object({action:z.string(),at:z.string()})).optional(),
@@ -38,7 +40,7 @@ function Refer({id,version}:{id:string;version:number}) {
     <label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>Share the department with the intake coordinator and the selected service with the designated reviewer.</label>
     <Button disabled={!category||!consent||a.pending} onClick={()=>a.act(async()=>{
       await api(url,z.object({recorded:z.literal(true)}),{method:"POST",body:{version,category,consent}});
-      await cache.invalidateQueries({queryKey:[url]});
+      await cache.invalidateQueries();
     })}>Send service referral</Button></>}</Panel>;
 }
 export function Resolutions({ id }: { id: string }) {
@@ -49,6 +51,7 @@ export function Resolutions({ id }: { id: string }) {
     { t, locale, date } = useLang(),
     query = useQuery({
       queryKey: [url, page],
+      refetchInterval: import.meta.env.VITE_LIVE_POLICY==="true" ? 10000 : false,
       queryFn: ({ signal }) =>
         api(url + "/resolutions?limit=10&offset=" + 10 * page, response, {
           signal,
@@ -71,6 +74,7 @@ export function Resolutions({ id }: { id: string }) {
       {!query.isError && query.data && (
         <>
           {query.data.status==="awaiting_human_review" && <Refer id={id} version={query.data.version}/>}
+          {query.data.live && <FollowUp key={id+query.data.live.version} rule={query.data.live} id={id}/>}
           <Panel title={tr("Case progress", "शिकायत की प्रगति", "तक्रारीची प्रगती")}>
             <dl className="tracking-facts">
               <dt>{tr("Responsible department","संबंधित विभाग","जबाबदार विभाग")}</dt><dd>{query.data.department ?? tr("Awaiting routing","विभाग चयन लंबित","विभाग निश्चित व्हायचा आहे")}</dd>

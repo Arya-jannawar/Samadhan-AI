@@ -20,6 +20,7 @@ from app.models import (
 )
 from app.models.casework import CaseDecision, CaseMandate
 from app.models.department_task import DepartmentTask
+from app.services import live_cases as live
 from app.services.audit import AuditInput, append_audit
 from app.services.authorization import authorize
 from app.services.mock_delivery import enqueue
@@ -278,7 +279,7 @@ def require_target_policy(db, actor, row, cat):
         )
         if (
             restricted is not False or prior is not False or previous_flag is not False
-        ) and not db.get(CaseMandate, (actor, row.id, cat.responsible_department_id, permission)):
+        ) and not db.get(CaseMandate, (actor, row.id, live.effective_department(db,cat,row.taluka), permission)):
             raise hidden()
     return previous_category
 
@@ -315,7 +316,7 @@ def apply_change(db, actor, gid, dep, cmd, correlation, *, routing_service=False
         cat = db.get(Category, str(cmd.category))
         if cat is None or db.get(Department, cat.responsible_department_id) is None:
             raise hidden()
-        target_dep = cat.responsible_department_id
+        target_dep = live.effective_department(db,cat,row.taluka)
         if cmd.action == "route":
             if row.department_id is not None or target_dep != dep:
                 raise hidden()
@@ -328,6 +329,12 @@ def apply_change(db, actor, gid, dep, cmd, correlation, *, routing_service=False
         ):
             raise hidden()
         previous_category = require_target_policy(db, actor, row, cat)
+        if cmd.action=="route" and live.active(db) and cat.external_id in live.active(db).policy["categories"]:
+            # Explicit human classification resolves unknown flags, never prior protections.
+            if row.sensitive_snapshot is None:
+                row.sensitive_snapshot=cat.is_sensitive
+            if row.identity_hiding_snapshot is None:
+                row.identity_hiding_snapshot=cat.is_identity_hiding
         row.category_id = cat.id
         row.department_id = target_dep
         # A later category decision can tighten the registration snapshot.
@@ -353,7 +360,11 @@ def apply_change(db, actor, gid, dep, cmd, correlation, *, routing_service=False
             raise hidden()
     elif cmd.action in ("start", "resolve"):
         assignment = latest(db, gid, "assign")
-        if assignment is None or assignment.assignee_id != actor or assignment.department_id != dep:
+        work=live.current(db,gid)
+        if work and work.assignee:
+            if work.assignee!=actor:
+                raise hidden()
+        elif assignment is None or assignment.assignee_id != actor or assignment.department_id != dep:
             raise hidden()
     else:
         resolution = latest(db, gid, "resolve")
@@ -361,6 +372,9 @@ def apply_change(db, actor, gid, dep, cmd, correlation, *, routing_service=False
             raise conflict()
     row.version += 1
     row.status = STATES.get(cmd.action, previous)
+    live.transition(db, row, cmd)
+    snapshot = live.active(db)
+    decision_time = live.clock(snapshot) if snapshot else datetime.now(UTC)
     audit = append_audit(
         db,
         AuditInput(
@@ -379,6 +393,7 @@ def apply_change(db, actor, gid, dep, cmd, correlation, *, routing_service=False
             grievance_id=gid,
             version=row.version,
             action=cmd.action,
+            created_at=decision_time,
             category_id=row.category_id,
             department_id=row.department_id,
             audit_id=audit.id,
@@ -397,7 +412,7 @@ def apply_change(db, actor, gid, dep, cmd, correlation, *, routing_service=False
                 actor_type="HUMAN",
                 correlation_id=correlation,
                 reason_code=EVENTS[cmd.action],
-                created_at=datetime.now(UTC),
+                created_at=decision_time,
             )
         )
     if routing_service and ordinary_before_transfer and cmd.action == "transfer":

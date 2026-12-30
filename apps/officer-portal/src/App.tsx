@@ -1,3 +1,4 @@
+import { LivePolicy, LiveInbox } from "./livePolicy";
 import { SemanticPilot } from "./semanticPilot";
 import { PilotIntake } from "./pilotIntake";
 import { Button } from "./components/ui/button";
@@ -30,7 +31,6 @@ import {
   Sun,
   LogOut,
 
-  LockKeyhole,
   Globe,
 } from "lucide-react";
 import { ApiError, session } from "./api";
@@ -59,15 +59,13 @@ function Login() {
       formState: { isSubmitting },
     } = useForm<{ email: string; password: string }>(),
     [error, setFailed] = useState(""),
+    [entering, setEntering] = useState(false),
     t = useText(),
     label = useLabel();
   return (
     <main className="login" id="main" tabIndex={-1}>
       <div className="login-intro">
-        <div className="brand">
-          <Landmark /> Samadhan AI
-        </div>
-        <p className="prototype">Staff access</p>
+        <img src="/municipal.png" alt="" />
         <h1>
           {t(
             "Officer workspace",
@@ -89,8 +87,31 @@ function Login() {
           }
         })}
       >
-        <LockKeyhole />
+        <div className="brand"><Landmark size={20}/> Samadhan AI</div>
         <h2>{t("Staff sign in", "कर्मचारी लॉगिन", "कर्मचारी लॉगिन")}</h2>
+        {import.meta.env.VITE_DEMO_LOGIN === "true" && <>
+          <p className="demo-caption">{t("Choose a demo role","डेमो भूमिका चुनें","डेमो भूमिका निवडा")}</p>
+          <div className="demo-roles">
+            {([
+              ["duty", t("Duty officer","ड्यूटी अधिकारी","कर्तव्य अधिकारी"), ClipboardList],
+              ["police", t("Police","पुलिस","पोलीस"), ShieldCheck],
+              ["supervisor", t("Supervisor","पर्यवेक्षक","पर्यवेक्षक"), Inbox],
+              ["senior", t("Senior officer","वरिष्ठ अधिकारी","वरिष्ठ अधिकारी"), Landmark],
+            ] as const).map(([role, title, Icon]) =>
+              <Button type="button" key={role} disabled={entering || isSubmitting}
+                onClick={async () => {
+                  setEntering(true);
+                  setFailed("");
+                  try {
+                    await session.demo(role);
+                  } catch {
+                    setFailed(t("Demo account unavailable.","डेमो खाता उपलब्ध नहीं है।","डेमो खाते उपलब्ध नाही."));
+                    setEntering(false);
+                  }
+                }}><Icon size={16}/>{title}</Button>)}
+          </div>
+          <div className="signin-divider">{t("or use your email","या ईमेल से","किंवा ईमेलने")}</div>
+        </>}
         <label>
           {label("Email address")}
           <input
@@ -110,14 +131,14 @@ function Login() {
           />
         </label>
         {error && <p role="alert">{error}</p>}
-        {import.meta.env.VITE_PHASE10_LAB === "true" && (
-          <p className="lab-hint">
-            Fictional lab staff: <code>officer@phase9.example.com</code> (password from lab setup).
-          </p>
-        )}
-        <Button variant="primary" disabled={isSubmitting}>
+        <Button variant="primary" disabled={isSubmitting || entering}>
           {label("Sign in")}
         </Button>
+        {import.meta.env.VITE_DEMO_LOGIN === "true" && (
+          <a className="portal-switch" href="http://127.0.0.1:5173/login">
+            {t("Citizen sign-in","नागरिक लॉगिन","नागरिक लॉगिन")}
+          </a>
+        )}
       </form>
     </main>
   );
@@ -253,6 +274,7 @@ function Desk({ controls }: { controls: React.ReactNode }) {
       { to: "/analytics", label: "Department analytics", icon: BarChart3 },
     ] : [] },
     { title: "Management", items: [
+      ...(q.data?.admin && q.data.audit && import.meta.env.VITE_LIVE_POLICY==="true" ? [{to:"/policy",label:"Live policy",icon:Clock3}] : []),
       ...(q.data?.admin && q.data.audit ? [{ to: "/intake", label: "Initial review", icon: Inbox }] : []),
       ...(q.data?.admin ? [{ to: "/admin", label: label("Administration"), icon: Landmark }] : []),
       ...(q.data?.audit ? [{ to: "/audit", label: label("Audit review"), icon: ShieldCheck }] : []),
@@ -333,6 +355,10 @@ function Desk({ controls }: { controls: React.ReactNode }) {
                   </select>
                 </label>
               )}
+              {dep && import.meta.env.VITE_LIVE_POLICY==="true" && <LiveInbox open={(department,id)=>{
+                setDepartment(department);
+                nav(id?"/cases/"+id:"/officer/assigned");
+              }}/>}
               <Routes>
                 <Route
                   path="/"
@@ -391,6 +417,7 @@ function Desk({ controls }: { controls: React.ReactNode }) {
                 )}
                 {q.data?.audit && <Route path="/admin/audit-logs" element={<Admin key="admin-audit" audit />} />}
                 {dep && <Route path="/analytics" element={<Analytics dep={dep.id}/>}/>}
+                {q.data?.admin && q.data.audit && import.meta.env.VITE_LIVE_POLICY==="true" && <Route path="/policy" element={<LivePolicy/>}/>}
                 {q.data?.admin && q.data.audit && <Route path="/intake" element={<Intake/>}/>}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

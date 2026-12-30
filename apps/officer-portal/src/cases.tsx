@@ -1,3 +1,4 @@
+import { PolicyFacts } from "./livePolicy";
 import { Button } from "./components/ui/button";
 import { SupportingFile } from "./supportingFile";
 import { Automation } from "./automation";
@@ -65,7 +66,8 @@ function AgentCockpit({
     );
   return (
     <Panel title="Agent cockpit (policy · inference · SLA)">
-      {row.policy && (
+      {row.live && <PolicyFacts rule={row.live}/>}
+      {!row.live && row.policy && (
         <section className="agent-policy">
           <h3>{label("Category master policy gate")}</h3>
           <p>{policyReason[row.policy.reason]}</p>
@@ -394,15 +396,17 @@ export function CasePage({ dep, departmentName, manage, audit }: { dep: string; 
             {q.data.citizen_service && <p>Citizen-selected service · <strong>{q.data.citizen_service}</strong></p>}
             <h3>{label("Original citizen statement")}</h3>
             <p>{q.data.statement ?? "Content withheld by privacy policy."}</p>
+            {Object.entries(q.data.answers ?? {}).map(([field,value])=>
+              <p key={field}><strong>{pretty(field)}</strong> · {String(value)}</p>)}
           </Panel>
           {import.meta.env.VITE_PHASE10_LAB === "true" && id && (
             <SupportingFile key={id + ":" + q.data.version} caseId={id} />
           )}
-          {import.meta.env.VITE_PHASE10_LAB === "true" && q.data.statement &&
-            q.data.department === dep && q.data.policy?.sensitive === false &&
-            q.data.policy.identity_hiding === false && (
-            <FieldVerification key={id + ":" + q.data.version} gid={id!} dep={dep} version={q.data.version}
-              statement={q.data.statement} locality={q.data.locality} />
+          {import.meta.env.VITE_PHASE10_LAB === "true" && q.data.department === dep &&
+            (q.data.live?.evidence==="before_after" || (q.data.statement &&
+            q.data.policy?.sensitive === false && q.data.policy.identity_hiding === false)) && (
+            <FieldVerification senior={audit} key={id + ":" + q.data.version} gid={id!} dep={dep} version={q.data.version}
+              statement={q.data.statement ?? "Protected complaint · verify privately"} locality={q.data.locality} />
           )}
           <Panel title={label("Case history")}>
             {q.data.events.map((e, i) => <p key={i}><time>{stamp(e.at, lang)}</time> · {pretty(e.status)}</p>)}

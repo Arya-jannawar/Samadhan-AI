@@ -8,13 +8,12 @@ import {
 } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { LockKeyhole } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { session, api } from "./api";
 import { profile } from "./contracts";
 import { Button } from "./components/ui/button";
 import { Field, Notice, useAction } from "./common";
 import { useLang } from "./i18n";
-import { ProductPreview } from "./landing";
 import { PendingRegistration } from "./pendingRegistration";
 
 export function Protected() {
@@ -40,22 +39,35 @@ export function Auth({ registering = false }: { registering?: boolean }) {
     handleSubmit,
     formState: { errors },
   } = useForm<{ display_name: string; email: string; password: string }>();
+  const me = useSyncExternalStore(session.subscribe, session.get);
   const to =
     typeof loc.state?.to === "string" &&
     /^\/(?:intake|draft|track|dashboard|whatsapp-sandbox|citizen)(?:\/|\?|$)/.test(loc.state.to)
       ? loc.state.to
       : "/dashboard";
+  if (me && !registering) return <Navigate to={to} replace />;
   return (
     <section className="auth-split">
       <div className="auth-intro">
-        <p className="product-kicker">{t("portal")}</p>
+        <img src="/neighborhood.png" alt="" />
         <p className="product-title">{tr("From report to resolution", "शिकायत से समाधान तक", "तक्रारीपासून समाधानापर्यंत")}</p>
-        <ProductPreview />
+
       </div>
       <div className="auth-form">
-          <span className="tile-icon mb-4"><LockKeyhole /></span>
+          <span className="product-kicker">{t("portal")}</span>
           <h1 className="product-title">{t(registering ? "register" : "login")}</h1>
-          <p>{t("authNote")}</p>
+          {import.meta.env.VITE_DEMO_LOGIN === "true" && !registering && (
+            <>
+              <Button className="w-full" variant="secondary" disabled={a.pending}
+                onClick={() => a.act(async () => {
+                  await session.demo("citizen");
+                  nav(to, { replace: true });
+                })}>
+                {tr("Try citizen demo", "नागरिक डेमो देखें", "नागरिक डेमो पहा")} <ArrowRight size={17}/>
+              </Button>
+              <div className="signin-divider">{tr("or use your email", "या ईमेल से", "किंवा ईमेलने")}</div>
+            </>
+          )}
           {loc.state?.created && (
             <p
               role="status"
@@ -137,6 +149,11 @@ export function Auth({ registering = false }: { registering?: boolean }) {
               {t(registering ? "login" : "register")}
             </Link>
           </p>
+          {import.meta.env.VITE_DEMO_LOGIN === "true" && (
+            <a className="portal-switch" href="http://127.0.0.1:5174/">
+              <ShieldCheck size={17}/> {tr("Officer and police sign-in","अधिकारी और पुलिस लॉगिन","अधिकारी आणि पोलीस लॉगिन")}
+            </a>
+          )}
       </div>
     </section>
   );

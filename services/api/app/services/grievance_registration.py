@@ -103,7 +103,10 @@ def confirm(
         validate_transition(draft.state, "confirmed")
         if not draft.complaint_text.strip():
             raise DomainError("draft_incomplete", "Draft requires a complaint", 409)
-        now = datetime.now(UTC)
+        from app.services import live_cases as live
+
+        snapshot = live.active(db)
+        now = live.clock(snapshot) if snapshot else datetime.now(UTC)
         # All present candidates remain provisional. Only a separately reviewed
         # authoritative classification may be snapshotted; no routing is inferred.
         category = None
@@ -143,6 +146,7 @@ def confirm(
                 .values(
                     id=grievance_id,
                     reference=reference,
+                    created_at=now,
                     source_draft_id=draft_id,
                     owner_id=actor_id,
                     category_id=category.id if category else None,
@@ -172,9 +176,12 @@ def confirm(
                 actor_type="HUMAN",
                 correlation_id=request_correlation_id.get(),
                 reason_code="review_required",
+                created_at=now,
             )
         )
         db.flush()
+        if snapshot and category and category.external_id in snapshot.policy["categories"]:
+            live.refresh(db, grievance, snapshot, category.external_id, now, "Confirmed classification")
         enqueue(db, grievance.id, "registered", grievance.id, request_correlation_id.get())
         if receipt_service and dialect == "sqlite":
             from app.services.routine_receipt import issue_if_eligible

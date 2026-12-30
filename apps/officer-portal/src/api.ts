@@ -1,3 +1,4 @@
+import { portalSession } from "../../../packages/ui/portal-session";
 import { z } from "zod";
 import { QueryClient } from "@tanstack/react-query";
 import { profile, token as tokenSchema } from "./contracts";
@@ -18,52 +19,16 @@ export const cache = new QueryClient({
     mutations: { retry: false },
   },
 });
-type Account = z.infer<typeof profile>;
-let secret = "",
-  account: Account | null = null,
-  expiry: ReturnType<typeof setTimeout> | undefined,
-  epoch = 0;
-const listeners = new Set<() => void>();
-export const session = {
-  get: () => account,
-  subscribe: (f: () => void) => {
-    listeners.add(f);
-    return () => {
-      listeners.delete(f);
-    };
-  },
-  logout() {
-    epoch++;
-    secret = "";
-    account = null;
-    clearTimeout(expiry);
-    cache.clear();
-    listeners.forEach((f) => f());
-  },
-  async login(email: string, password: string) {
-    this.logout();
-    const before = epoch;
-    const data = await api("/auth/login", tokenSchema, {
-      method: "POST",
-      body: { email, password },
-    });
-    if (epoch !== before) throw new ApiError(401);
-    secret = data.access_token;
-    expiry = setTimeout(
-      () => this.logout(),
-      Math.min(data.expires_in * 1000, 2147483647),
-    );
-    try {
-      const me = await api("/auth/me", profile);
-      if (epoch !== before) throw new ApiError(401);
-      account = me;
-      listeners.forEach((f) => f());
-    } catch (e) {
-      if (epoch === before) this.logout();
-      throw e;
-    }
-  },
-};
+export const session = portalSession<z.infer<typeof profile>>({
+  lab: import.meta.env.VITE_DEMO_LOGIN === "true",
+  clear: () => cache.clear(),
+  cancelled: () => new ApiError(401),
+  login: (email, password) => api("/auth/login", tokenSchema, {
+    method: "POST", body: { email, password },
+  }),
+  demo: role => api("/demo/" + role, tokenSchema, { method: "POST" }),
+  profile: () => api("/auth/me", profile),
+});
 type Options = {
   method?: "GET" | "POST" | "PATCH";
   body?: unknown;
@@ -75,9 +40,8 @@ export async function api<T>(
   schema: z.ZodType<T>,
   opts: Options = {},
 ): Promise<T> {
-  const start = epoch,
-    auth = secret,
-    method = opts.method ?? "GET";
+  const { epoch: start, token: auth } = session.credentials();
+  const method = opts.method ?? "GET";
   const headers: Record<string, string> = {
     Accept: "application/json",
     "X-Correlation-ID": crypto.randomUUID(),
@@ -99,14 +63,14 @@ export async function api<T>(
       credentials: "omit",
       redirect: "error",
     });
-    if (start !== epoch) throw new ApiError(401);
+    if (start !== session.credentials().epoch) throw new ApiError(401);
     if (!res.ok) {
       if (res.status === 401 && auth) session.logout();
       throw new ApiError(res.status);
     }
     const parsed = schema.safeParse(await (opts.download ? res.blob() : res.json()));
     if (!parsed.success) throw new ApiError(502);
-    if (start !== epoch) throw new ApiError(401);
+    if (start !== session.credentials().epoch) throw new ApiError(401);
     return parsed.data;
   } catch (e) {
     if (e instanceof ApiError) throw e;

@@ -15,20 +15,26 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api.v1.auth import router as auth_router
 from app.api.v1.grievance_drafts import router as draft_router
 from app.api.v1.grievances import router as grievance_router
+from app.api.v1.whatsapp import cloud_router
 from app.core.config import settings
 from app.core.errors import DomainError, domain_error_handler
 from app.core.logging import configure_logging, request_correlation_id
+from app.core.whatsapp import WhatsAppSettings
 from app.db.session import get_db
 from app.services.auth import event
 
 
-def create_app() -> FastAPI:
+def create_app(*, cloud: WhatsAppSettings | None = None) -> FastAPI:
     configure_logging(settings.log_level)
     app = FastAPI(title=settings.app_name, version="0.1.0")
     app.add_exception_handler(DomainError, domain_error_handler)
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
     app.include_router(draft_router, prefix=settings.api_v1_prefix)
     app.include_router(grievance_router, prefix=settings.api_v1_prefix)
+    if cloud and cloud.enabled:
+        if not settings.auth_enabled:
+            raise ValueError("WhatsApp requires SAMADHAN_AUTH_ENABLED=true")
+        app.include_router(cloud_router(cloud), prefix=settings.api_v1_prefix)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
@@ -83,6 +89,7 @@ def create_app() -> FastAPI:
             if request.url.path.startswith(
                 (
                     f"{settings.api_v1_prefix}/grievance-drafts",
+                    f"{settings.api_v1_prefix}/whatsapp/",
                     f"{settings.api_v1_prefix}/grievances",
                 )
             ):
@@ -114,4 +121,4 @@ def create_app() -> FastAPI:
     return app
 
 
-app = create_app()
+app = create_app(cloud=WhatsAppSettings())

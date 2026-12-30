@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { z } from "zod";
 import { api, ApiError, cache, session } from "./api";
-import { grievance } from "./contracts";
+import { grievance, workflow } from "./contracts";
 import { useLang } from "./i18n";
 
 const changeEvent = "samadhan-registration-change";
@@ -11,16 +11,17 @@ const confirmation = z.object({
   expected_version: z.number().int().positive(),
   preview_token: z.string().min(1).max(4096),
 });
-const entry = z.object({ draft: z.uuid(), confirmation });
+const gate = workflow.pick({run:true,revision:true,interrupt_id:true});
+const entry = z.object({ draft: z.uuid(), confirmation, gate:gate.optional() });
 type Pending = z.infer<typeof entry>;
 const activeRequests = new Set<string>();
 
 // Keep only the signed approval for an already saved draft in this browser tab.
 // It cannot authenticate a user or confirm anyone else's draft.
-export function rememberRegistration(draft: string, payload: Pending["confirmation"]) {
+export function rememberRegistration(draft: string, payload: Pending["confirmation"], checkpoint?: Pending["gate"]) {
   const actor = session.get()?.id;
   if (!actor) throw new ApiError(401);
-  const item = entry.parse({ draft, confirmation: payload });
+  const item = entry.parse({ draft, confirmation: payload, gate:checkpoint });
   const key = prefix(actor) + draft;
   sessionStorage.setItem(key, JSON.stringify(item));
   activeRequests.add(key);
@@ -50,6 +51,25 @@ function entries(actor: string): [string, Pending][] {
   return result;
 }
 
+async function retryConfirmation(item: Pending, signal: AbortSignal) {
+  if (!item.gate) {
+    return api("/grievance-drafts/" + item.draft + "/confirm", grievance, {
+      method: "POST", body: item.confirmation, signal,
+    });
+  }
+  const {run, revision, interrupt_id}=item.gate;
+  const url="/workflows/"+run;
+  let state=await api(url,workflow,{signal});
+  if (state.outcome==="waiting" && state.gate==="confirmation" &&
+      state.revision===revision && state.interrupt_id===interrupt_id) {
+    state=await api(url+"/resume",workflow,{method:"POST",signal,
+      body:{decision:"confirm",revision,interrupt_id,confirmation:item.confirmation}});
+  }
+  if (state.outcome==="running") throw new ApiError(503);
+  if (!state.registered_grievance) throw new ApiError(409);
+  return api("/grievances/"+state.registered_grievance,grievance,{signal});
+}
+
 export function PendingRegistration({ actor }: { actor: string }) {
   const { tr } = useLang();
   const [count, setCount] = useState(0);
@@ -76,11 +96,7 @@ export function PendingRegistration({ actor }: { actor: string }) {
           if (disposed || session.get()?.id !== actor) return;
           if (activeRequests.has(key)) continue;
           try {
-            const saved = await api("/grievance-drafts/" + item.draft + "/confirm", grievance, {
-              method: "POST",
-              body: item.confirmation,
-              signal: abort.signal,
-            });
+            const saved = await retryConfirmation(item,abort.signal);
             if (disposed) return;
             sessionStorage.removeItem(key);
             setRegistered(saved);

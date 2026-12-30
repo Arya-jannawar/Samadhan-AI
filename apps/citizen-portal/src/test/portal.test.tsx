@@ -524,3 +524,29 @@ describe("fictional Phase 9 citizen decisions", () => {
     },
   );
 });
+
+it("pairs a WhatsApp number in Settings and lets the citizen revoke it", async () => {
+  let linked = false;
+  backend((path, init) => {
+    if (path !== "/whatsapp/link") return;
+    if (init.method === "POST") {
+      expect(JSON.parse(String(init.body))).toEqual({ phone: "+919000000001", language: "en" });
+      return { code: "fictional-code" };
+    }
+    if (init.method === "DELETE") linked = false;
+    return { linked, business_number: "919000000002" };
+  });
+  await login();
+  page("/citizen/settings");
+  await screen.findByText("Get linking code");
+  fill("WhatsApp number with country code", "+919000000001");
+  press("Get linking code");
+  await screen.findByText("LINK fictional-code");
+  expect(screen.getByText("+919000000002")).toHaveAttribute("href", "https://wa.me/919000000002");
+  linked = true;
+  press("Check connection");
+  await screen.findByText("Unlink WhatsApp");
+  press("Unlink WhatsApp");
+  await screen.findByText("Get linking code");
+  expect(linked).toBe(false);
+});

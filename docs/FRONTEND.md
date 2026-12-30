@@ -15,7 +15,7 @@ The citizen and officer portals share a navy, blue and green design system with 
 
 Start the portals against the configured backend using the [local setup](LOCAL_SETUP.md) or the [judging lab instructions](../README.md#run-the-windows-judging-lab). The original routes remain available.
 
-The current API supports turn-based draft intake, case-scoped work orders and historical evidence, per-case notifications and read-only administrative directories. Live WhatsApp, streaming chat, password recovery, global evidence search, notification read receipts and administrative writes require additional API capabilities. Charts display available counts without extrapolating compliance rates or comparison periods.
+The current API supports turn-based draft intake, case-scoped work orders and historical evidence, per-case notifications and read-only administrative directories. The [optional WhatsApp integration](WHATSAPP.md) adds number linking in citizen settings and text intake. Streaming chat, password recovery, global evidence search, notification read receipts and administrative writes require additional API capabilities. Charts display available counts without extrapolating compliance rates or comparison periods.
 
 
 ## Public landing page

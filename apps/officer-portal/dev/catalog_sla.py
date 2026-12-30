@@ -1,17 +1,55 @@
 """Bind provisional elapsed-day policies only from the reviewed local organizer import."""
 
-from datetime import UTC
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 
 from app.models import Category, ImportRun
-from app.schemas.sla import Policy
+from app.schemas.sla import Policy, Signals
+from app.services import live_cases as live
 from app.services.review_source import APPROVED_HASHES
 from app.services.sla import SlaService
-from app.services.sla_analysis import utc
+from app.services.sla_analysis import deadline, utc
 
 
 class CatalogSla(SlaService):
+    def _view(self, db, actor, gid, now, *, bind=False):
+        work = live.current(db, gid)
+        if not work:
+            return super()._view(db, actor, gid, now, bind=bind)
+        from app.models import Grievance
+        from app.services.sla import chronology
+
+        row = db.get(Grievance, gid)
+        now = live.clock(live.active(db))
+        view = super()._view(db, actor, gid, now, bind=False)
+        start, resolution, _ = chronology(db, row, now)
+        if not start or not row.department_id:
+            return view
+        policy = Policy(
+            category_id=row.category_id,
+            department_id=row.department_id,
+            version=work.rule["version"],
+            days=work.rule["days"],
+            priority=work.rule["priority"],
+            effective_from=start,
+            provenance="provisional_category_master",
+        )
+        observed = deadline(
+            start,
+            datetime.fromisoformat(work.events[0]["deadline"]),
+            datetime.fromisoformat(work.deadline),
+            now,
+            resolution,
+        )
+        return view.model_copy(
+            update=dict(
+                policy=policy,
+                observed=observed,
+                risk=self.risk.assess(observed, policy, row.status, Signals(), view.history),
+            )
+        )
+
     def _policy(self, db, row, start):
         run = db.scalar(
             select(ImportRun).where(

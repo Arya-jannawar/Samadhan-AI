@@ -551,9 +551,9 @@ export function Channels({ lab }: { lab: boolean }) {
                     "भाषा निवडा व गोलावर टॅप करा. ध्वनी नोंद स्थानिक नमुन्यात उपलब्ध आहे.",
                   )
                 : tr(
-                    "The local sandbox can save a draft. Live WhatsApp is unavailable.",
-                    "स्थानीय सैंडबॉक्स में मसौदा बनता है। लाइव WhatsApp उपलब्ध नहीं है।",
-                    "स्थानिक सँडबॉक्समध्ये मसुदा बनतो. थेट WhatsApp उपलब्ध नाही.",
+                    "If WhatsApp is enabled, link your number in Settings to save drafts.",
+                    "WhatsApp उपलब्ध होने पर मसौदे सहेजने के लिए सेटिंग्स में अपना नंबर जोड़ें।",
+                    "WhatsApp उपलब्ध असल्यास मसुदे जतन करण्यासाठी सेटिंग्जमध्ये तुमचा क्रमांक जोडा.",
                   )}
             </details>
           )}

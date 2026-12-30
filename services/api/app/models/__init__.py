@@ -5,6 +5,7 @@ from app.models import duplicates as duplicates
 from app.models import field_review as field_review
 from app.models import review as review
 from app.models import sla as sla
+from app.models import whatsapp as whatsapp
 from app.models.attachment import DraftAttachment
 from app.models.clarification import ClarificationAnswer
 from app.models.core import (

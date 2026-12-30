@@ -64,13 +64,21 @@ def _scope(db, actor, dep, gid, *, write=False):
     ))
     if row is None:
         raise casework.hidden()
-    check_scope(db, gid)
+    # The live lab also has protected photo policies. Require the case-specific
+    # mandates checked by visible(), and never expose the complaint in this view.
+    if not db.info.get("live_policy"):
+        check_scope(db, gid)
     return row
 
 
-def _view(row):
+def _view(row,db=None):
+    verdict=None
+    if db and db.info.get("live_policy"):
+        from app.services.live_cases import Verdict
+        decision=db.get(Verdict,row.id)
+        verdict=decision.approved if decision else None
     return {
-        "id": row.id, "case_version": row.case_version, "created_at": row.created_at,
+        "approved":verdict, "id": row.id, "case_version": row.case_version, "created_at": row.created_at,
         "requires_human_review": True, **row.observations,
     }
 
@@ -117,7 +125,7 @@ def field_reviews(dep: UUID, gid: UUID, actor: Actor, sessions: Sessions,
                   limit: Limit = 25, offset: Offset = 0):
     with casework.transaction(sessions) as db:
         _scope(db, actor.id, str(dep), str(gid))
-        return [_view(row) for row in db.scalars(
+        return [_view(row,db) for row in db.scalars(
             select(FieldReview).where(FieldReview.grievance_id == str(gid))
             .order_by(FieldReview.created_at.desc(), FieldReview.id).limit(limit).offset(offset)
         )]
