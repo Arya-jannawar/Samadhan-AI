@@ -122,6 +122,16 @@ def after_transfer(db, parent, previous_version, transfer_audit, correlation):
     if len(requests) != 1:
         return
     child = requests[0]
+    if db.info.get("live_policy"):
+        from app.services.live_cases import active, current
+
+        work = current(db, child.id)
+        if (
+            not work or work.rule["version"] != active(db).version
+            or work.rule["review"] or work.rule["protected"] or work.rule["missing"]
+            or work.rule["evidence"] != "original" or work.rule["department"] != "D020"
+        ):
+            return
     draft = db.get(GrievanceDraft, child.source_draft_id)
     if (
         not draft

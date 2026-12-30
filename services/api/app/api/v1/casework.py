@@ -31,6 +31,7 @@ from app.models.sla import SlaAdjustment, SlaAlert, SlaClock, SlaProposal
 from app.schemas.grievance_draft import DraftView
 from app.services import casework as cases
 from app.services import catalog_advisory, routing_correction
+from app.services import live_cases as live
 from app.services.audit import AuditInput, append_audit
 from app.services.authorization import authorize
 from app.services.officer_advisory import officer_advisory
@@ -77,7 +78,7 @@ def proposal_labels(gid: UUID, actor: Actor, sessions: Sessions):
             raise cases.hidden()
         require_read(db, actor.id, draft.owner_id)
         category = db.get(Category, draft.proposed_category_id) if draft.proposed_category_id else None
-        department = db.get(Department, category.responsible_department_id) if category else None
+        department = db.get(Department, live.effective_department(db,category,draft.taluka)) if category else None
         return dict(version=draft.version, advisory=catalog_advisory.suggest(db, draft.complaint_text),
                     category_id=category.id if category else None,
                     category=(category.source_payload.get("subcategory") or category.name) if category else None,
@@ -166,8 +167,11 @@ def queue(
             )
         if submitted:
             q = q.where(func.date(Grievance.created_at) == submitted.isoformat())
+        assigned=last_assignment()
+        if db.info.get("live_policy"):
+            assigned=func.coalesce(select(live.Work.assignee).where(live.Work.grievance==Grievance.id).correlate(Grievance).scalar_subquery(),assigned)
         if assignment:
-            q = q.where(last_assignment() == (actor.id if assignment == "mine" else None))
+            q = q.where(assigned == (actor.id if assignment == "mine" else None))
         if sla:
             q = q.where(
                 exists(
@@ -187,12 +191,12 @@ def queue(
         counts["mine"] = db.scalar(
             select(func.count())
             .select_from(Grievance)
-            .where(Grievance.id.in_(ids), last_assignment() == actor.id)
+            .where(Grievance.id.in_(ids), assigned == actor.id)
         )
         counts["unassigned"] = db.scalar(
             select(func.count())
             .select_from(Grievance)
-            .where(Grievance.id.in_(ids), last_assignment().is_(None))
+            .where(Grievance.id.in_(ids), assigned.is_(None))
         )
         counts.update(
             dict(
@@ -246,8 +250,11 @@ def detail(
         if row is None:
             raise cases.hidden()
         cat = db.get(Category, row.category_id) if row.category_id else None
+        work=live.current(db,row.id)
         show_text = (
-            cat is not None
+            not (work and work.rule["protected"])
+            and (not work or row.sensitive_snapshot is False)
+            and cat is not None
             and cat.is_identity_hiding is False
             and row.identity_hiding_snapshot is False
         )
@@ -266,13 +273,15 @@ def detail(
                 item["note"] = None
         return dict(
             **cases.summary(row),
+            live=work.view() if work else None,
+            answers=work.answers if work and show_text else {},
             policy=cases.policy_gate(row, cat),
             citizen_service=(referred.source_payload.get('subcategory') or referred.name) if referred else None,
             advisory=advisory,
             statement=row.complaint_text if show_text else None,
             locality=row.locality if show_text else None,
             taluka=row.taluka if show_text else None,
-            assignee=assignment.assignee_id
+            assignee=work.assignee if work and work.assignee else assignment.assignee_id
             if assignment and assignment.department_id == str(dep)
             else None,
             history=decisions,
@@ -306,9 +315,15 @@ def detail(
 def options(dep: UUID, actor: Actor, sessions: Sessions, limit: Limit = 50, offset: Offset = 0):
     with cases.transaction(sessions) as db:
         cases.visible(db, actor.id, str(dep))
+        snapshot=live.active(db)
+        eligible=Category.responsible_department_id == str(dep)
+        if snapshot:
+            code=db.get(Department,str(dep)).external_id
+            codes=[key for key,c in snapshot.policy["categories"].items() if c["responsible_department_id"]==code or any(local["department_id"]==code for local in snapshot.policy["local"].get(key,{}).values())]
+            eligible=eligible | Category.external_id.in_(codes)
         categories = db.scalars(
             select(Category)
-            .where(Category.responsible_department_id == str(dep))
+            .where(eligible)
             .order_by(Category.name, Category.id)
             .limit(limit)
             .offset(offset)
@@ -368,16 +383,20 @@ def resolutions(gid: UUID, actor: Actor, sessions: Sessions, request: Request, l
                     and db.scalar(select(ImportRun.id).where(ImportRun.dataset_name == "grievance_category_master",
                           ImportRun.checksum == APPROVED_HASHES["grievance_category_master"], ImportRun.status == "completed").limit(1))):
                 target_days = int(days)
+        work=live.current(db,row.id)
         clock = db.get(SlaClock, row.id)
         adjusted = db.scalar(select(SlaAdjustment.deadline).where(SlaAdjustment.grievance_id == row.id)
                              .order_by(SlaAdjustment.version.desc()).limit(1)) if clock else None
         return dict(
-            department=f"{department.external_id} · {department.name}" if department else None,
+            department=work.rule["name"] if work else (
+                f"{department.external_id} · {department.name}" if department else None
+            ),
             progress=[dict(action=a, at=t) for a, t in db.execute(
                 select(CaseDecision.action, CaseDecision.created_at).where(CaseDecision.grievance_id == row.id)
                 .order_by(CaseDecision.version.desc()).limit(limit).offset(offset))],
-            service_target_days=target_days,
-            deadline=adjusted or (clock.original_deadline if clock else None),
+            live=work.view() if work else None,
+            service_target_days=work.rule["days"] if work else target_days,
+            deadline=work.deadline if work else adjusted or (clock.original_deadline if clock else None),
             status=row.status,
             version=row.version,
             routing_targets=[dict(id=d.id, name=d.name) for d in routing_correction.targets(db, actor.id, row)]

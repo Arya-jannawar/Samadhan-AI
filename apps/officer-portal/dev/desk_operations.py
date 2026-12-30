@@ -24,6 +24,7 @@ from app.models.department_task import DepartmentTask, DepartmentTaskEvent
 from app.models.duplicates import DuplicateGroup, DuplicateMember
 from app.models.sla import SlaAdjustment, SlaAlert, SlaClock
 from app.services import casework as cases, department_tasks as tasks
+from app.services import live_cases as live
 from app.services.audit import AuditInput, append_audit
 from app.services.authorization import authorize
 from app.services.duplicates import DuplicateService
@@ -111,12 +112,18 @@ def referral_options(gid: UUID, actor: Actor, sessions: Sessions):
             if open_review
             else []
         )
+        snapshot=live.active(db)
+        def label(category,department):
+            if snapshot and category.external_id in snapshot.policy["categories"]:
+                rule=live.evaluate(snapshot.policy,category.external_id,row.taluka,live.clock(snapshot),{})
+                return f"{category.external_id} · {category.source_payload['subcategory']} / {rule['department']} · {rule['name']}"
+            return f"{department.external_id} · {department.name} / {category.source_payload.get('subcategory') or category.name}"
         return dict(
             selected=saved.category_id if saved else None,
             options=[
                 dict(
                     id=c.id,
-                    label=f"{d.external_id} · {d.name} / {c.source_payload.get('subcategory') or c.name}",
+                    label=label(c,d),
                 )
                 for c, d in options
             ],
@@ -148,6 +155,9 @@ def refer(gid: UUID, body: Referral, actor: Actor, sessions: Sessions, request: 
         category = db.get(Category, str(body.category))
         if not category:
             raise cases.hidden()
+        snapshot=live.active(db)
+        if snapshot and category.external_id in snapshot.policy["categories"]:
+            live.refresh(db,row,snapshot,category.external_id,live.clock(snapshot),"Citizen service referral")
         audit = append_audit(
             db,
             AuditInput(
@@ -165,7 +175,7 @@ def refer(gid: UUID, body: Referral, actor: Actor, sessions: Sessions, request: 
             IntakeReferral(
                 grievance_id=row.id,
                 category_id=category.id,
-                department_id=category.responsible_department_id,
+                department_id=live.effective_department(db,category,row.taluka),
                 audit_id=audit.id,
             )
         )

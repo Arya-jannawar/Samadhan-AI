@@ -105,11 +105,6 @@ const words = {
   email: ["Email address", "ईमेल पता", "ईमेल पत्ता"],
   password: ["Password", "पासवर्ड", "पासवर्ड"],
   name: ["Display name", "नाम", "नाव"],
-  authNote: [
-    "Your session ends when you reload or sign out.",
-    "पृष्ठ फिर खोलने या साइन आउट करने पर सत्र समाप्त होगा।",
-    "पृष्ठ रीलोड केल्यावर किंवा साइन आउट केल्यावर सत्र संपेल.",
-  ],
   passwordHint: [
     "Use 12–128 characters.",
     "12–128 अक्षर उपयोग करें।",

@@ -508,20 +508,20 @@ function Conversation({ initial }: { initial: Draft }) {
     let settle: ReturnType<typeof rememberRegistration> | undefined;
     let keepPending = false;
     try {
+      try {
+        settle = rememberRegistration(d.id, payload, active ? f : undefined);
+      } catch (error) {
+        if (!navigator.onLine) throw error;
+      }
+      if (!navigator.onLine) {
+        keepPending = true;
+        setAmbiguous(true);
+        return;
+      }
       if (active) {
         await resume("confirm", { confirmation: payload });
         clear();
       } else {
-        try {
-          settle = rememberRegistration(d.id, payload);
-        } catch (error) {
-          if (!navigator.onLine) throw error;
-        }
-        if (!navigator.onLine) {
-          keepPending = true;
-          setAmbiguous(true);
-          return;
-        }
         const g = await api(url + "/confirm", grievance, {
           method: "POST",
           body: payload,

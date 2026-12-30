@@ -6,10 +6,10 @@ import { Button } from "./components/ui/button";
 import { comparePhotos, describePhoto } from "./photoComparison";
 import { Notice, Panel, useAction, useRead } from "./ui";
 
-const photo = z.object({ media: z.enum(["image/png", "image/jpeg"]), sha256: z.string() });
+const photo = z.object({ locality:z.string().nullish(), captured_at:z.string().nullish(), media: z.enum(["image/png", "image/jpeg"]), sha256: z.string() });
 const review = z.object({
   id: z.uuid(), case_version: z.number(), created_at: z.string(),
-  exact_reuse: z.boolean(), reported_match: z.string(), requires_human_review: z.literal(true),
+  approved:z.boolean().nullish(), changed_regions:z.number(), exact_reuse: z.boolean(), reported_match: z.string(), requires_human_review: z.literal(true),
   before: photo, after: photo,
 });
 
@@ -26,8 +26,8 @@ async function encodePhoto(file: File, locality: string, captured: string) {
   };
 }
 
-export function FieldVerification({ statement, locality, dep, gid, version }: {
-  statement: string; locality: string | null; dep: string; gid: string; version: number;
+export function FieldVerification({ senior, statement, locality, dep, gid, version }: {
+  senior?:boolean; statement: string; locality: string | null; dep: string; gid: string; version: number;
 }) {
   const before = useRef<HTMLInputElement>(null);
   const after = useRef<HTMLInputElement>(null);
@@ -70,7 +70,18 @@ export function FieldVerification({ statement, locality, dep, gid, version }: {
   return <Panel title="Field photo review">
     <Notice error={entries.error || download.error} />
     {entries.data?.map(row => <article key={row.id}>
-      <p>{row.created_at.slice(0, 10)} · Case version {row.case_version} · Human review required</p>
+      <p>{row.created_at.slice(0, 10)} · Case version {row.case_version} · {row.approved==null?"Human review required":row.approved?"Human review complete":"Further evidence requested"}</p>
+      <p>{row.changed_regions} of 64 regions changed. Check the reported issue against both originals.</p>
+      <p>{!row.before.locality || !row.after.locality ? "Location missing · request a landmark" :
+        place(row.before.locality)!==place(row.after.locality) || (locality && place(locality)!==place(row.after.locality)) ?
+        "Location mismatch · verify the site" : "Entered locations match"}</p>
+      <p>{!row.before.captured_at || !row.after.captured_at ? "Time missing · request original timestamps" :
+        row.before.captured_at>=row.after.captured_at?"Check capture order":"Entered times are in order"}</p>
+      {senior && row.approved==null && row.case_version===version && import.meta.env.VITE_LIVE_POLICY==="true" &&
+        [false,true].map(approved=><Button key={String(approved)} disabled={download.busy || (approved && row.exact_reuse)}
+          onClick={()=>void download.act(async()=>{
+            await api("/live/verify/"+row.id,z.object({saved:z.literal(true)}),{method:"POST",body:{approved}});
+          })}>{approved?"I verified the repair evidence":"Request more evidence"}</Button>)}
       <p>{row.exact_reuse ? "Identical file contents" : "Reported visual result: " + row.reported_match}</p>
       {(["before", "after"] as const).map(side => (
         <Button key={side} type="button" disabled={download.busy} onClick={() => void download.act(async () => {

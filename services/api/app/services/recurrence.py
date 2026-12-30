@@ -55,7 +55,7 @@ def recurrence_candidates(db, actor: str, department: str) -> dict:
             Grievance.identity_hiding_snapshot.is_(False),
             Category.is_sensitive.is_(False),
             Category.is_identity_hiding.is_(False),
-            Category.responsible_department_id == department,
+            db.info.get("live_policy",False) or Category.responsible_department_id == department,
             Grievance.locality.is_not(None),
             Grievance.taluka.is_not(None),
         )

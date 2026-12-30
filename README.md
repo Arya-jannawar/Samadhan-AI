@@ -2,6 +2,10 @@
 
 Team BedRock built Samadhan AI for the HackFusion district grievance challenge. A citizen describes an issue, checks the proposed details and confirms registration. Officers see cases within their mandate, investigate them and record actions. The citizen can accept the outcome or dispute it and reopen the case.
 
+## HackFusion extensions
+
+Run `bash scripts/policy-lab.sh` for the persistent V1–V4 demo, including the live policy desk and simulated clock. See the [seven extension walkthrough](docs/EXTENSIONS_STATUS.md) for setup, staff roles and acceptance scenarios.
+
 ## What judges can exercise
 
 - **Routine correction.** In organizer category C028, an authorized officer transfers the original grievance to the correct department. The backend verifies the transfer before automatically resolving the separate routing-correction request and issuing its receipt. The physical grievance keeps its own status and SLA.
@@ -10,6 +14,8 @@ Team BedRock built Samadhan AI for the HackFusion district grievance challenge. 
 - **Local AI pilot.** Qwen proposes structured fields, multilingual E5 compares ordinary catalog labels and scoped historical passages, and Whisper produces an editable transcript. Pilot inputs are explicit fictional fixtures. The officer's ordinary-case extractive summary and sentiment use a separate local model. Its score is uncalibrated.
 
 ## Architecture and API
+
+The [optional WhatsApp Cloud API integration](docs/WHATSAPP.md) lets citizens link their number in Settings, save drafts by text and check status. It is disabled by default and runs separately from the lab sandbox.
 
 | Component | Responsibility |
 |---|---|

@@ -1,3 +1,4 @@
+import { WhatsAppSettings } from "./WhatsAppSettings";
 import { PilotSpeech } from "./pilotSpeech";
 import { Resolutions } from "./resolutions";
 import { useState, useSyncExternalStore } from "react";
@@ -212,6 +213,7 @@ export function SettingsPage() {
       <dl className="tracking-facts"><dt>{t("name")}</dt><dd>{me?.display_name}</dd><dt>{t("email")}</dt><dd>{me?.email}</dd></dl>
       <Button type="button" variant="secondary" onClick={() => session.logout()}><LogOut size={15} />{t("logout")}</Button>
     </Panel>
+    <WhatsAppSettings />
     <Panel title={tr("Language and appearance", "भाषा और रूप", "भाषा आणि देखावा")}><Preferences /></Panel>
   </Frame>;
 }

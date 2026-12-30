@@ -1,3 +1,4 @@
+import { liveRule } from "./liveSchema";
 import { z } from "zod";
 export const profile = z.object({
   id: z.uuid(),
@@ -60,6 +61,8 @@ export const policyGate = z.object({
   advisory_withheld: z.boolean(),
 });
 export const detail = record.extend({
+  live: liveRule.nullish(),
+  answers: z.record(z.string(),z.union([z.string(),z.boolean(),z.number()])).optional(),
   policy: policyGate.optional(),
   advisory: advisory.optional(),
   citizen_service:z.string().nullable().optional(),
