@@ -60,3 +60,17 @@ Meta delivery-status webhook events (`value.statuses[]`) are matched by `provide
 3. In the Meta App Dashboard -> **WhatsApp -> Configuration**, verify the callback URL (`https://<your-tunnel>/api/v1/whatsapp/webhook`) and verify token, and ensure the `messages` webhook field is subscribed.
 4. Sign in to the Citizen Portal, open **Settings -> WhatsApp**, enter your authorized test recipient number, and click **Get linking code**.
 5. From that WhatsApp number, send `LINK <code>` to `WHATSAPP_BUSINESS_NUMBER`, then send `Hi` (verify no draft is created), then send a fictional complaint text (verify draft link reply and `sent`/`delivered`/`read` status updates in `whatsapp_receipts`).
+
+## 6. Feature 4 — Multilingual Conversation & Intent Detection
+
+| Component | File | Responsibility |
+| --- | --- | --- |
+| Multilingual NLU | `services/api/app/services/whatsapp_nlu.py` | Detects English, Hindi, Marathi, Hinglish, Roman Marathi, and mixed-language inputs; classifies 12 intents with deterministic rules first and optional schema-validated LLM fallback; extracts locality, taluka, date, urgency, and reference. |
+| Conversation State | `services/api/app/models/whatsapp.py` (`WhatsAppConversation`) | Persists `preferred_language`, `reply_style`, `current_intent`, `active_draft_id`, `supplied_fields`, `missing_fields`, `pending_confirmation`, and `authorized_reference` per `owner_id` across restarts. |
+| Migration | `services/api/alembic/versions/c8f12a4b5d67_whatsapp_conversations.py` | Creates `whatsapp_conversations` table on top of `b7e91f2a3c45`. |
+
+### Supported Intents & Guardrails
+- **Intents**: `greeting`, `new_grievance`, `complaint_clarification`, `grievance_confirmation`, `grievance_cancellation`, `status_tracking`, `resolution_dispute`, `general_info`, `help_request`, `emergency_sensitive`, `unrelated`, `spam_malicious`.
+- **Language switching**: Citizens can switch mid-conversation using `LANG EN`, `LANG HI`, `LANG MR`, `HINGLISH`, or `ROMAN MARATHI` (or natural phrases like `speak in hindi`).
+- **Clarification & confirmation**: Missing fields (`locality`, `taluka`, `incident_date`) are requested without repeating answered questions; citizens can correct fields before confirming (`CONFIRM` registers once via `preview()` + `confirm()`; `CANCEL` abandons the draft without registering).
+- **Responsible AI**: Prompt injection and officer impersonation are blocked (`spam_malicious`); emergency/sensitive complaints are flagged for human review and never auto-confirmed.

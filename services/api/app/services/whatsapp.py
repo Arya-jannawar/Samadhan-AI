@@ -10,12 +10,17 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.errors import DomainError
 from app.core.whatsapp import WhatsAppSettings
-from app.models import Grievance
-from app.models.whatsapp import WhatsAppLink, WhatsAppReceipt
+from app.models import Category, Grievance, GrievanceDraft
+from app.models.whatsapp import WhatsAppConversation, WhatsAppLink, WhatsAppReceipt
 from app.schemas.grievance_draft import DraftCreate
-from app.services.grievance_draft import create_draft, require_read
+from app.services.classification import classify_local
+from app.services.extraction import extract_local
+from app.services.grievance_draft import change_draft, create_draft, require_read
+from app.services.grievance_registration import confirm, preview
+from app.services.whatsapp_nlu import analyze_message
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +67,55 @@ def mask_phone(phone: str) -> str:
     return f"****{phone[-4:]}" if len(phone) >= 4 else "****"
 
 
+def _localized(style: str, en: str, hi: str, mr: str, hinglish: str | None = None, roman_mr: str | None = None) -> str:
+    return {
+        "en": en,
+        "hi": hi,
+        "mr": mr,
+        "hinglish": hinglish or hi,
+        "roman_marathi": roman_mr or mr,
+    }.get(style, en)
+
+
+def _missing_prompt(style: str, missing: list[str]) -> str:
+    labels = {
+        "en": {"locality": "locality/ward", "taluka": "taluka", "incident_date": "date (YYYY-MM-DD)"},
+        "hi": {"locality": "मोहल्ला/वार्ड", "taluka": "तालुका", "incident_date": "तारीख (YYYY-MM-DD)"},
+        "mr": {"locality": "परिसर/प्रभाग", "taluka": "तालुका", "incident_date": "तारीख (YYYY-MM-DD)"},
+        "hinglish": {"locality": "locality/ward", "taluka": "taluka", "incident_date": "date (YYYY-MM-DD)"},
+        "roman_marathi": {"locality": "parisar/ward", "taluka": "taluka", "incident_date": "tarikh (YYYY-MM-DD)"},
+    }
+    names = ", ".join(labels.get(style, labels["en"]).get(m, m) for m in missing)
+    return _localized(
+        style,
+        f"Draft saved. Please share: {names}.",
+        f"मसौदा सहेजा गया। कृपया बताएं: {names}।",
+        f"मसुदा जतन केला. कृपया कळवा: {names}.",
+        f"Draft save ho gaya. Kripya batayein: {names}.",
+        f"Draft save zhala. Krupaya sanga: {names}.",
+    )
+
+
+def _get_or_create_conversation(
+    db: Session, owner_id: str, default_lang: str, now: int
+) -> WhatsAppConversation:
+    conv = db.get(WhatsAppConversation, owner_id, with_for_update=True)
+    if conv is None:
+        conv = WhatsAppConversation(
+            owner_id=owner_id,
+            preferred_language=default_lang,
+            reply_style=default_lang,
+            current_intent="idle",
+            supplied_fields={},
+            missing_fields=[],
+            pending_confirmation=False,
+            updated_at=now,
+        )
+        db.add(conv)
+        db.flush()
+    return conv
+
+
 def reply_for(
     db: Session,
     cfg: WhatsAppSettings,
@@ -95,38 +149,238 @@ def reply_for(
         return "Link your WhatsApp number in Samadhan AI Settings first. " + settings_url
     if not is_text:
         return "Only text messages are supported. " + HELP
+    owner = link.owner_id
     if body.upper() == "STOP":
+        db.execute(delete(WhatsAppConversation).where(WhatsAppConversation.owner_id == owner))
         db.delete(link)
         return "WhatsApp unlinked."
-    owner = link.owner_id
     require_read(db, owner, owner)
-    if command == "TRACK":
-        case = db.scalar(
-            select(Grievance).where(
-                Grievance.owner_id == owner,
-                Grievance.reference == arg.upper(),
-                Grievance.sensitive_snapshot.is_(False),
-                Grievance.identity_hiding_snapshot.is_(False),
+    conv = _get_or_create_conversation(db, owner, link.language, now)
+    active_draft = None
+    if conv.active_draft_id:
+        row = db.get(GrievanceDraft, conv.active_draft_id)
+        if row and row.owner_id == owner and row.state != "confirmed" and row.state != "abandoned":
+            active_draft = row
+        else:
+            conv.active_draft_id = None
+            conv.pending_confirmation = False
+
+    nlu = analyze_message(
+        body,
+        current_lang=conv.preferred_language,
+        current_style=conv.reply_style,
+        has_active_draft=active_draft is not None,
+        pending_confirmation=conv.pending_confirmation,
+    )
+    conv.preferred_language = nlu.language
+    conv.reply_style = nlu.reply_style
+    conv.current_intent = nlu.intent
+    conv.updated_at = now
+    link.language = nlu.language
+    style = nlu.reply_style
+
+    if nlu.language_switched:
+        return _localized(
+            style,
+            "Language updated to English. " + HELP,
+            "भाषा हिंदी में बदल दी गई है। " + HELP,
+            "भाषा मराठीत बदलली आहे. " + HELP,
+            "Language Hinglish mein set ho gayi hai. " + HELP,
+            "Bhasha Roman Marathi madhe set keli ahe. " + HELP,
+        )
+
+    if nlu.intent == "spam_malicious":
+        return _localized(
+            style,
+            "Request blocked. Only authorized citizen grievance commands are supported. " + HELP,
+            "अनुरोध अस्वीकार किया गया। केवल अधिकृत नागरिक शिकायतें दर्ज की जा सकती हैं।",
+            "विनंती नाकारली. फक्त अधिकृत नागरिक तक्रारी नोंदवता येतात.",
+        )
+
+    if nlu.intent == "greeting":
+        return _localized(
+            style,
+            "Welcome to Samadhan AI. " + HELP,
+            "समाधान AI में आपका स्वागत है। " + HELP,
+            "समाधान AI मध्ये आपले स्वागत आहे. " + HELP,
+            "Samadhan AI mein aapka swagat hai. " + HELP,
+            "Samadhan AI madhe tumche swagat ahe. " + HELP,
+        )
+
+    if nlu.intent in ("help_request", "unrelated"):
+        return HELP
+
+    if nlu.intent == "general_info":
+        return _localized(
+            style,
+            "Samadhan AI helps you save grievance drafts, clarify details, and track cases after portal confirmation. "
+            + HELP,
+            "समाधान AI आपकी शिकायत का मसौदा सहेजने और स्थिति जानने में मदद करता है। " + HELP,
+            "समाधान AI तुमची तक्रार जतन करण्यात आणि स्थिती तपासण्यात मदत करते. " + HELP,
+        )
+
+    if nlu.intent == "resolution_dispute":
+        return _localized(
+            style,
+            "To dispute or reopen a resolution, sign in to the portal: " + cfg.portal_url + "/track",
+            "समाधान पर आपत्ति दर्ज करने के लिए पोर्टल पर साइन इन करें: " + cfg.portal_url + "/track",
+            "निराकरणावर हरकत नोंदवण्यासाठी पोर्टलवर साइन इन करा: " + cfg.portal_url + "/track",
+        )
+
+    if nlu.intent == "status_tracking":
+        ref = nlu.entities.reference or (arg.upper() if command == "TRACK" else "") or conv.authorized_reference or ""
+        case = (
+            db.scalar(
+                select(Grievance).where(
+                    Grievance.owner_id == owner,
+                    Grievance.reference == ref,
+                    Grievance.sensitive_snapshot.is_(False),
+                    Grievance.identity_hiding_snapshot.is_(False),
+                )
             )
+            if ref
+            else None
         )
         if case:
+            conv.authorized_reference = case.reference
             return "Status: " + case.status.replace("_", " ")
         return "Sign in to check your grievance. " + cfg.portal_url + "/track"
-    normalized = " ".join(body.upper().split())
-    if normalized in GREETINGS:
-        return "Welcome to Samadhan AI. " + HELP
-    if normalized in COMMANDS or not 1 <= len(body) <= 10000:
+
+    if nlu.intent == "grievance_cancellation" and active_draft is not None:
+        with Session(bind=db.connection(), join_transaction_mode="create_savepoint") as owned:
+            change_draft(owned, owner, active_draft.id, active_draft.version, abandon=True)
+        conv.active_draft_id = None
+        conv.pending_confirmation = False
+        conv.supplied_fields = {}
+        conv.missing_fields = []
+        return _localized(
+            style,
+            "Draft cancelled. No grievance was registered.",
+            "मसौदा रद्द कर दिया गया। कोई शिकायत दर्ज नहीं की गई।",
+            "मसुदा रद्द केला. कोणतीही तक्रार नोंदवली गेली नाही.",
+            "Draft cancel kar diya gaya. Koi complaint register nahi hui.",
+            "Draft cancel kela. Kontihi takrar nondavli nahi.",
+        )
+
+    if nlu.intent == "grievance_confirmation" and active_draft is not None:
+        with Session(bind=db.connection(), join_transaction_mode="create_savepoint") as pv_db:
+            pv = preview(pv_db, owner, active_draft.id, settings, catalog=True)
+        with Session(bind=db.connection(), join_transaction_mode="create_savepoint") as owned:
+            grievance = confirm(
+                owned,
+                owner,
+                active_draft.id,
+                pv.draft.version,
+                pv.preview_token,
+                settings,
+                receipt_service=True,
+            )
+        conv.active_draft_id = None
+        conv.pending_confirmation = False
+        conv.supplied_fields = {}
+        conv.missing_fields = []
+        conv.authorized_reference = grievance.reference
+        return _localized(
+            style,
+            f"Grievance registered. Reference: {grievance.reference}",
+            f"शिकायत दर्ज हो गई। संदर्भ संख्या: {grievance.reference}",
+            f"तक्रार नोंदवली गेली. संदर्भ क्रमांक: {grievance.reference}",
+            f"Complaint register ho gayi. Reference: {grievance.reference}",
+            f"Takrar register zhali. Reference: {grievance.reference}",
+        )
+
+    if not 1 <= len(body) <= 10000:
         return HELP
-    # The protected draft service owns its session transaction. Its savepoint joins
-    # the receipt transaction so a crash cannot leave an unrecorded draft.
+
+    # Create or update the citizen's active draft through the existing protected draft service.
     with Session(bind=db.connection(), join_transaction_mode="create_savepoint") as owned:
-        draft = create_draft(owned, owner, DraftCreate(complaint_text=body, language=link.language))
-    prompt = {
-        "en": "Draft saved. Sign in to review and submit.",
-        "hi": "मसौदा सहेजा गया। जाँचने और जमा करने के लिए साइन इन करें।",
-        "mr": "मसुदा जतन केला. तपासून सादर करण्यासाठी साइन इन करा.",
-    }[link.language]
-    return f"{prompt} {cfg.portal_url}/draft/{draft.id}"
+        if active_draft is not None and nlu.intent == "complaint_clarification":
+            patch = {
+                "locality": nlu.entities.locality or active_draft.locality,
+                "taluka": nlu.entities.taluka or active_draft.taluka,
+                "language": nlu.language,
+            }
+            draft = change_draft(
+                owned,
+                owner,
+                active_draft.id,
+                active_draft.version,
+                changes={k: v for k, v in patch.items() if v is not None},
+            )
+        else:
+            draft = create_draft(
+                owned,
+                owner,
+                DraftCreate(
+                    complaint_text=body,
+                    locality=nlu.entities.locality,
+                    taluka=nlu.entities.taluka,
+                    language=nlu.language,
+                ),
+            )
+            conv.active_draft_id = draft.id
+            conv.pending_confirmation = False
+            conv.supplied_fields = {}
+
+        draft_row = owned.get(GrievanceDraft, draft.id)
+        extraction = extract_local(draft_row)
+        classification = classify_local(owned, draft_row.complaint_text, catalog=True)
+        cat_name = None
+        if classification.candidate_category_id:
+            cat = owned.get(Category, classification.candidate_category_id)
+            cat_name = cat.name if cat else None
+
+    supplied = dict(conv.supplied_fields or {})
+    if draft.locality:
+        supplied["locality"] = draft.locality
+    if draft.taluka:
+        supplied["taluka"] = draft.taluka
+    if nlu.entities.incident_date:
+        supplied["incident_date"] = nlu.entities.incident_date
+    elif extraction.incident_date:
+        supplied["incident_date"] = extraction.incident_date.isoformat()
+    if cat_name:
+        supplied["category"] = cat_name
+    supplied["urgency"] = nlu.entities.urgency
+    conv.supplied_fields = supplied
+    missing = [f for f in extraction.missing_information if f not in supplied]
+    conv.missing_fields = missing
+
+    draft_url = f"{cfg.portal_url}/draft/{draft.id}"
+    if nlu.intent == "emergency_sensitive":
+        conv.pending_confirmation = False
+        return (
+            _localized(
+                style,
+                "Urgent/sensitive draft saved for human review. Review and submit in the portal:",
+                "संवेदनशील/तत्काल मसौदा मानव समीक्षा के लिए सहेजा गया। पोर्टल पर जाँचें:",
+                "तात्काळ/संवेदनशील मसुदा मानवी तपासणीसाठी जतन केला. पोर्टलवर तपासा:",
+            )
+            + f" {draft_url}"
+        )
+
+    if not missing:
+        conv.pending_confirmation = True
+        summary = (
+            f"Category: {cat_name or 'Pending review'}, "
+            f"Locality: {supplied.get('locality')}, "
+            f"Taluka: {supplied.get('taluka')}, "
+            f"Date: {supplied.get('incident_date')}"
+        )
+        return (
+            _localized(
+                style,
+                f"Summary ({summary}). Reply CONFIRM to submit or CANCEL to discard.",
+                f"सारांश ({summary})। जमा करने के लिए CONFIRM या रद्द करने के लिए CANCEL लिखें।",
+                f"सारांश ({summary}). सादर करण्यासाठी CONFIRM किंवा रद्द करण्यासाठी CANCEL लिहा.",
+                f"Summary ({summary}). Submit ke liye CONFIRM ya cancel ke liye CANCEL bhejein.",
+                f"Saransh ({summary}). Submit sathi CONFIRM kinva cancel sathi CANCEL pathva.",
+            )
+            + f" {draft_url}"
+        )
+
+    conv.pending_confirmation = False
+    return f"{_missing_prompt(style, missing)} {draft_url}"
 
 
 def send_text(cfg: WhatsAppSettings, phone: str, body: str) -> SendResult:

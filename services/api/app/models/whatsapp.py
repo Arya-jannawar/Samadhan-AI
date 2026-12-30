@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, ForeignKey, Integer, String
+from sqlalchemy import JSON, BigInteger, Boolean, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -29,3 +29,22 @@ class WhatsAppReceipt(Base):
     next_retry_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
     status_updated_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
     last_error: Mapped[str | None] = mapped_column(String(256))
+
+
+class WhatsAppConversation(Base):
+    __tablename__ = "whatsapp_conversations"
+
+    owner_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    preferred_language: Mapped[str] = mapped_column(String(2), default="en", nullable=False)
+    reply_style: Mapped[str] = mapped_column(String(20), default="en", nullable=False)
+    current_intent: Mapped[str] = mapped_column(String(32), default="idle", nullable=False)
+    active_draft_id: Mapped[str | None] = mapped_column(
+        ForeignKey("grievance_drafts.id", ondelete="SET NULL")
+    )
+    supplied_fields: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    missing_fields: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    pending_confirmation: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    authorized_reference: Mapped[str | None] = mapped_column(String(64))
+    updated_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
