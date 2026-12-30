@@ -25,7 +25,16 @@ def build(tools, emit: EventSink, *, saver=None):
         if f.get("registered"):
             return f | done("registered")
         if not f["approved_policy"]:
-            return f | wait_for(f.get("gate", "classification_review"))
+            gate = f.get("gate")
+            if gate:
+                return f | wait_for(gate)
+            if s["kind"] == "draft":
+                return f | dict(
+                    node="intake",
+                    outcome="running",
+                    gate=None,
+                )
+            return f | wait_for("classification_review")
         if f.get("gate") == "confirmation":
             return f | wait_for("confirmation")
         return f | dict(
@@ -106,11 +115,16 @@ def build(tools, emit: EventSink, *, saver=None):
             try:
                 if name not in ("privacy", "human"):
                     f = tools.facts(s)
-                    if f["resource_version"] != s["resource_version"] or not f["approved_policy"]:
+                    if f["resource_version"] != s["resource_version"]:
                         raise DomainError("workflow_conflict", "Workflow context changed", 409)
-                    if s["kind"] == "draft" and (f["category"], f["department"]) != (
-                        s["category"],
-                        s["department"],
+                    draft_intake = s["kind"] == "draft" and name in ("intake", "classification")
+                    if not draft_intake and not f["approved_policy"]:
+                        raise DomainError("workflow_conflict", "Workflow context changed", 409)
+                    if (
+                        s["kind"] == "draft"
+                        and f["approved_policy"]
+                        and (f["category"], f["department"])
+                        != (s.get("category"), s.get("department"))
                     ):
                         raise DomainError("workflow_conflict", "Workflow context changed", 409)
                 output = fn(s)

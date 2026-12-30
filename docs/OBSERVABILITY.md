@@ -24,11 +24,13 @@ Events expire after **900 seconds** or API restart (ephemeral registry).
 
 ## Langfuse / LangSmith (submission link)
 
-The codebase does not ship a configured Langfuse client. For submission:
+An opt-in adapter lives at [`services/api/app/observability/langfuse_sink.py`](../services/api/app/observability/langfuse_sink.py). When `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_HOST` are set, workflow node spans are sent on each LangGraph event (node, outcome, handoff only — no complaint text).
 
-1. Create a Langfuse (or LangSmith) project with **retention and sampling** approved for fictional data only.
-2. Add an opt-in adapter that forwards **coarse counters or durations** from `WorkflowRuntime.telemetry()` — never actor IDs, case text, or headers. See `docs/PHASE11_ASSURANCE.md`.
-3. Place the **public dashboard URL** in the root `README.md` under “Observability”.
+For submission:
+
+1. Create a Langfuse project with **fictional data only** and note retention.
+2. Add the three env vars to your untracked `.env` (see [`.env.example`](../.env.example)).
+3. Place the **public dashboard URL** (or latest trace from `public_trace_url()` after a demo run) in the root `README.md`.
 
 Until that adapter is approved, use the **in-app timeline** plus saved screenshots in `docs/phase11/agent-trace.png` as engineering evidence.
 

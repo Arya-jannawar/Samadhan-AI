@@ -39,7 +39,9 @@ class OpenAIIntakeProvider:
         key = self._credential.get_secret_value().strip()
         if isinstance(self._transport, httpx.MockTransport):
             return bool(key)
-        return bool(structured_intake_approved() and key)
+        from app.services.agent_intake_llm import agent_intake_approved
+
+        return bool((structured_intake_approved() or agent_intake_approved()) and key)
 
     def _model(self) -> str:
         return os.environ.get("OPENAI_INTAKE_MODEL", DEFAULT_OPENAI_MODEL).strip() or DEFAULT_OPENAI_MODEL

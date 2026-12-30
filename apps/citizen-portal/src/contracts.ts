@@ -45,6 +45,10 @@ export const analysis = z.object({
     missing_information: z.array(z.string()),
   }),
 });
+export const agentIntakeEligibility = z.object({
+  provider_available: z.boolean(),
+  eligible: z.boolean(),
+});
 export const structuredIntakeEligibility = z.object({
   fixture_only: z.literal(true),
   provider_available: z.boolean(),
@@ -87,6 +91,14 @@ export const preview = z.object({
     }),
   ),
   preview_token: z.string().min(1),
+});
+export const agentTurn = z.object({
+  draft,
+  assistant_message: z.string(),
+  status: z.enum(["questioning", "ready_for_preview", "unavailable"]),
+  provider: z.enum(["openai_intake", "groq_intake"]).nullable().optional(),
+  analysis: analysis.nullable().optional(),
+  preview: preview.nullable().optional(),
 });
 export const grievance = z.object({
   id,

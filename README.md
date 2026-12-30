@@ -2,6 +2,25 @@
 
 Team BedRock built Samadhan AI for the HackFusion district grievance challenge. A citizen describes an issue, checks the proposed details and confirms registration. Officers see cases within their mandate, investigate them and record actions. The citizen can accept the outcome or dispute it and reopen the case.
 
+## HackFusion quick start (Linux unified lab)
+
+From the repository root with Python 3.11 venv (`.venv`) and Node 24.x:
+
+```bash
+bash scripts/linux-lab.sh
+```
+
+This starts one **unified FastAPI** on `http://127.0.0.1:8000` (citizen drafts, LangGraph `/workflows`, officer casework, duplicates, SLA, demo RAG precedents). Citizens: `http://127.0.0.1:5173` · Officers: `http://127.0.0.1:5174`. Credentials are written to `$SAMADHAN_OFFICER_LAB/demo-credentials.txt` (default `/tmp/samadhan-lab-run`).
+
+| Variable | Purpose |
+|---|---|
+| `SAMADHAN_DEMO_MODE=unified` | Single demo API factory ([`app/demo_factory.py`](services/api/app/demo_factory.py)) |
+| `SAMADHAN_RAG_DEMO_RELEASE=approved` | Top-k similar rows from imported `mock_grievance_history` (supporting evidence only) |
+| `SAMADHAN_STRUCTURED_INTAKE=approved` | OpenAI/Groq structured intake ([`OPENAI_API_KEY`](.env.example), `GROQ_API_KEY`) |
+| `LANGFUSE_*` | Optional public trace export ([`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md)) |
+
+Place HackFusion CSVs under [`data/official/`](data/official/) before first lab start (see [dataset setup](docs/DATASET_SETUP.md)).
+
 ## HackFusion extensions
 
 Run `bash scripts/policy-lab.sh` for the persistent V1–V4 demo, including the live policy desk and simulated clock. See the [seven extension walkthrough](docs/EXTENSIONS_STATUS.md) for setup, staff roles and acceptance scenarios.
