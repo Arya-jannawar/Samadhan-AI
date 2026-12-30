@@ -34,6 +34,7 @@ from app.services.classification import classify_local
 from app.services.extraction import extract_local
 from app.services.grievance_draft import change_draft, create_draft, require_read
 from app.services.grievance_registration import confirm, preview
+from app.services.omnichannel import get_or_create_memory, is_stale_confirmation, sync_memory_turn
 from app.services.whatsapp_media import fetch_and_validate_image, parse_location
 from app.services.whatsapp_nlu import analyze_message
 from app.services.whatsapp_voice import process_voice_note
@@ -491,6 +492,16 @@ def reply_for(
         )
 
     if nlu.intent == "grievance_confirmation" and active_draft is not None:
+        mem = get_or_create_memory(db, owner, now=now)
+        if is_stale_confirmation(mem, active_draft):
+            mem.expected_draft_version = active_draft.version
+            mem.pending_confirmation = True
+            return _localized(
+                style,
+                f"Your draft was updated on another channel. Please review and reply CONFIRM again: {cfg.portal_url}/draft/{active_draft.id}",
+                f"आपका मसौदा दूसरे माध्यम पर अपडेट किया गया है। कृपया जाँचें और फिर से CONFIRM लिखें: {cfg.portal_url}/draft/{active_draft.id}",
+                f"तुमचा मसुदा दुसऱ्या माध्यमावर अद्यतनित केला आहे. कृपया तपासा आणि पुन्हा CONFIRM लिहा: {cfg.portal_url}/draft/{active_draft.id}",
+            )
         with Session(bind=db.connection(), join_transaction_mode="create_savepoint") as pv_db:
             pv = preview(pv_db, owner, active_draft.id, settings, catalog=True)
         with Session(bind=db.connection(), join_transaction_mode="create_savepoint") as owned:
@@ -526,6 +537,16 @@ def reply_for(
             notification_type="registration_ack",
             grievance_id=grievance.id,
             reference=grievance.reference,
+            now=now,
+        )
+        sync_memory_turn(
+            db,
+            owner,
+            channel="whatsapp",
+            intent="grievance_confirmation",
+            language=nlu.language,
+            pending_confirmation=False,
+            grievance_ref=grievance.reference,
             now=now,
         )
         return _localized(
@@ -639,6 +660,19 @@ def reply_for(
 
     if not missing:
         conv.pending_confirmation = True
+        sync_memory_turn(
+            db,
+            owner,
+            channel="whatsapp",
+            intent=nlu.intent,
+            language=nlu.language,
+            draft_id=draft.id,
+            draft_version=draft.version,
+            supplied=supplied,
+            missing=[],
+            pending_confirmation=True,
+            now=now,
+        )
         summary = (
             f"Category: {cat_name or 'Pending review'}, "
             f"Locality: {supplied.get('locality')}, "
@@ -660,6 +694,19 @@ def reply_for(
         )
 
     conv.pending_confirmation = False
+    sync_memory_turn(
+        db,
+        owner,
+        channel="whatsapp",
+        intent=nlu.intent,
+        language=nlu.language,
+        draft_id=draft.id,
+        draft_version=draft.version,
+        supplied=supplied,
+        missing=missing,
+        pending_confirmation=False,
+        now=now,
+    )
     return f"{_missing_prompt(style, missing)} {draft_url}"
 
 

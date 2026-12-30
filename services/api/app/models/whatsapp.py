@@ -137,3 +137,24 @@ class CommunicationPreference(Base):
     preferred_language: Mapped[str] = mapped_column(String(2), default="en", nullable=False)
     reminder_cooldown_seconds: Mapped[int] = mapped_column(Integer, default=21600, nullable=False)
     updated_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+
+
+class OmnichannelMemory(Base):
+    __tablename__ = "omnichannel_memories"
+
+    owner_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    preferred_language: Mapped[str] = mapped_column(String(2), default="en", nullable=False)
+    active_draft_id: Mapped[str | None] = mapped_column(
+        ForeignKey("grievance_drafts.id", ondelete="SET NULL")
+    )
+    expected_draft_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    current_intent: Mapped[str] = mapped_column(String(32), default="idle", nullable=False)
+    supplied_fields: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    missing_fields: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    pending_confirmation: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    last_channel: Mapped[str] = mapped_column(String(16), default="web", nullable=False)
+    last_grievance_ref: Mapped[str | None] = mapped_column(String(64))
+    recent_turns: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    updated_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)

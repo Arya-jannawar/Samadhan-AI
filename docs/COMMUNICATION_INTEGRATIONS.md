@@ -126,3 +126,11 @@ Meta delivery-status webhook events (`value.statuses[]`) are matched by `provide
 | Email Templates | `services/api/app/services/email_templates.py` | Multilingual (`en`/`hi`/`mr`) plain-text and HTML-escaped templates with sanitized headers and zero unresolved placeholders. |
 | Unified Outbox & Preferences | `services/api/app/models/whatsapp.py` (`WhatsAppNotification`, `CommunicationPreference`), `services/api/alembic/versions/g3d56e8f9a01_unified_email_outbox.py` | Adds `thread_id`, `subject`, `html_body` for `channel="email"` and per-user `CommunicationPreference` (`email_opted_in`, `whatsapp_opted_in`, `preferred_channel`, `preferred_language`). |
 | Threading, Tracking & Disputes | `services/api/app/services/gmail.py`, `services/api/app/api/v1/gmail.py` | Strips quoted replies (`strip_quoted_reply`), preserves `In-Reply-To`/`References`/`threadId`, supports natural-language tracking + multi-grievance disambiguation + confirmed `casework.apply_change` disputes, and processes the email outbox (`process_email_outbox`) distinguishing Gmail API acceptance (`sent`) from confirmed delivery. |
+
+## 13. Feature 11 — Unified Omnichannel Communication & Cross-Channel Memory
+
+| Component | File | Responsibility |
+| --- | --- | --- |
+| Adapter & Memory | `services/api/app/schemas/omnichannel.py`, `services/api/app/models/whatsapp.py` (`OmnichannelMemory`), `services/api/alembic/versions/h4e67f9a0b12_omnichannel_memory.py` | Normalizes inbound events (`ChannelMessage`) across `whatsapp`, `gmail`, `web`, and `voice`; persists `active_draft_id`, `expected_draft_version` (stale confirmation guard), `supplied_fields`, `missing_fields`, `last_channel`, and privacy-safe `recent_turns`. |
+| Sync & Fallback | `services/api/app/services/omnichannel.py` | `sync_memory_turn`, `is_stale_confirmation`, `dispatch_with_fallback` (WhatsApp -> authorized Email fallback -> Portal retention), `build_citizen_omnichannel_view`, and `build_officer_timeline`. |
+| Omnichannel API | `services/api/app/api/v1/omnichannel.py`, `services/api/app/main.py` | `GET /api/v1/omnichannel/me`, `POST /api/v1/omnichannel/drafts/{id}/select`, and `GET /api/v1/omnichannel/grievances/{id}/timeline`. |

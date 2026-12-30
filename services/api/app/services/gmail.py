@@ -31,6 +31,7 @@ from app.services.email_templates import _safe_header, render_email_template
 from app.services.extraction import extract_local
 from app.services.grievance_draft import change_draft, create_draft, require_read
 from app.services.grievance_registration import confirm, preview
+from app.services.omnichannel import sync_memory_turn
 from app.services.whatsapp import _format_grievance_status, _ordinary_grievance
 from app.services.whatsapp_nlu import analyze_message
 
@@ -653,6 +654,19 @@ def process_gmail_message(
             reply_text = f"Urgent/sensitive draft saved for human review: {portal_base}/draft/{draft.id}"
         elif not missing:
             thread.pending_confirmation = True
+            sync_memory_turn(
+                db,
+                user.id,
+                channel="gmail",
+                intent=nlu.intent,
+                language=nlu.language,
+                draft_id=draft.id,
+                draft_version=draft.version,
+                supplied=supplied,
+                missing=[],
+                pending_confirmation=True,
+                now=now,
+            )
             cat_str = classification.candidate_category_id or "Pending review"
             reply_text = (
                 f"Summary: Category={cat_str}, Locality={supplied.get('locality')}, "
@@ -661,6 +675,19 @@ def process_gmail_message(
             )
         else:
             thread.pending_confirmation = False
+            sync_memory_turn(
+                db,
+                user.id,
+                channel="gmail",
+                intent=nlu.intent,
+                language=nlu.language,
+                draft_id=draft.id,
+                draft_version=draft.version,
+                supplied=supplied,
+                missing=missing,
+                pending_confirmation=False,
+                now=now,
+            )
             reply_text = (
                 f"Draft saved. Please reply with missing details ({', '.join(missing)}), "
                 f"or review in portal: {portal_base}/draft/{draft.id}"
