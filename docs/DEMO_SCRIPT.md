@@ -39,3 +39,10 @@ Omit `--interval` to run a single sweep, for example from an operating system sc
 ### Optional CPU model demonstration on Windows
 
 Use the isolated, authenticated pilot on a machine with its verified assets staged and sufficient available RAM. On the officer queue choose **Analyze the fictional sentence**. Show the proposed category, the directory's responsible department, and any fields that still need citizen confirmation. This action leaves the case database untouched. Once the worker exits, open the citizen dashboard and choose **Transcribe the fictional recording**. The transcript is editable. Both demonstrations use the single owner-permitted English fixture. Show elapsed time including model loading and disclose the absence of independent language-quality measurements. [Local pilot scope and measured results](LOCAL_MODEL_PILOT.md).
+
+
+## Feature 14 — Evaluation & Demo Readiness Checklist
+
+1. Run `.venv\Scripts\python.exe services/api/benchmarks/feature14_eval.py` to refresh `docs/evaluation_results.json` from an isolated temporary SQLite database and read-only organizer datasets (`D:\HackFusion 4\Deatils`).
+2. Sign in to the **Officer Portal** as Senior/Admin and open **Management → Integrations** (`/admin/integrations`) and **Management → Evaluation** (`/admin/evaluation`) to inspect live health cards, dataset integrity, RAG Recall@5/MRR, NLU accuracy, API latency benchmarks, and honest known limitations.
+3. Demonstrate **Anonymous Submission** via `/api/v1/privacy/anonymous/submit` and **WhatsApp / Omnichannel** intake without exposing PII or bypassing human-review gates.

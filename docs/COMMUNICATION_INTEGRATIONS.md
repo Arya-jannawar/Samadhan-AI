@@ -150,3 +150,10 @@ Meta delivery-status webhook events (`value.statuses[]`) are matched by `provide
 | Models & Migration | `services/api/app/models/privacy.py`, `services/api/alembic/versions/j6a89b1c2d34_anonymous_privacy_modes.py` | `AnonymousSubmission` (HMAC-SHA256 `credential_hash`, `privacy_mode`, `redacted_summary`) and `IdentityDisclosureLog` (purpose-bound granted/denied disclosure records). |
 | Privacy Service | `services/api/app/services/privacy_protection.py` | Deterministic `redact_pii`, `detect_sensitive_content`, `detect_confidential_request`, `create_anonymous_grievance`, `track_anonymous_grievance`, `dispute_anonymous_grievance`, `get_officer_privacy_view`, and `request_identity_disclosure` (audited via `privacy.anonymous_submit` / `privacy.identity_disclose`). |
 | Privacy API | `services/api/app/api/v1/privacy.py`, `services/api/app/main.py` | `/api/v1/privacy/anonymous/submit`, `/track`, `/dispute`, `/grievances/{id}/officer-view`, and `/grievances/{id}/disclose`. |
+
+
+## Feature 14 — Comprehensive Evaluation & Readiness
+
+- **Evaluation Runner:** `services/api/benchmarks/feature14_eval.py` produces `docs/evaluation_results.json` on an isolated temporary SQLite DB using read-only organizer datasets (`D:\HackFusion 4\Deatils`).
+- **Admin Evaluation Dashboard:** `GET /api/v1/integrations/evaluation` (`services/api/app/api/v1/integrations.py`) and Officer Portal `/admin/evaluation` (`apps/officer-portal/src/evaluation.tsx`).
+- **Supporting Reports:** `docs/FEATURE_VERIFICATION_MATRIX.md`, `docs/EVALUATION_REPORT.md`, `docs/SECURITY_EVALUATION.md`, `docs/PERFORMANCE_BENCHMARKS.md`, and `docs/KNOWN_LIMITATIONS.md`.

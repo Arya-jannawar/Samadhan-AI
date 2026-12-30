@@ -135,3 +135,10 @@ def test_integration_dashboard_rbac_alerts_and_recovery(auth_context, monkeypatc
     monkeypatch.setattr(httpx, "get", lambda *a, **kw: httpx.Response(401))
     probe = client.post("/api/v1/integrations/whatsapp/probe", headers=adm_headers)
     assert probe.status_code == 200
+
+    # 7. Admin-only evaluation summary endpoint
+    assert client.get("/api/v1/integrations/evaluation", headers=cit_headers).status_code == 404
+    ev = client.get("/api/v1/integrations/evaluation", headers=adm_headers)
+    assert ev.status_code == 200
+    ev_body = ev.json()
+    assert "datasets" in ev_body and "rag" in ev_body and "known_limitations" in ev_body

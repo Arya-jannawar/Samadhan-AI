@@ -44,4 +44,5 @@ def downgrade():
     op.drop_table("communication_preferences")
     op.drop_column("whatsapp_notifications", "html_body")
     op.drop_column("whatsapp_notifications", "subject")
+    op.drop_index("ix_whatsapp_notifications_thread_id", table_name="whatsapp_notifications")
     op.drop_column("whatsapp_notifications", "thread_id")

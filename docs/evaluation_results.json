@@ -1,0 +1,114 @@
+{
+  "evaluated_at": "2026-12-30T13:49:56.707496+00:00",
+  "environment": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.9",
+    "database": "SQLite (isolated temporary evaluation instance)"
+  },
+  "datasets": {
+    "status": "Verified",
+    "source": "D:\\HackFusion 4\\Deatils",
+    "import_outcome": "review_required",
+    "files": {
+      "department_directory": {
+        "filename": "department_directory (2).csv",
+        "rows": 20,
+        "columns": 10,
+        "sha256": "b4d2be047f36ad622db6fdedd98284b4c3b20996321df671a4a9e21b162938b1"
+      },
+      "grievance_category_master": {
+        "filename": "grievance_category_master.csv",
+        "rows": 30,
+        "columns": 12,
+        "sha256": "ac74d7cf079cba9f1d4d668151be216285b42eac82a6e021c1fd0c6404e74c94"
+      },
+      "mock_grievance_history": {
+        "filename": "mock_grievance_history (3).csv",
+        "rows": 800,
+        "columns": 20,
+        "sha256": "75c0dc27811ea86db86975f81e061a1940b7dbb8a1eeadf1c02e0b1754d3418e"
+      }
+    },
+    "database_counts": {
+      "departments": 20,
+      "categories": 30,
+      "historical_grievances": 800,
+      "live_grievances_after_import": 0,
+      "sensitive_categories": 5
+    },
+    "historical_status_distribution": {
+      "In Progress": 220,
+      "Resolved": 202,
+      "Submitted": 84,
+      "Closed": 294
+    },
+    "findings_count": 1
+  },
+  "rag": {
+    "status": "Evaluated",
+    "source": "Organizer mock_grievance_history (held-out non-sensitive resolved split, zero leakage)",
+    "method": "Local TF-IDF cosine retrieval with sensitive-record exclusion",
+    "corpus_size": 600,
+    "sample_size": 73,
+    "k": 5,
+    "recall_at_5": 1.0,
+    "precision_at_5": 1.0,
+    "mrr": 1.0,
+    "sensitive_leaks": 0,
+    "latency": {
+      "sample_size": 73,
+      "mean_ms": 0.877,
+      "median_ms": 0.806,
+      "p95_ms": 1.366
+    }
+  },
+  "agents_and_nlu": {
+    "deterministic_classifier": {
+      "status": "Evaluated",
+      "source": "Organizer mock_grievance_history (100-record deterministic stride sample)",
+      "sample_size": 100,
+      "coverage": 0.11,
+      "abstention_rate": 0.89,
+      "covered_accuracy": 1.0,
+      "overall_accuracy": 0.11,
+      "latency": {
+        "sample_size": 100,
+        "mean_ms": 1.269,
+        "median_ms": 1.104,
+        "p95_ms": 2.0
+      }
+    },
+    "multilingual_nlu": {
+      "status": "Evaluated",
+      "source": "Documented 15-probe multilingual suite (EN/HI/MR/Hinglish/Roman Marathi)",
+      "sample_size": 15,
+      "intent_accuracy": 0.9333,
+      "language_accuracy": 0.9333,
+      "latency": {
+        "sample_size": 15,
+        "mean_ms": 0.234,
+        "median_ms": 0.054,
+        "p95_ms": 2.623
+      }
+    }
+  },
+  "performance": {
+    "status": "Evaluated",
+    "environment": "Local FastAPI TestClient + isolated SQLite",
+    "health_ready": {
+      "sample_size": 10,
+      "mean_ms": 51.164,
+      "median_ms": 48.573,
+      "p95_ms": 72.28
+    },
+    "citizen_register_ms": 98.399,
+    "draft_create": {
+      "sample_size": 5,
+      "mean_ms": 18.622,
+      "median_ms": 15.926,
+      "p95_ms": 28.729
+    },
+    "anonymous_submit_and_track_ms": 34.944,
+    "error_rate": 0.0
+  }
+}
