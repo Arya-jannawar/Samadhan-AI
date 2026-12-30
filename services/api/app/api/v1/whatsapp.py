@@ -17,8 +17,8 @@ from app.api.v1.attachments import FORMATS
 from app.api.v1.auth import current_user
 from app.core.whatsapp import PHONE, WhatsAppSettings
 from app.db.session import get_db
-from app.models import Grievance, GrievanceDraft, User
-from app.models.whatsapp import WhatsAppEvidence, WhatsAppLink
+from app.models import Grievance, GrievanceDraft, User, UserRole
+from app.models.whatsapp import WhatsAppEvidence, WhatsAppLink, WhatsAppNotification
 from app.schemas.grievance_draft import Language
 from app.services.audit import AuditInput, append_audit
 from app.services.authorization import authorize
@@ -317,5 +317,109 @@ def cloud_router(cfg: WhatsAppSettings) -> APIRouter:
                 "X-Content-Type-Options": "nosniff",
             },
         )
+
+    class PreferencesUpdate(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        opted_in: bool | None = None
+        notifications_paused: bool | None = None
+        language: Language | None = None
+
+    @router.get("/preferences")
+    def get_preferences(actor: Actor, db: Db):
+        link = db.get(WhatsAppLink, actor.id)
+        if not link:
+            raise HTTPException(404)
+        return {
+            "opted_in": link.opted_in,
+            "notifications_paused": link.notifications_paused,
+            "language": link.language,
+        }
+
+    @router.put("/preferences")
+    def update_preferences(payload: PreferencesUpdate, actor: Actor, db: Db):
+        link = db.get(WhatsAppLink, actor.id, with_for_update=True)
+        if not link:
+            raise HTTPException(404)
+        if payload.opted_in is not None:
+            link.opted_in = payload.opted_in
+        if payload.notifications_paused is not None:
+            link.notifications_paused = payload.notifications_paused
+        if payload.language is not None:
+            link.language = payload.language
+        db.commit()
+        return {
+            "opted_in": link.opted_in,
+            "notifications_paused": link.notifications_paused,
+            "language": link.language,
+        }
+
+    @router.get("/notifications")
+    def my_notifications(actor: Actor, db: Db):
+        require_read(db, actor.id, actor.id)
+        rows = db.scalars(
+            select(WhatsAppNotification)
+            .where(WhatsAppNotification.recipient_id == actor.id)
+            .order_by(WhatsAppNotification.created_at.desc())
+            .limit(50)
+        )
+        return [
+            {
+                "id": r.id,
+                "grievance_id": r.grievance_id,
+                "notification_type": r.notification_type,
+                "language": r.language,
+                "status": r.status,
+                "failure_category": r.failure_category,
+                "created_at": r.created_at,
+                "completed_at": r.completed_at,
+            }
+            for r in rows
+        ]
+
+    def _require_staff(db: Session, actor_id: str) -> None:
+        has_staff = db.scalar(
+            select(UserRole.id).where(UserRole.user_id == actor_id, UserRole.scope_type != "global").limit(1)
+        )
+        if has_staff is None:
+            raise inaccessible()
+
+    @router.get("/admin/notifications")
+    def admin_notifications(actor: Actor, db: Db):
+        _require_staff(db, actor.id)
+        rows = db.scalars(
+            select(WhatsAppNotification)
+            .order_by(WhatsAppNotification.created_at.desc())
+            .limit(100)
+        )
+        return [
+            {
+                "id": r.id,
+                "grievance_id": r.grievance_id,
+                "notification_type": r.notification_type,
+                "channel": r.channel,
+                "language": r.language,
+                "status": r.status,
+                "retry_count": r.retry_count,
+                "failure_category": r.failure_category,
+                "scheduled_at": r.scheduled_at,
+                "created_at": r.created_at,
+                "completed_at": r.completed_at,
+            }
+            for r in rows
+        ]
+
+    @router.post("/admin/notifications/{notification_id}/retry")
+    def admin_retry_notification(notification_id: str, actor: Actor, db: Db):
+        _require_staff(db, actor.id)
+        row = db.get(WhatsAppNotification, notification_id, with_for_update=True)
+        if row is None:
+            raise inaccessible()
+        if row.status not in ("failed", "blocked") or row.provider_message_id is not None:
+            raise HTTPException(409)
+        row.status = "pending"
+        row.next_retry_at = 0
+        row.failure_category = None
+        db.commit()
+        return {"id": row.id, "status": row.status}
 
     return router

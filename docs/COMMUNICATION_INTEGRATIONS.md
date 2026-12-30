@@ -95,3 +95,11 @@ Meta delivery-status webhook events (`value.statuses[]`) are matched by `provide
 
 - **Natural-Language Tracking (`whatsapp_nlu.py`, `whatsapp.py`)**: Supports English, Hindi, Marathi, Hinglish, and Roman Marathi status queries (`TRACK <ref>` or natural language), disambiguates multiple owned grievances by number or reference, and reports citizen-authorized status, category, department, submission date, `DepartmentTask` progress, `FieldReview` status, `SlaClock` / `SlaAdjustment` deadline + overdue flag, `SlaAlert` escalation status, and citizen-visible `CaseDecision` updates.
 - **Resolution Disputes & Reopening**: Detects dispute intent, verifies ownership and `resolved` state, collects the dispute reason, requires explicit `CONFIRM` (or `CANCEL`), and submits via `casework.apply_locked(..., Command(action="dispute", ...))` so the original grievance transitions to `reopened` and appears in all existing officer portal views without creating duplicate grievances.
+
+## 10. Feature 8 — Autonomous WhatsApp Notifications, SLA Reminders & Escalation Alerts
+
+| Component | File | Responsibility |
+| --- | --- | --- |
+| Outbox & Preferences | `services/api/app/models/whatsapp.py` (`WhatsAppNotification`, `WhatsAppLink`), `services/api/alembic/versions/e1b34c6d7f89_whatsapp_notifications_outbox.py` | Tracks `opted_in`, `notifications_paused`, `last_inbound_at` (24h window), and persistent outbox rows with `idempotency_key`, `status`, `retry_count`, `next_retry_at`, `provider_message_id`, and `failure_category`. |
+| Notification & SLA Engine | `services/api/app/services/whatsapp_notifications.py` | Deterministic multilingual formatting (`en`/`hi`/`mr`), idempotent `enqueue_notification`, controlled-clock `scan_sla_and_reminders` (draft reminders, `SlaClock` warnings/breaches, overdue `DepartmentTask`s), `process_outbox` worker with 24h window/template compliance and bounded exponential backoff, and monotonic `record_notification_status`. |
+| Citizen & Officer APIs | `services/api/app/api/v1/whatsapp.py` | `GET`/`PUT /api/v1/whatsapp/preferences`, `GET /api/v1/whatsapp/notifications`, `GET /api/v1/whatsapp/admin/notifications`, and `POST /api/v1/whatsapp/admin/notifications/{id}/retry`. |

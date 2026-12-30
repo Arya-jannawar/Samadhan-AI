@@ -15,7 +15,9 @@ This starts one **unified FastAPI** on `http://127.0.0.1:8000` (citizen drafts, 
 | Variable | Purpose |
 |---|---|
 | `SAMADHAN_DEMO_MODE=unified` | Single demo API factory ([`app/demo_factory.py`](services/api/app/demo_factory.py)) |
-| `SAMADHAN_RAG_DEMO_RELEASE=approved` | Top-k similar rows from imported `mock_grievance_history` (supporting evidence only) |
+| `SAMADHAN_RAG_DEMO_RELEASE=approved` | Similar resolved records with active review and independent resolution attestation |
+| `SAMADHAN_AGENT_AUTOPILOT=approved` | Lab-only duty assignment and investigation opening for authorized, verified ordinary cases. Officers record resolutions and citizens accept or dispute them. |
+| `SAMADHAN_AGENT_INTAKE=approved` | Optional, consented assistance for reviewed fictional inputs under verified ordinary policy. The provider receives only the issue code, language and field-presence flags. |
 | `SAMADHAN_STRUCTURED_INTAKE=approved` | OpenAI/Groq structured intake ([`OPENAI_API_KEY`](.env.example), `GROQ_API_KEY`) |
 | `LANGFUSE_*` | Optional public trace export ([`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md)) |
 

@@ -283,29 +283,19 @@ export function Lookup() {
 
 const AGENT_STEP_COPY: Record<string, [string, string, string]> = {
   awaiting_human_review: [
-    "Review agent is verifying your details and checking similar resolved cases (RAG).",
-    "समीक्षा एजेंट आपके विवरण और पिछले मामलों की जाँच कर रहा है।",
-    "पडताळणी एजंट तपशील आणि इतर प्रकरणे तपासत आहे.",
+    "Awaiting authorized review.",
+    "अधिकृत समीक्षा की प्रतीक्षा है।",
+    "अधिकृत पडताळणीची प्रतीक्षा आहे.",
   ],
   routed: [
-    "Routing agent is sending the case to the responsible department and officer.",
-    "रूटिंग एजेंट मामला सही विभाग और अधिकारी को भेज रहा है।",
-    "रूटिंग एजंट तक्रार योग्य विभागाकडे पाठवत आहे.",
+    "Sent to the responsible department.",
+    "संबंधित विभाग को भेजा गया।",
+    "संबंधित विभागाकडे पाठवले.",
   ],
   in_progress: [
-    "Duty officer is working on the ground to fix the issue.",
-    "ड्यूटी अधिकारी समस्या हल करने पर काम कर रहे हैं।",
-    "ड्यूटी अधिकारी प्रत्यक्ष काम सुरू आहे.",
-  ],
-  resolved: [
-    "Resolution agent is recording the outcome and closing your file.",
-    "समाधान एजेंट परिणाम दर्ज कर रहा है।",
-    "निराकरण एजंट निकाल नोंदवत आहे.",
-  ],
-  closed: [
-    "All automated steps are complete.",
-    "सभी स्वचालित चरण पूरे हुए।",
-    "सर्व स्वयंचलित पायऱ्या पूर्ण.",
+    "Investigation opened. Awaiting the officer’s findings.",
+    "जाँच शुरू हुई। अधिकारी की रिपोर्ट की प्रतीक्षा है।",
+    "तपास सुरू झाला. अधिकाऱ्यांच्या अहवालाची प्रतीक्षा आहे.",
   ],
 };
 
@@ -388,7 +378,7 @@ export function Tracking() {
             )}
             <ol className="case-progress">{progress.map(([state, title]) => {
               const reached =
-                agentComplete || recorded.has(state) || state === "registered";
+                current === state || recorded.has(state) || state === "registered";
               const working = autopilot && current === state && !agentComplete;
               return (
               <li

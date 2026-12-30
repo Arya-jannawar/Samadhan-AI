@@ -25,6 +25,12 @@ class WhatsAppSettings(BaseSettings):
     voice_max_seconds: int = 120
     image_max_bytes: int = 2 * 1024 * 1024
     vision_model: str = "meta-llama/llama-4-scout-17b-16e-instruct"
+    notifications_enabled: bool = False
+    templates_approved: bool = False
+    template_prefix: str = "samadhan"
+    reminder_cooldown_seconds: int = 21600
+    reminder_max_count: int = 3
+    sla_warning_hours: int = 24
 
     @model_validator(mode="after")
     def configured(self):

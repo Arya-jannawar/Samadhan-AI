@@ -258,7 +258,7 @@ def activate(db, policy, actor):
             work.tick(db, now, row.status)
 
 
-def transition(db, row, command):
+def transition(db, row, command, *, automated=False):
     snapshot = active(db)
     if not snapshot:
         return
@@ -276,7 +276,7 @@ def transition(db, row, command):
         if work.level and str(command.officer) != work.assignee:
             raise DomainError("senior_required", "Escalated owner required", 409)
         work.assignee = str(command.officer)
-        work.record(now, "Human assignment confirmed")
+        work.record(now, "Automated duty assignment" if automated else "Human assignment confirmed")
     if command.action == "resolve":
         if work.rule["missing"]:
             raise DomainError("missing_answers", "Required details outstanding", 409)

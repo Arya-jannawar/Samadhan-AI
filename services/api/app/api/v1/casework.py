@@ -4,7 +4,7 @@ from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 from sqlalchemy import exists, func, select
 from sqlalchemy.orm import sessionmaker
 
@@ -360,10 +360,21 @@ def options(dep: UUID, actor: Actor, sessions: Sessions, limit: Limit = 50, offs
 
 @router.post("/departments/{dep}/cases/{gid}/decisions")
 def decide(
-    dep: UUID, gid: UUID, body: cases.Command, actor: Actor, sessions: Sessions, request: Request
+    dep: UUID, gid: UUID, body: cases.Command, actor: Actor, sessions: Sessions, request: Request,
+    background_tasks: BackgroundTasks,
 ):
-    return cases.change(sessions, actor.id, str(gid), str(dep), body, request.state.correlation_id,
-                        routing_service=getattr(request.app.state, "routing_service", False))
+    from app.services.agent_autopilot import agent_autopilot_enabled, start_autopilot_pipeline
+
+    result = cases.change(
+        sessions, actor.id, str(gid), str(dep), body, request.state.correlation_id,
+        routing_service=getattr(request.app.state, "routing_service", False),
+    )
+    if body.action == "route" and agent_autopilot_enabled():
+        background_tasks.add_task(
+            start_autopilot_pipeline, str(gid), request.state.correlation_id,
+            sessions=sessions, expected_version=result["version"],
+        )
+    return result
 
 
 @router.get("/mine/{gid}/resolutions")

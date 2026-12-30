@@ -24,6 +24,9 @@ class WhatsAppLink(Base):
     sender: Mapped[str | None] = mapped_column(String(64), unique=True)
     language: Mapped[str] = mapped_column(String(2))
     expires: Mapped[int] = mapped_column(BigInteger)
+    opted_in: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    notifications_paused: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    last_inbound_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
 
 
 class WhatsAppReceipt(Base):
@@ -87,3 +90,33 @@ class WhatsAppEvidence(Base):
         String(32), default="unverified", nullable=False
     )
     created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
+class WhatsAppNotification(Base):
+    __tablename__ = "whatsapp_notifications"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    idempotency_key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    grievance_id: Mapped[str | None] = mapped_column(
+        ForeignKey("grievances.id", ondelete="CASCADE"), index=True
+    )
+    draft_id: Mapped[str | None] = mapped_column(
+        ForeignKey("grievance_drafts.id", ondelete="CASCADE"), index=True
+    )
+    recipient_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    notification_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    channel: Mapped[str] = mapped_column(String(16), default="whatsapp", nullable=False)
+    language: Mapped[str] = mapped_column(String(2), default="en", nullable=False)
+    template_name: Mapped[str | None] = mapped_column(String(128))
+    template_params: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    message_text: Mapped[str] = mapped_column(Text, nullable=False)
+    scheduled_at: Mapped[int] = mapped_column(BigInteger, index=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="pending", index=True, nullable=False)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    next_retry_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    provider_message_id: Mapped[str | None] = mapped_column(String(128), index=True)
+    failure_category: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    completed_at: Mapped[int | None] = mapped_column(BigInteger)

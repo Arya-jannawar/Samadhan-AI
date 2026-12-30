@@ -4,7 +4,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Request
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.v1.auth import auth_settings, current_user
 from app.core.config import Settings
@@ -200,10 +200,13 @@ def confirm_draft(
         )
     from app.services.agent_autopilot import agent_autopilot_enabled, start_autopilot_pipeline
 
-    if agent_autopilot_enabled():
+    if (agent_autopilot_enabled() and created.status == "awaiting_human_review"
+            and getattr(request.app.state, "routing_service", False)):
         background_tasks.add_task(
             start_autopilot_pipeline,
             str(created.id),
             getattr(request.state, "correlation_id", None),
+            sessions=sessionmaker(session.get_bind(), expire_on_commit=False),
+            expected_version=1,
         )
     return created

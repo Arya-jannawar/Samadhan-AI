@@ -368,7 +368,7 @@ type AgentChatTurn = { role: "assistant" | "citizen"; content: string };
 
 function Conversation({ initial }: { initial: Draft }) {
   const agentOn = import.meta.env.VITE_AGENT_INTAKE === "true",
-    { t, label, locale } = useLang(),
+    { t, label, locale, tr } = useLang(),
     nav = useNavigate(),
     a = useAction(),
     [d, setD] = useState(initial),
@@ -379,7 +379,6 @@ function Conversation({ initial }: { initial: Draft }) {
     [f, setF] = useState<Flow | null>(null),
     [history, setHistory] = useState<{ q: string; a: string }[]>([]),
     [agentChat, setAgentChat] = useState<AgentChatTurn[]>([]),
-    agentBoot = useRef(false),
     [lost, setLost] = useState(false),
     [ambiguous, setAmbiguous] = useState(false),
     [structuredSummary, setStructuredSummary] = useState<string | null>(null);
@@ -395,7 +394,8 @@ function Conversation({ initial }: { initial: Draft }) {
         { signal },
       ),
   });
-  const agentActive = agentOn && Boolean(agentEligible.data?.eligible);
+  const agentAvailable = agentOn && Boolean(agentEligible.data?.eligible);
+  const agentActive = agentAvailable && agentChat.length > 0;
   const qs = useQuery({
     queryKey: ["questions", d.id, d.version],
     enabled: !locked && !agentActive,
@@ -486,11 +486,12 @@ function Conversation({ initial }: { initial: Draft }) {
   }, [current?.id]);
   async function applyAgentTurn(message: string | null, version: number, chat: AgentChatTurn[]) {
     const r = await api(url + "/agent/turn", agentTurn, {
+      headers: { "X-Agent-Intake-Consent": "explicit" },
       method: "POST",
       body: {
         expected_version: version,
         citizen_message: message,
-        history: chat.map(({ role, content }) => ({ role, content })),
+        history: [],
       },
     });
     setD(r.draft);
@@ -511,18 +512,6 @@ function Conversation({ initial }: { initial: Draft }) {
     }
     return r;
   }
-  useEffect(() => {
-    if (!agentActive || agentBoot.current || locked || ambiguous || editing || p) return;
-    agentBoot.current = true;
-    void a.act(async () => {
-      try {
-        await applyAgentTurn(null, d.version, []);
-      } catch (e) {
-        agentBoot.current = false;
-        throw e;
-      }
-    });
-  }, [agentActive, locked, ambiguous, editing, p, d.version]);
   function sendAgentReply() {
     const text = answer.trim();
     if (!text) return;
@@ -676,10 +665,19 @@ function Conversation({ initial }: { initial: Draft }) {
               ) : null}
             </ChatMessage>
           ))}
-        {showAgentChat && agentEligible.isPending && (
-          <ChatMessage role="assistant" label={t("chatAssistant")}>
-            {t("loading")}
-          </ChatMessage>
+        {agentAvailable && !agentActive && !editing && !p && !f && !locked && !lost && !ambiguous && (
+          <div>
+            <p>{tr(
+              "Optional AI sends the issue code, language and whether you supplied a location or reply to the provider.",
+              "वैकल्पिक एआई सेवा को समस्या का कोड, भाषा और स्थान या उत्तर दिया गया है या नहीं, यह जानकारी मिलेगी।",
+              "पर्यायी एआय सेवेला समस्या कोड, भाषा आणि ठिकाण किंवा उत्तर दिले आहे का ही माहिती मिळेल.",
+            )}</p>
+            <Button disabled={a.pending} onClick={() => void a.act(async () => {
+              await applyAgentTurn(null, d.version, []);
+            })}>
+              {tr("Allow and start AI assistance", "अनुमति दें और एआई सहायता शुरू करें", "परवानगी द्या आणि एआय मदत सुरू करा")}
+            </Button>
+          </div>
         )}
         {showClarify && current ? (
           <ChatMessage role="assistant" label={t("chatAssistant")}>
@@ -755,7 +753,7 @@ function Conversation({ initial }: { initial: Draft }) {
         ) : null}
         {!locked && !ambiguous && !lost && !editing && (
           <>
-            {import.meta.env.VITE_WORKFLOW_ENABLED === "true" && !agentOn && (
+            {import.meta.env.VITE_WORKFLOW_ENABLED === "true" && !agentActive && (
               <ChatMessage role="assistant" label={t("workflow")}>
                 <p>{t("workflowNote")}</p>
                 {!f ? (
@@ -844,7 +842,6 @@ function Conversation({ initial }: { initial: Draft }) {
                   disabled={a.pending}
                   onClick={() => {
                     edit(true);
-                    agentBoot.current = false;
                     setAgentChat([]);
                     clear();
                   }}
@@ -861,7 +858,6 @@ function Conversation({ initial }: { initial: Draft }) {
                   onClick={() => {
                     edit(!editing);
                     clear();
-                    agentBoot.current = false;
                     setAgentChat([]);
                   }}
                 >
@@ -940,7 +936,7 @@ function Conversation({ initial }: { initial: Draft }) {
           />
         ) : showAgentChat && agentChat.length > 0 ? (
           <form onSubmit={(e) => submit(e, sendAgentReply)}>
-            <Field label={t("answer")}>
+            <Field label={tr("Locality, taluka", "इलाका, तालुका", "परिसर, तालुका")}>
               <input
                 value={answer}
                 onChange={(e) => setAnswer(e.target.value)}

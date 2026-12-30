@@ -286,6 +286,17 @@ def require_target_policy(db, actor, row, cat):
 
 def apply_change(db, actor, gid, dep, cmd, correlation, *, routing_service=False):
     domains = lock_domains(db)
+    result = apply_locked(db, actor, gid, dep, cmd, correlation, routing_service=routing_service)
+    advance_domains(db, domains)
+    db.flush()
+    return result
+
+
+def apply_locked(db, actor, gid, dep, cmd, correlation, *, routing_service=False, automated=False):
+    if db.get_transaction() is None or db.info.get("release_writer_tx") is not db.get_transaction():
+        raise ValueError("Case changes require domain locks")
+    if automated and cmd.action not in {"route", "assign", "start"}:
+        raise hidden()
     citizen = dep is None
     if citizen != (cmd.action in ("accept", "dispute")):
         raise hidden()
@@ -372,15 +383,15 @@ def apply_change(db, actor, gid, dep, cmd, correlation, *, routing_service=False
             raise conflict()
     row.version += 1
     row.status = STATES.get(cmd.action, previous)
-    live.transition(db, row, cmd)
+    live.transition(db, row, cmd, automated=automated)
     snapshot = live.active(db)
     decision_time = live.clock(snapshot) if snapshot else datetime.now(UTC)
     audit = append_audit(
         db,
         AuditInput(
-            "HUMAN",
-            actor,
-            "case." + cmd.action,
+            "SYSTEM" if automated else "HUMAN",
+            None if automated else actor,
+            "agent.autopilot" if automated else "case." + cmd.action,
             "grievance",
             gid,
             "succeeded",
@@ -408,8 +419,8 @@ def apply_change(db, actor, gid, dep, cmd, correlation, *, routing_service=False
                 grievance_id=gid,
                 previous_status=previous,
                 new_status=row.status,
-                actor_id=actor,
-                actor_type="HUMAN",
+                actor_id=None if automated else actor,
+                actor_type="SYSTEM" if automated else "HUMAN",
                 correlation_id=correlation,
                 reason_code=EVENTS[cmd.action],
                 created_at=decision_time,
@@ -429,6 +440,5 @@ def apply_change(db, actor, gid, dep, cmd, correlation, *, routing_service=False
     }.get(cmd.action)
     if kind:
         enqueue(db, gid, kind, audit.id, correlation)
-    advance_domains(db, domains)
     db.flush()
     return summary(row)

@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import httpx
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -25,6 +25,7 @@ from app.models.whatsapp import (
     WhatsAppConversation,
     WhatsAppEvidence,
     WhatsAppLink,
+    WhatsAppNotification,
     WhatsAppReceipt,
 )
 from app.schemas.grievance_draft import DraftCreate
@@ -245,10 +246,19 @@ def reply_for(
         return "Only text messages are supported. " + HELP
     owner = link.owner_id
     if body.upper() == "STOP":
+        db.execute(
+            update(WhatsAppNotification)
+            .where(
+                WhatsAppNotification.recipient_id == owner,
+                WhatsAppNotification.status.in_(("pending", "retry_scheduled", "blocked")),
+            )
+            .values(status="cancelled", failure_category="unlinked", completed_at=now)
+        )
         db.execute(delete(WhatsAppConversation).where(WhatsAppConversation.owner_id == owner))
         db.delete(link)
         return "WhatsApp unlinked."
     require_read(db, owner, owner)
+    link.last_inbound_at = now
     conv = _get_or_create_conversation(db, owner, link.language, now)
     active_draft = None
     if conv.active_draft_id:
@@ -493,11 +503,31 @@ def reply_for(
                 settings,
                 receipt_service=True,
             )
+        db.execute(
+            update(WhatsAppNotification)
+            .where(
+                WhatsAppNotification.draft_id == active_draft.id,
+                WhatsAppNotification.status.in_(("pending", "retry_scheduled", "blocked")),
+            )
+            .values(status="cancelled", failure_category="superseded", completed_at=now)
+        )
         conv.active_draft_id = None
         conv.pending_confirmation = False
         conv.supplied_fields = {}
         conv.missing_fields = []
         conv.authorized_reference = grievance.reference
+        from app.services.whatsapp_notifications import enqueue_notification
+
+        enqueue_notification(
+            db,
+            cfg,
+            idempotency_key=f"registration_ack:{grievance.id}",
+            recipient_id=owner,
+            notification_type="registration_ack",
+            grievance_id=grievance.id,
+            reference=grievance.reference,
+            now=now,
+        )
         return _localized(
             style,
             f"Grievance registered. Reference: {grievance.reference}",
@@ -1099,11 +1129,11 @@ def record_status(
             .where(WhatsAppReceipt.provider_message_id == wamid)
             .with_for_update()
         )
-        if not receipt:
-            return
-        if STATUS_RANK[status] <= STATUS_RANK.get(receipt.status, -1):
-            return
-        receipt.status = status
-        receipt.status_updated_at = stamp
-        if status == "failed" and error_detail:
-            receipt.last_error = error_detail[:256]
+        if receipt and STATUS_RANK[status] > STATUS_RANK.get(receipt.status, -1):
+            receipt.status = status
+            receipt.status_updated_at = stamp
+            if status == "failed" and error_detail:
+                receipt.last_error = error_detail[:256]
+        from app.services.whatsapp_notifications import record_notification_status
+
+        record_notification_status(db, wamid, status, stamp, error_detail)

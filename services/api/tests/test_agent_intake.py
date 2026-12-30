@@ -1,6 +1,7 @@
 """Conversational agent intake for citizen drafts."""
 
 import json
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -8,15 +9,15 @@ from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from test_draft_api import BASE, citizen
+from test_structured_intake import approve_test_policy
 from test_voice_actions import reply
-from uuid import uuid4
 
 from app.api.v1.agent_intake import router as agent_intake_router
 from app.api.v1.auth import auth_settings
+from app.models import User
 from app.schemas.agent_intake import AgentTurnRequest
 from app.services.agent_intake import agent_turn
 from app.services.intake_provider import FallbackIntakeProvider, OpenAIIntakeProvider
-from app.models import User
 
 
 @pytest.fixture
@@ -51,13 +52,20 @@ def test_agent_turn_questions_then_analyzes(agent_context):
 
     def fake(request):
         assert "api.openai.com" in str(request.url)
+        projection = json.loads(json.loads(request.content)["messages"][1]["content"])
+        assert projection == {
+            "language": "en",
+            "issue": "water_service",
+            "location_supplied": False,
+            "reply_supplied": bool(calls["n"]),
+        }
         calls["n"] += 1
         if calls["n"] == 1:
             body = _agent_projection(message="Which area is affected?")
         else:
             body = _agent_projection(
                 ready=True,
-                locality="MG Road",
+                locality="Unsupported location",
                 taluka="Pune City",
                 message="Thank you. I will prepare your draft for review.",
             )
@@ -77,6 +85,27 @@ def test_agent_turn_questions_then_analyzes(agent_context):
         headers=owner,
         json={"complaint_text": "Water supply stopped in my locality.", "language": "en"},
     ).json()
+    path = f"{BASE}/{draft['id']}/agent"
+    assert not client.get(path + "/eligibility?version=1", headers=owner).json()["eligible"]
+    consent = owner | {"X-Agent-Intake-Consent": "explicit"}
+    assert (
+        client.post(path + "/turn", headers=consent, json={"expected_version": 1}).status_code
+        == 403
+    )
+    assert calls["n"] == 0
+    draft = client.post(
+        BASE, headers=owner, json={"complaint_text": "Fictional water issue", "language": "en"}
+    ).json()
+    path = f"{BASE}/{draft['id']}/agent"
+    assert (
+        client.post(path + "/turn", headers=consent, json={"expected_version": 1}).status_code
+        == 403
+    )
+    approve_test_policy(engine, draft["id"])
+    assert (
+        client.post(path + "/turn", headers=owner, json={"expected_version": 1}).status_code == 403
+    )
+    assert calls["n"] == 0
     elig = client.get(
         f"{BASE}/{draft['id']}/agent/eligibility?version=1",
         headers=owner,
@@ -86,7 +115,9 @@ def test_agent_turn_questions_then_analyzes(agent_context):
     settings = client.app.dependency_overrides[auth_settings]()
     provider = client.app.state.intake_provider
     with Session(engine, expire_on_commit=False) as lookup:
-        user_id = str(lookup.scalar(select(User).where(User.email == "agent-citizen@example.com")).id)
+        user_id = str(
+            lookup.scalar(select(User).where(User.email == "agent-citizen@example.com")).id
+        )
     with Session(engine, expire_on_commit=False) as session:
         first_body = agent_turn(
             session,
