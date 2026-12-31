@@ -1,9 +1,9 @@
 """Isolated case operations. SQLite root transactions serialize authority checks and writes."""
 
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import and_, exists, or_, select, text
@@ -20,6 +20,8 @@ from app.models import (
 )
 from app.models.casework import CaseDecision, CaseMandate
 from app.models.department_task import DepartmentTask
+from app.models.privacy import AnonymousSubmission
+from app.models.sla import SlaAlert, SlaAssessment, SlaClock
 from app.services import live_cases as live
 from app.services.audit import AuditInput, append_audit
 from app.services.authorization import authorize
@@ -128,12 +130,25 @@ def visible(db, actor, dep):
         raise DomainError("access_denied", "Department access required", 403)
     return (
         select(Grievance)
-        .join(GrievanceDraft, Grievance.source_draft_id == GrievanceDraft.id)
+        .outerjoin(GrievanceDraft, Grievance.source_draft_id == GrievanceDraft.id)
         .outerjoin(Category, Category.id == Grievance.category_id)
         .where(
-            GrievanceDraft.state == "confirmed",
-            GrievanceDraft.owner_id == Grievance.owner_id,
-            GrievanceDraft.confirmed_by_id == Grievance.owner_id,
+            or_(
+                and_(
+                    GrievanceDraft.state == "confirmed",
+                    GrievanceDraft.owner_id == Grievance.owner_id,
+                    GrievanceDraft.confirmed_by_id == Grievance.owner_id,
+                ),
+                and_(
+                    Grievance.source_draft_id.is_(None),
+                    Grievance.owner_id == "anonymous-vault",
+                    exists(
+                        select(AnonymousSubmission.id).where(
+                            AnonymousSubmission.grievance_id == Grievance.id
+                        )
+                    ),
+                ),
+            ),
             or_(
                 Grievance.department_id == dep,
                 and_(
@@ -171,8 +186,89 @@ def latest(db, gid, action):
     )
 
 
-def summary(row):
-    return dict(
+def compute_case_priority(db, row, category=None) -> str:
+    """Deterministic priority from SLA policy and Category Master / sensitivity flags."""
+    clock = db.get(SlaClock, row.id)
+    if clock and isinstance(clock.policy, dict):
+        p = str(clock.policy.get("priority") or "").upper()
+        if p in ("LOW", "MEDIUM", "HIGH", "CRITICAL"):
+            return p
+    if (
+        row.sensitive_snapshot is True
+        or row.identity_hiding_snapshot is True
+        or (category and (category.is_sensitive or category.is_identity_hiding))
+    ):
+        return "HIGH"
+    if row.human_review_required:
+        return "MEDIUM"
+    return "LOW"
+
+
+def escalate_overdue_reviews(
+    db, *, review_window_hours: int = 24, now: datetime | None = None
+) -> int:
+    """Create at most one supervisor escalation alert per grievance past review deadline."""
+    current = now or datetime.now(UTC)
+    cutoff = current - timedelta(hours=review_window_hours)
+    candidates = list(
+        db.scalars(
+            select(Grievance).where(
+                Grievance.status.in_(("awaiting_human_review", "routed")),
+                Grievance.department_id.is_not(None),
+                Grievance.created_at <= cutoff,
+            )
+        )
+    )
+    created = 0
+    for row in candidates:
+        existing = db.scalar(
+            select(SlaAlert.id).where(
+                SlaAlert.grievance_id == row.id,
+                SlaAlert.department_id == row.department_id,
+                SlaAlert.kind == "escalation_review",
+                SlaAlert.active_slot == 1,
+            )
+        )
+        if existing is not None:
+            continue
+        audit_row = append_audit(
+            db,
+            AuditInput(
+                "SYSTEM",
+                None,
+                "escalation.review_timeout",
+                "grievance",
+                row.id,
+                "succeeded",
+                "supervisor_review_timeout",
+                str(uuid4()),
+            ),
+        )
+        assessment = SlaAssessment(
+            id=str(uuid4()),
+            grievance_id=row.id,
+            department_id=row.department_id,
+            snapshot={"reason": "supervisor_review_timeout"},
+            audit_id=audit_row.id,
+        )
+        db.add(assessment)
+        db.flush()
+        db.add(
+            SlaAlert(
+                id=str(uuid4()),
+                grievance_id=row.id,
+                department_id=row.department_id,
+                kind="escalation_review",
+                active_slot=1,
+                assessment_id=assessment.id,
+            )
+        )
+        created += 1
+    return created
+
+
+def summary(row, db=None):
+    base = dict(
         id=row.id,
         reference=row.reference,
         status=row.status,
@@ -182,6 +278,21 @@ def summary(row):
         created_at=row.created_at,
         review=row.human_review_required,
     )
+    if db is not None:
+        cat = db.get(Category, row.category_id) if row.category_id else None
+        clock = db.get(SlaClock, row.id)
+        esc = db.scalar(
+            select(SlaAlert.kind)
+            .where(SlaAlert.grievance_id == row.id, SlaAlert.active_slot == 1)
+            .order_by(SlaAlert.id.desc())
+            .limit(1)
+        )
+        base["priority"] = compute_case_priority(db, row, cat)
+        base["review_deadline"] = (
+            clock.original_deadline.isoformat() if clock and clock.original_deadline else None
+        )
+        base["escalation_status"] = esc
+    return base
 
 
 def effective_flag(snapshot, current):

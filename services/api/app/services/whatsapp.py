@@ -16,7 +16,17 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.errors import DomainError
 from app.core.whatsapp import WhatsAppSettings
-from app.models import Category, Department, DraftAttachment, Grievance, GrievanceDraft
+from app.models import (
+    ActorAuthorizationVersion,
+    Category,
+    Department,
+    DraftAttachment,
+    Grievance,
+    GrievanceDraft,
+    Role,
+    User,
+    UserRole,
+)
 from app.models.casework import CaseDecision
 from app.models.department_task import DepartmentTask
 from app.models.field_review import FieldReview
@@ -34,6 +44,7 @@ from app.services.classification import classify_local
 from app.services.extraction import extract_local
 from app.services.grievance_draft import change_draft, create_draft, require_read
 from app.services.grievance_registration import confirm, preview
+from app.services.intent_gate import evaluate_intent_gate
 from app.services.omnichannel import get_or_create_memory, is_stale_confirmation, sync_memory_turn
 from app.services.privacy_protection import detect_confidential_request
 from app.services.whatsapp_media import fetch_and_validate_image, parse_location
@@ -213,6 +224,38 @@ def _get_or_create_conversation(
     return conv
 
 
+def _ensure_public_whatsapp_sender(db: Session, sender_digest: str, now: int) -> WhatsAppLink:
+    """Provision an isolated per-sender citizen channel identity for public WhatsApp intake."""
+    channel_email = f"wa-{sender_digest[:24]}@whatsapp.samadhan.invalid"
+    user = db.scalar(select(User).where(User.email == channel_email))
+    if user is None:
+        citizen_role = db.scalar(
+            select(Role).where(Role.code == "citizen", Role.scope_type == "global")
+        )
+        if citizen_role is None:
+            raise DomainError("registration_unavailable", "Citizen role unavailable", 503)
+        user = User(
+            email=channel_email,
+            password_hash="!whatsapp-channel-only",
+            display_name="WhatsApp Citizen",
+        )
+        db.add(user)
+        db.flush()
+        db.add(ActorAuthorizationVersion(actor_id=user.id, version=1))
+        db.add(UserRole(user_id=user.id, role_id=citizen_role.id, scope_type="global"))
+        db.flush()
+    link = WhatsAppLink(
+        owner_id=user.id,
+        sender=sender_digest,
+        challenge=None,
+        expires=now + LINK_DURATION,
+        language="en",
+    )
+    db.add(link)
+    db.flush()
+    return link
+
+
 def reply_for(
     db: Session,
     cfg: WhatsAppSettings,
@@ -222,6 +265,7 @@ def reply_for(
     sent: int,
     *,
     is_text: bool = True,
+    from_voice: bool = False,
 ) -> str:
     sender = cfg.digest("sender:" + phone)
     db.execute(delete(WhatsAppLink).where(WhatsAppLink.expires <= now))
@@ -229,7 +273,6 @@ def reply_for(
     pieces = body.split(maxsplit=1) if is_text else []
     command = pieces[0].upper() if pieces else ""
     arg = pieces[1] if len(pieces) > 1 else ""
-    settings_url = cfg.portal_url + "/citizen/settings"
     if is_text and command == "LINK":
         challenge = cfg.digest(f"link:{phone}:{arg}")
         pending = db.scalar(
@@ -243,7 +286,10 @@ def reply_for(
         pending.expires = now + LINK_DURATION
         return "WhatsApp linked. " + HELP
     if not link or sent < link.expires - LINK_DURATION:
-        return "Link your WhatsApp number in Samadhan AI Settings first. " + settings_url
+        if link is not None:
+            db.delete(link)
+            db.flush()
+        link = _ensure_public_whatsapp_sender(db, sender, now)
     if not is_text:
         return "Only text messages are supported. " + HELP
     owner = link.owner_id
@@ -339,8 +385,17 @@ def reply_for(
             "Samadhan AI madhe tumche swagat ahe. " + HELP,
         )
 
-    if nlu.intent in ("help_request", "unrelated"):
+    if nlu.intent == "help_request":
         return HELP
+
+    if nlu.intent == "unrelated":
+        gate = evaluate_intent_gate(
+            body,
+            preferred_language=conv.preferred_language,
+            preferred_style=style,
+            has_active_draft=active_draft is not None,
+        )
+        return gate.reply
 
     if nlu.intent == "general_info":
         return _localized(
@@ -573,6 +628,16 @@ def reply_for(
     if not 1 <= len(body) <= 10000:
         return HELP
 
+    if nlu.intent != "emergency_sensitive":
+        gate = evaluate_intent_gate(
+            body,
+            preferred_language=conv.preferred_language,
+            preferred_style=style,
+            has_active_draft=active_draft is not None,
+        )
+        if not gate.allow_draft_creation:
+            return gate.reply
+
     # Create or update the citizen's active draft through the existing protected draft service.
     with Session(bind=db.connection(), join_transaction_mode="create_savepoint") as owned:
         if active_draft is not None and nlu.intent == "complaint_clarification":
@@ -658,10 +723,12 @@ def reply_for(
     )
 
     draft_url = f"{cfg.portal_url}/draft/{draft.id}"
+    voice_prefix = f'Transcript: "{body[:200]}"\n' if from_voice else ""
     if nlu.intent == "emergency_sensitive":
         conv.pending_confirmation = False
         return (
-            _localized(
+            voice_prefix
+            + _localized(
                 style,
                 "Urgent/sensitive draft saved for human review. Review and submit in the portal:",
                 "संवेदनशील/तत्काल मसौदा मानव समीक्षा के लिए सहेजा गया। पोर्टल पर जाँचें:",
@@ -694,7 +761,8 @@ def reply_for(
             + (", Location: shared" if has_loc else "")
         )
         return (
-            _localized(
+            voice_prefix
+            + _localized(
                 style,
                 f"Summary ({summary}). Reply CONFIRM to submit or CANCEL to discard.",
                 f"सारांश ({summary})। जमा करने के लिए CONFIRM या रद्द करने के लिए CANCEL लिखें।",
@@ -719,7 +787,7 @@ def reply_for(
         pending_confirmation=False,
         now=now,
     )
-    return f"{_missing_prompt(style, missing)} {draft_url}"
+    return f"{voice_prefix}{_missing_prompt(style, missing)} {draft_url}"
 
 
 def send_text(cfg: WhatsAppSettings, phone: str, body: str) -> SendResult:
@@ -892,14 +960,11 @@ def deliver(
                 db.execute(delete(WhatsAppLink).where(WhatsAppLink.expires <= now))
                 link = db.scalar(select(WhatsAppLink).where(WhatsAppLink.sender == sender))
                 if not link or sent < link.expires - LINK_DURATION:
-                    receipt.reply = (
-                        "Link your WhatsApp number in Samadhan AI Settings first. "
-                        + cfg.portal_url
-                        + "/citizen/settings"
-                    )
-                    receipt.status = "pending_delivery"
-                    needs_external_media = False
-                else:
+                    if link is not None:
+                        db.delete(link)
+                        db.flush()
+                    link = _ensure_public_whatsapp_sender(db, sender, now)
+                if link:
                     voice_style = link.language
                     owner_id_for_media = link.owner_id
                     if needs_external_media:
@@ -1015,7 +1080,7 @@ def deliver(
                 try:
                     with db.begin_nested():
                         receipt.reply = reply_for(
-                            db, cfg, phone, voice_res.text, now, sent, is_text=True
+                            db, cfg, phone, voice_res.text, now, sent, is_text=True, from_voice=True
                         )
                     receipt.status = "pending_delivery"
                 except DomainError as exc:

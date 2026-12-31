@@ -1,6 +1,6 @@
 """Explicit confirmation and owner-only tracking, with transactional audit."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from sqlalchemy import select, update
@@ -14,10 +14,12 @@ from app.core.logging import request_correlation_id
 from app.models import (
     Category,
     ClarificationAnswer,
+    Department,
     Grievance,
     GrievanceDraft,
     GrievanceStatusEvent,
 )
+from app.models.sla import SlaClock
 from app.schemas.grievance_draft import DraftView
 from app.schemas.grievance_registration import AnswerView, GrievanceView, PreviewView, StatusView
 from app.services.classification import classify_local
@@ -107,14 +109,40 @@ def confirm(
 
         snapshot = live.active(db)
         now = live.clock(snapshot) if snapshot else datetime.now(UTC)
-        # All present candidates remain provisional. Only a separately reviewed
-        # authoritative classification may be snapshotted; no routing is inferred.
         category = None
-        if draft.classification_state == "classified" and draft.proposed_category_id:
+        target_department_id = None
+        was_classified = draft.classification_state == "classified"
+        candidate_cat_id = (
+            draft.proposed_category_id
+            if draft.classification_state in ("classified", "proposed")
+            else None
+        )
+        if candidate_cat_id is None and draft.classification_state == "unclassified":
+            cls_res = classify_local(db, draft.complaint_text, catalog=True)
+            candidate_cat_id = cls_res.candidate_category_id
+
+        if candidate_cat_id:
             categories = lock_rows(
-                db, Category, Category.id == draft.proposed_category_id, shared=True
+                db, Category, Category.id == candidate_cat_id, shared=True
             )
             category = categories[0] if categories else None
+            if category and category.responsible_department_id:
+                dep_exists = db.get(Department, category.responsible_department_id)
+                if dep_exists is not None:
+                    target_department_id = dep_exists.id
+
+        is_ordinary_routed = (
+            category is not None
+            and target_department_id is not None
+            and category.is_sensitive is False
+            and category.is_identity_hiding is False
+        )
+        if not was_classified and not is_ordinary_routed:
+            category = None
+            target_department_id = None
+        initial_status = "routed" if is_ordinary_routed else "awaiting_human_review"
+        initial_review = not is_ordinary_routed
+        initial_dep = target_department_id if is_ordinary_routed else None
         updated = db.execute(
             update(GrievanceDraft)
             .where(
@@ -150,15 +178,15 @@ def confirm(
                     source_draft_id=draft_id,
                     owner_id=actor_id,
                     category_id=category.id if category else None,
-                    department_id=None,
+                    department_id=initial_dep,
                     complaint_text=draft.complaint_text,
                     language=draft.language,
                     locality=draft.locality,
                     taluka=draft.taluka,
                     sensitive_snapshot=category.is_sensitive if category else None,
                     identity_hiding_snapshot=category.is_identity_hiding if category else None,
-                    human_review_required=True,
-                    status="awaiting_human_review",
+                    human_review_required=initial_review,
+                    status=initial_status,
                 )
                 .on_conflict_do_nothing(index_elements=["reference"])
             )
@@ -167,18 +195,40 @@ def confirm(
                 break
         else:
             raise DomainError("reference_unavailable", "Registration unavailable", 503)
+        from app.models.field_review import GrievanceEvidence
+
+        db.execute(
+            update(GrievanceEvidence)
+            .where(GrievanceEvidence.draft_id == draft_id, GrievanceEvidence.grievance_id.is_(None))
+            .values(grievance_id=grievance.id)
+        )
         db.add(
             GrievanceStatusEvent(
                 grievance_id=grievance.id,
                 previous_status=None,
-                new_status="awaiting_human_review",
+                new_status=initial_status,
                 actor_id=actor_id,
                 actor_type="HUMAN",
                 correlation_id=request_correlation_id.get(),
-                reason_code="review_required",
+                reason_code="routed" if is_ordinary_routed else "review_required",
                 created_at=now,
             )
         )
+        if category is not None and isinstance(category.source_payload, dict):
+            raw_prio = str(category.source_payload.get("default_priority") or "").upper()
+            prio = raw_prio if raw_prio in ("LOW", "MEDIUM", "HIGH", "CRITICAL") else (
+                "HIGH" if category.is_sensitive or category.is_identity_hiding else "MEDIUM"
+            )
+            raw_days = category.source_payload.get("sla_days")
+            days = int(raw_days) if str(raw_days).isdigit() and 1 <= int(raw_days) <= 365 else 7
+            db.add(
+                SlaClock(
+                    grievance_id=grievance.id,
+                    policy={"priority": prio, "sla_days": days},
+                    registration=now,
+                    original_deadline=now + timedelta(days=days),
+                )
+            )
         db.flush()
         if snapshot and category and category.external_id in snapshot.policy["categories"]:
             live.refresh(db, grievance, snapshot, category.external_id, now, "Confirmed classification")

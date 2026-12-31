@@ -157,3 +157,13 @@ Meta delivery-status webhook events (`value.statuses[]`) are matched by `provide
 - **Evaluation Runner:** `services/api/benchmarks/feature14_eval.py` produces `docs/evaluation_results.json` on an isolated temporary SQLite DB using read-only organizer datasets (`D:\HackFusion 4\Deatils`).
 - **Admin Evaluation Dashboard:** `GET /api/v1/integrations/evaluation` (`services/api/app/api/v1/integrations.py`) and Officer Portal `/admin/evaluation` (`apps/officer-portal/src/evaluation.tsx`).
 - **Supporting Reports:** `docs/FEATURE_VERIFICATION_MATRIX.md`, `docs/EVALUATION_REPORT.md`, `docs/SECURITY_EVALUATION.md`, `docs/PERFORMANCE_BENCHMARKS.md`, and `docs/KNOWN_LIMITATIONS.md`.
+
+
+## Railway Production Webhook & OAuth Callbacks
+
+Once `samadhan-api` is deployed to Railway with HTTPS (`https://<backend-domain>`):
+
+- **WhatsApp Cloud API Webhook Callback URL:** `https://<backend-domain>/api/v1/whatsapp/webhook`
+  - Configure in Meta Developer Console -> WhatsApp -> Configuration using `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_APP_SECRET`.
+- **Gmail OAuth 2.0 Redirect URI:** `https://<backend-domain>/api/v1/gmail/oauth/callback`
+  - Add to Google Cloud Console -> APIs & Services -> Credentials -> Authorized redirect URIs and set `GMAIL_REDIRECT_URI` to the same URL.

@@ -135,8 +135,8 @@ function AgentCockpit({
     </Panel>
   );
 }
-export function Queue({ dep, overview = false, view, reference = "" }: {
-  dep: string; overview?: boolean; view?: "assigned" | "reviews" | "escalations"; reference?: string;
+export function Queue({ dep, overview = false, allDepartments = false, view, reference = "" }: {
+  dep: string; overview?: boolean; allDepartments?: boolean; view?: "assigned" | "reviews" | "escalations"; reference?: string;
 }) {
   const [filters, setFilters] = useState<Record<string, string>>({
     reference,
@@ -149,17 +149,17 @@ export function Queue({ dep, overview = false, view, reference = "" }: {
     t = useText(),
     label = useLabel();
   const base = "/casework/departments/" + dep,
+    params = new URLSearchParams({
+      ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)),
+      limit: "20",
+      offset: String(page * 20),
+    }),
     q = useRead(
-      base +
-        "/queue?" +
-        new URLSearchParams({
-          ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)),
-          limit: "20",
-          offset: String(page * 20),
-        }),
+      allDepartments ? "/casework/grievances?" + params : base + "/queue?" + params,
       queue,
     ),
-    directories = useRead(base + "/options", options);
+    directories = useRead(base + "/options", options, !allDepartments);
+  const categoryOptions = q.data?.categories ?? directories.data?.categories ?? [];
   const field = (k: string, v: string) => {
     setFilters({ ...filters, [k]: v });
     setPage(0);
@@ -170,13 +170,13 @@ export function Queue({ dep, overview = false, view, reference = "" }: {
       <div className="officer-heading">
         <div><h1>{view === "assigned" ? "Assigned to me" : view === "reviews" ? "Review queue" : view === "escalations" ? "Escalation watch"
           : t(overview ? "Grievance command center" : "All grievances", "प्रकरण सूची", "प्रकरण सूची")}</h1>
-        <p>{view === "escalations" ? "Find elevated risks and breaches, then inspect escalation proposals on the case." : "Prioritize, review and resolve cases in your department."}</p></div>
+        <p>{view === "escalations" ? "Find elevated risks and breaches, then inspect escalation proposals on the case." : allDepartments ? "All grievances across departments authorized for your account." : "Prioritize, review and resolve cases in your department."}</p></div>
         <Link className="officer-heading-link" to="/analytics">Department analytics <ArrowRight size={15}/></Link>
       </div>
       <div className={overview ? "metrics metrics-overview" : "metrics"}>
         {(
           [
-            ...(overview ? [[Files, "Visible grievances", "total"] as const] : []),
+            ...(overview || allDepartments ? [[Files, "Visible grievances", "total"] as const] : []),
             [ClipboardList, "Review required", "awaiting_human_review"],
             [FolderOpen, "In progress", "in_progress"],
             ...(!overview ? [[Clock3, "Approaching deadline", "approaching_deadline"] as const] : []),
@@ -187,14 +187,21 @@ export function Queue({ dep, overview = false, view, reference = "" }: {
             <Icon />
             <span>{label(title)}</span>
             <strong>{counts ? (k === "total"
-              ? ["registered", ...states].reduce((total, state) => total + (counts[state] ?? 0), 0)
+              ? (q.data?.total ?? ["registered", ...states].reduce((total, state) => total + (counts[state] ?? 0), 0))
               : counts[k] ?? 0) : "—"}</strong>
           </div>
         ))}
+        {allDepartments && q.data?.initial_review_count != null && (
+          <div>
+            <ClipboardList />
+            <span>{label("Initial Review (unrouted)")}</span>
+            <strong>{q.data.initial_review_count}</strong>
+          </div>
+        )}
       </div>
       <div className={overview ? "queue-layout" : undefined}>
       <Panel
-        title={t("Department cases", "विभागीय प्रकरण", "विभागाची प्रकरणे")}
+        title={allDepartments ? t("Authorized grievances", "अधिकृत प्रकरण", "अधिकृत प्रकरणे") : t("Department cases", "विभागीय प्रकरण", "विभागाची प्रकरणे")}
       >
         <div className="filters">
           <label>
@@ -242,7 +249,7 @@ export function Queue({ dep, overview = false, view, reference = "" }: {
             {label("Category")}
             <select value={filters.category ?? ""} onChange={(e) => field("category", e.target.value)}>
               <option value="">{label("All")}</option>
-              {directories.data?.categories.map((c) => (
+              {categoryOptions.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
@@ -261,11 +268,11 @@ export function Queue({ dep, overview = false, view, reference = "" }: {
         <Notice error={q.error} />
         {q.data && (
           <p className="totals">
-              My assignments {q.data.counts.mine} · Unassigned{" "}
-            {q.data.counts.unassigned} · Breaches{" "}
+              My assignments {q.data.counts.mine ?? 0} · Unassigned{" "}
+            {q.data.counts.unassigned ?? 0} · Breaches{" "}
             {q.data.counts.actual_breach ?? 0} · Pending pairs{" "}
-            {q.data.counts.pending_pairs} · Pending escalations{" "}
-            {q.data.counts.pending_escalations}
+            {q.data.counts.pending_pairs ?? 0} · Pending escalations{" "}
+            {q.data.counts.pending_escalations ?? 0}
           </p>
         )}
         {Object.values(filters).some(Boolean) && (
@@ -276,24 +283,30 @@ export function Queue({ dep, overview = false, view, reference = "" }: {
             <thead>
               <tr>
                 <th>{label("Reference")}</th>
+                {allDepartments && <th>{label("Department")}</th>}
                 <th>{label("Status")}</th>
+                <th>{label("Priority")}</th>
                 <th>{label("Submitted")}</th>
                 <th>{label("Human review")}</th>
+                <th>{label("Escalation")}</th>
               </tr>
             </thead>
             <tbody>
               {q.data?.items.map((r) => (
                 <tr key={r.id}>
                   <td>
-                    <Link className="record-id" to={"/cases/" + r.id + (view === "escalations" ? "?view=sla" : "")}>
+                    <Link className="record-id" to={"/cases/" + r.id + (allDepartments && r.department ? "?dep=" + r.department : view === "escalations" ? "?view=sla" : "")}>
                       {r.reference} <ArrowRight size={13} />
                     </Link>
                   </td>
+                  {allDepartments && <td>{r.department_name ?? "—"}</td>}
                   <td>
                     <span className="product-status" data-state={r.status}>{label(pretty(r.status))}</span>
                   </td>
+                  <td>{r.priority ?? "MEDIUM"}</td>
                   <td>{stamp(r.created_at, lang)}</td>
                   <td>{label(r.review ? "Required" : "Reviewed")}</td>
+                  <td>{r.escalation_status ? pretty(r.escalation_status) : "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -301,9 +314,19 @@ export function Queue({ dep, overview = false, view, reference = "" }: {
         </div>
         {q.isPending ? (
           <p>Loading cases…</p>
+        ) : q.error ? (
+          <p className="empty" role="status">
+            {label("Access denied or department queue unavailable for your role.")}
+          </p>
         ) : (
           q.data?.items.length === 0 && (
-            <p className="empty">{label("No cases match this view.")}</p>
+            <p className="empty">
+              {view === "reviews"
+                ? label("No cases are awaiting intake review in this department.")
+                : filters.assignment === "unassigned"
+                  ? label("No unassigned cases in this department.")
+                  : label("No cases in this department yet. Confirmed grievances awaiting initial routing appear under Initial review for administrators.")}
+            </p>
           )
         )}
         <Pager page={page} more={q.data?.items.length === 20} set={setPage} />
@@ -330,7 +353,7 @@ export function Queue({ dep, overview = false, view, reference = "" }: {
     </>
   );
 }
-export function CasePage({ dep, departmentName, manage, audit }: { dep: string; departmentName: string; manage: boolean; audit?: boolean }) {
+export function CasePage({ dep, departmentName, manage, audit, onSwitchDepartment }: { dep: string; departmentName: string; manage: boolean; audit?: boolean; onSwitchDepartment?: (depId: string) => void }) {
   const { id } = useParams(),
     [params] = useSearchParams(),
     base = "/casework/departments/" + dep,
@@ -342,6 +365,23 @@ export function CasePage({ dep, departmentName, manage, audit }: { dep: string; 
     lang = useContext(Language),
     label = useLabel();
   const { hash } = useLocation();
+  useEffect(() => {
+    const err = q.error as (Error & { status?: number }) | null;
+    if (!(err?.status === 404 && validId && onSwitchDepartment)) return;
+    let cancelled = false;
+    void api(
+      "/grievances/" + encodeURIComponent(id ?? "") + "/sla",
+      z.object({ policy: z.object({ department_id: z.string() }).nullable().optional() }),
+    )
+      .then((res) => {
+        const actualDep = res.policy?.department_id;
+        if (!cancelled && actualDep && actualDep !== dep) onSwitchDepartment(actualDep);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [q.error, validId, id, dep, onSwitchDepartment]);
   useEffect(() => {
     if (q.data && hash === "#case-work-orders") document.getElementById("case-work-orders")?.scrollIntoView();
   }, [q.data, hash]);
@@ -400,12 +440,12 @@ export function CasePage({ dep, departmentName, manage, audit }: { dep: string; 
               <p key={field}><strong>{pretty(field)}</strong> · {String(value)}</p>)}
           </Panel>
           {import.meta.env.VITE_PHASE10_LAB === "true" && id && (
-            <SupportingFile key={id + ":" + q.data.version} caseId={id} />
+            <SupportingFile key={"support:" + id + ":" + q.data.version} caseId={id} />
           )}
           {import.meta.env.VITE_PHASE10_LAB === "true" && q.data.department === dep &&
             (q.data.live?.evidence==="before_after" || (q.data.statement &&
             q.data.policy?.sensitive === false && q.data.policy.identity_hiding === false)) && (
-            <FieldVerification senior={audit} key={id + ":" + q.data.version} gid={id!} dep={dep} version={q.data.version}
+            <FieldVerification senior={audit} key={"field:" + id + ":" + q.data.version} gid={id!} dep={dep} version={q.data.version}
               statement={q.data.statement ?? "Protected complaint · verify privately"} locality={q.data.locality} />
           )}
           <Panel title={label("Case history")}>
@@ -428,7 +468,7 @@ export function CasePage({ dep, departmentName, manage, audit }: { dep: string; 
           )}
           </div>
           <div className="case-column">
-          {import.meta.env.VITE_PHASE10_LAB === "true" && <CaseTasks key={id} dep={dep} gid={id!} manage={manage} />}
+          {import.meta.env.VITE_PHASE10_LAB === "true" && <CaseTasks key={id} dep={dep} gid={id!} manage={manage} priority={q.data.priority} statement={q.data.statement} />}
           <Decisions
             key={id + ":" + q.data.version}
             url={url}
@@ -436,6 +476,14 @@ export function CasePage({ dep, departmentName, manage, audit }: { dep: string; 
             choices={directories.data}
             manage={manage}
           />
+          <Panel title="Priority, deadline & reassignment">
+            <dl className="case-meta">
+              <dt>Priority</dt><dd>{q.data.priority ?? "MEDIUM"}</dd>
+              <dt>Review deadline</dt><dd>{q.data.review_deadline ? stamp(q.data.review_deadline, lang) : "—"}</dd>
+              <dt>Escalation status</dt><dd>{q.data.escalation_status ? pretty(q.data.escalation_status) : "None"}</dd>
+              <dt>Reassignments</dt><dd>{q.data.reassignment_history?.length ?? 0}</dd>
+            </dl>
+          </Panel>
           {import.meta.env.VITE_PHASE10_LAB === "true" && (
             <div id="case-work-orders">
             <Automation
@@ -470,9 +518,17 @@ function Decisions({
     [target, setTarget] = useState(""),
     [note, setNote] = useState(""),
     [confirmed, setConfirmed] = useState(false),
+    [decisionSaved, setDecisionSaved] = useState(""),
     a = useAction(),
     label = useLabel();
+  const transferOptions = choices?.transfers ?? [];
+  const noTransfersAvailable = action === "transfer" && Boolean(choices) && transferOptions.length === 0;
   const assignedToActor = row.assignee === session.get()?.id;
+  const isUrgentPriority = ["HIGH", "CRITICAL"].includes((row.priority ?? "").toUpperCase());
+  const recommendedOfficer =
+    choices?.officers.find((o) =>
+      isUrgentPriority ? o.priority_tier === "high" : o.priority_tier === "low",
+    ) ?? choices?.officers[0];
   const allowed = [
     ...(!row.department && row.status === "awaiting_human_review"
       ? ["route"]
@@ -485,13 +541,31 @@ function Decisions({
       : []),
     ...(row.status === "in_progress" && assignedToActor ? ["resolve"] : []),
   ];
-  if (!allowed.length) return null;
+  if (!allowed.length) {
+    if (row.status === "resolved" || row.status === "closed") return null;
+    const reason =
+      !row.department && row.status === "awaiting_human_review"
+        ? "This case is awaiting administrator Initial Review before department routing."
+        : !row.assignee && !manage
+          ? "This case is unassigned. An administrator or department supervisor must assign it to an officer before work can start or be resolved."
+          : row.assignee && !assignedToActor && !manage
+            ? "This case is assigned to another officer. Only the assigned officer can start or resolve it."
+            : "No review actions are available for your current role on this case state.";
+    return (
+      <Panel title={label("Record a human decision")}>
+        <p className="muted" role="status">
+          {reason}
+        </p>
+      </Panel>
+    );
+  }
   return (
     <Panel title={label("Record a human decision")}>
       <form
         aria-label={label("Record a human decision")}
         onSubmit={(e) => {
           e.preventDefault();
+          setDecisionSaved("");
           void a.act(async () => {
             await api(url + "/decisions", record, {
               method: "POST",
@@ -507,6 +581,7 @@ function Decisions({
                 ...(note.trim() ? { note: note.trim() } : {}),
               },
             });
+            setDecisionSaved("Decision recorded.");
           });
         }}
       >
@@ -516,8 +591,13 @@ function Decisions({
             required
             value={action}
             onChange={(e) => {
-              setAction(e.target.value);
-              setTarget("");
+              const nextAction = e.target.value;
+              setAction(nextAction);
+              setTarget(
+                nextAction === "assign" && recommendedOfficer
+                  ? recommendedOfficer.id
+                  : "",
+              );
               setConfirmed(false);
             }}
           >
@@ -538,6 +618,17 @@ function Decisions({
           </select>
         </label>
         {["route", "assign"].includes(action) && (
+          <>
+          {action === "assign" && recommendedOfficer && (
+            <p className="muted" role="status">
+              Priority: <strong>{row.priority ?? "MEDIUM"}</strong> — Recommended:{" "}
+              <strong>{recommendedOfficer.name}</strong> (
+              {isUrgentPriority
+                ? "high/urgent cases go to Supervisor"
+                : "low/non-urgent cases go to Duty Officer or Admin"}
+              ).
+            </p>
+          )}
           <label>
             {label(action === "route" ? "Reviewed category" : "Target officer")}
             <select
@@ -554,27 +645,40 @@ function Decisions({
                 : choices?.officers
               )?.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.name}
+                  {"role_label" in v && v.role_label
+                    ? `${v.name} (${v.role_label})`
+                    : v.name}
                 </option>
               ))}
             </select>
           </label>
+          </>
         )}
         {action === "transfer" && (
+          <>
           <label>
             Destination department and category
             <select
               required
+              disabled={noTransfersAvailable}
               value={target}
               onChange={(e) => {
                 setTarget(e.target.value);
                 setConfirmed(false);
               }}
             >
-                <option value="">—</option>
-                {choices?.transfers?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                <option value="">
+                  {noTransfersAvailable ? "No authorized destination departments" : "Select destination"}
+                </option>
+                {transferOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
           </label>
+          {noTransfersAvailable && (
+            <p className="muted" role="status">
+              No authorized destination departments are available for transfer. A department supervisor or administrator with destination-department assignment access is required.
+            </p>
+          )}
+          </>
         )}
         <label>
           {label(
@@ -599,9 +703,10 @@ function Decisions({
           {label("I confirm this decision for version")} {row.version}.
         </label>
         <Notice error={a.error} />
+        {decisionSaved && <p className="notice" role="status">{decisionSaved}</p>}
         <Button
           variant="primary"
-          disabled={!action || !confirmed || a.busy || a.uncertain}
+          disabled={!action || !confirmed || noTransfersAvailable || a.busy || a.uncertain}
         >
           {label("Record decision")}
         </Button>

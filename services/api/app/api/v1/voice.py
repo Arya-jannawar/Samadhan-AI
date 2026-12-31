@@ -1,8 +1,10 @@
 """Unregistered transcription interface. The lab must bind a trusted approved audio fixture."""
 
+import os
 from typing import Annotated, Literal
 from uuid import UUID
 
+import httpx
 from fastapi import APIRouter, Depends, Header, Request
 
 from app.api.v1.casework import Actor, Sessions, private
@@ -99,3 +101,45 @@ async def transcript(
         }
     except ProviderUnavailable as exc:
         raise DomainError("voice_unavailable", "Voice intake unavailable", 422) from exc
+
+
+@router.post("/transcribe")
+async def transcribe_browser_audio(
+    actor: Actor,
+    request: Request,
+    language: Literal["en", "hi", "mr"] = "en",
+    consent: Annotated[str | None, Header(alias="X-Audio-Consent")] = None,
+):
+    """Transcribe browser-recorded audio via Groq Whisper when configured; otherwise fallback to text."""
+    if consent != "explicit":
+        raise DomainError("consent_required", "Audio processing consent required", 403)
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > 10 * 1024 * 1024:
+            raise DomainError("audio_size", "Recording too large (max 10 MB)", 413)
+        data.extend(chunk)
+    raw = bytes(data)
+    if not raw:
+        raise DomainError("audio_empty", "Empty audio recording", 400)
+
+    content_type = (request.headers.get("content-type") or "audio/webm").split(";")[0].strip()
+    ext = "wav" if "wav" in content_type else "ogg" if "ogg" in content_type else "webm"
+
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if not groq_key:
+        return {"transcript": "", "provider": "none", "fallback_to_text": True}
+
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            resp = await client.post(
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {groq_key}"},
+                data={"model": "whisper-large-v3-turbo", "language": language},
+                files={"file": (f"recording.{ext}", raw, content_type)},
+            )
+        if resp.status_code == 200:
+            text = (resp.json().get("text") or "").strip()
+            return {"transcript": text, "provider": "groq_whisper", "fallback_to_text": not bool(text)}
+        return {"transcript": "", "provider": "groq_whisper", "fallback_to_text": True}
+    except Exception:
+        return {"transcript": "", "provider": "groq_whisper", "fallback_to_text": True}

@@ -27,7 +27,11 @@ def create_db_engine(database_url: str) -> Engine:
     if database_url.startswith("sqlite"):
         if result.dialect.dbapi is sqlite3.dbapi2 and sqlite3.sqlite_version_info == (3, 38, 4):
             event.listen(result, "handle_error", _sqlite_foreign_key_error, retval=True)
-        event.listen(result, "connect", lambda connection, _: connection.execute("PRAGMA foreign_keys=ON"))
+        event.listen(result, "connect", lambda connection, _: (
+            connection.execute("PRAGMA foreign_keys=ON"),
+            connection.execute("PRAGMA journal_mode=WAL"),
+            connection.execute("PRAGMA busy_timeout=5000"),
+        ))
     return result
 
 

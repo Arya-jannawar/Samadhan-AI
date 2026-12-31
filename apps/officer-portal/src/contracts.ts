@@ -13,6 +13,7 @@ export const token = z.object({
 export const option = z.object({ id: z.uuid(), name: z.string() });
 export const access = z.object({
   departments: option.extend({ assign: z.boolean() }).array(),
+  role_scope: z.enum(["admin", "supervisor", "officer"]).optional(),
   admin: z.boolean(),
   audit: z.boolean(),
 });
@@ -25,8 +26,15 @@ export const record = z.object({
   department: z.uuid().nullable(),
   created_at: z.string().nullable(),
   review: z.boolean(),
+  priority: z.string().optional(),
+  review_deadline: z.string().nullable().optional(),
+  escalation_status: z.string().nullable().optional(),
+  department_name: z.string().optional(),
 });
 export const queue = z.object({
+  total: z.number().int().nonnegative().optional(),
+  initial_review_count: z.number().int().nonnegative().nullable().optional(),
+  categories: option.array().optional(),
   counts: z.record(z.string(), z.number().int().nonnegative()),
   items: record.array(),
 });
@@ -72,12 +80,18 @@ export const detail = record.extend({
   assignee: z.uuid().nullable(),
   events: z.object({ status: z.string(), at: z.string() }).array(),
   history: decision.array(),
+  reassignment_history: decision.array().optional(),
   pending_escalations: z.uuid().array().default([]),
 });
 export const options = z.object({
   categories: option.array(),
   transfers: option.array().optional(),
-  officers: option.array(),
+  officers: option
+    .extend({
+      priority_tier: z.string().optional(),
+      role_label: z.string().optional(),
+    })
+    .array(),
 });
 export const adminSchemas = {
   departments: option.extend({code:z.string().optional()}).array(),

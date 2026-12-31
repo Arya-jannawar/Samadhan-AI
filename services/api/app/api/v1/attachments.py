@@ -1,11 +1,14 @@
 """Lab-only evidence uploads. Content is stored privately and never sent to a model."""
 
+import base64
+import binascii
 from datetime import UTC, datetime
-from typing import Annotated
+from hashlib import sha256
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -171,3 +174,239 @@ def case_info(case_id: UUID, actor: Actor, db: Database, staff: bool = False):
 def case_download(case_id: UUID, actor: Actor, db: Database, staff: bool = False):
     source = case_source(db, actor.id, case_id, staff)
     return download(db, source, actor.id, target_type="grievance", target_id=str(case_id))
+
+
+class CitizenBeforePhotoInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    media: Literal["image/png", "image/jpeg"]
+    data: str = Field(min_length=1, max_length=4 * ((LIMIT + 2) // 3))
+    captured_at: AwareDatetime | None = None
+    capture_source: Literal["camera", "upload"] = "upload"
+    location_status: Literal["consented", "reused", "declined", "unavailable"] = "unavailable"
+    coarse_locality: str | None = Field(default=None, min_length=1, max_length=255)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, ge=0, le=100000)
+
+
+class CitizenBeforePhotoView(BaseModel):
+    id: str
+    media_type: str
+    sha256: str
+    captured_at: datetime | None
+    capture_source: str
+    location_status: str
+    coarse_locality: str | None
+    coarse_latitude: float | None
+    coarse_longitude: float | None
+    created_at: datetime
+
+
+class CitizenCaseBeforePhotoStatus(BaseModel):
+    evidence: CitizenBeforePhotoView | None
+    before_requested: bool
+
+
+def _citizen_evidence_view(row) -> CitizenBeforePhotoView:
+    return CitizenBeforePhotoView(
+        id=row.id,
+        media_type=row.media_type,
+        sha256=row.sha256,
+        captured_at=row.captured_at,
+        capture_source=row.capture_source,
+        location_status=row.location_status,
+        coarse_locality=row.coarse_locality,
+        coarse_latitude=row.coarse_latitude,
+        coarse_longitude=row.coarse_longitude,
+        created_at=row.created_at,
+    )
+
+
+def _decode_citizen_photo(payload: CitizenBeforePhotoInput) -> tuple[str, bytes]:
+    try:
+        raw = base64.b64decode(payload.data, validate=True)
+    except (ValueError, binascii.Error):
+        raise DomainError("photo_encoding", "Invalid photo encoding", 422) from None
+    if not raw:
+        raise DomainError("file_format", "Choose a PNG or JPEG file", 415)
+    if len(raw) > LIMIT:
+        raise DomainError("file_size", "File exceeds 2 MiB", 413)
+    media_type = resolve_media_type(payload.media, raw)
+    if media_type not in ("image/jpeg", "image/png"):
+        raise DomainError("file_format", "Choose a PNG or JPEG file", 415)
+    return media_type, raw
+
+
+def _build_evidence_row(
+    *,
+    grievance_id: str | None,
+    draft_id: str | None,
+    actor_id: str,
+    payload: CitizenBeforePhotoInput,
+    media_type: str,
+    raw: bytes,
+    audit_id: str | None,
+):
+    from app.models.field_review import GrievanceEvidence
+
+    has_coords = (
+        payload.location_status in ("consented", "reused")
+        and payload.latitude is not None
+        and payload.longitude is not None
+    )
+    coarse_lat = round(payload.latitude, 2) if has_coords else None
+    coarse_lon = round(payload.longitude, 2) if has_coords else None
+    return GrievanceEvidence(
+        grievance_id=grievance_id,
+        draft_id=draft_id,
+        side="before",
+        uploaded_by_id=actor_id,
+        media_type=media_type,
+        content=raw,
+        sha256=sha256(raw).hexdigest(),
+        captured_at=payload.captured_at,
+        capture_source=payload.capture_source,
+        location_status=payload.location_status if has_coords or payload.location_status in ("declined", "unavailable") else "unavailable",
+        coarse_locality=payload.coarse_locality,
+        coarse_latitude=coarse_lat,
+        coarse_longitude=coarse_lon,
+        precise_latitude=payload.latitude if has_coords else None,
+        precise_longitude=payload.longitude if has_coords else None,
+        accuracy_m=payload.accuracy_m if has_coords else None,
+        audit_id=audit_id,
+        created_at=datetime.now(UTC),
+    )
+
+
+@router.get("/drafts/{draft_id}/before-photo", response_model=CitizenBeforePhotoView | None)
+def draft_before_photo_info(draft_id: UUID, actor: Actor, db: Database):
+    from app.models.field_review import GrievanceEvidence
+
+    get_draft(db, actor.id, str(draft_id))
+    row = db.scalar(
+        select(GrievanceEvidence)
+        .where(GrievanceEvidence.draft_id == str(draft_id), GrievanceEvidence.side == "before")
+        .order_by(GrievanceEvidence.created_at.desc())
+        .limit(1)
+    )
+    return _citizen_evidence_view(row) if row else None
+
+
+@router.post("/drafts/{draft_id}/before-photo", response_model=CitizenBeforePhotoView, status_code=201)
+def upload_draft_before_photo(
+    draft_id: UUID, payload: CitizenBeforePhotoInput, actor: Actor, db: Database
+):
+    from app.models.field_review import GrievanceEvidence
+
+    draft_row = get_draft(db, actor.id, str(draft_id))
+    if draft_row.state not in EDITABLE:
+        raise DomainError("draft_conflict", "Draft is no longer editable", 409)
+    media_type, raw = _decode_citizen_photo(payload)
+    audit = append_audit(
+        db,
+        AuditInput(
+            "HUMAN",
+            actor.id,
+            "citizen.before_photo_uploaded",
+            "grievance_draft",
+            str(draft_id),
+            "succeeded",
+            f"location_{payload.location_status}",
+        ),
+    )
+    for old in db.scalars(
+        select(GrievanceEvidence).where(
+            GrievanceEvidence.draft_id == str(draft_id),
+            GrievanceEvidence.side == "before",
+            GrievanceEvidence.grievance_id.is_(None),
+        )
+    ):
+        db.delete(old)
+    row = _build_evidence_row(
+        grievance_id=None,
+        draft_id=str(draft_id),
+        actor_id=actor.id,
+        payload=payload,
+        media_type=media_type,
+        raw=raw,
+        audit_id=audit.id,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _citizen_evidence_view(row)
+
+
+@router.get("/cases/{case_id}/before-photo", response_model=CitizenCaseBeforePhotoStatus)
+def case_before_photo_info(case_id: UUID, actor: Actor, db: Database):
+    from app.models import AuditEvent
+    from app.models.field_review import GrievanceEvidence
+
+    g = owned(db, actor.id, str(case_id))
+    row = db.scalar(
+        select(GrievanceEvidence)
+        .where(
+            GrievanceEvidence.side == "before",
+            (GrievanceEvidence.grievance_id == g.id)
+            | ((GrievanceEvidence.draft_id == g.source_draft_id) if g.source_draft_id else False),
+        )
+        .order_by(GrievanceEvidence.created_at.desc())
+        .limit(1)
+    )
+    requested = (
+        db.scalar(
+            select(AuditEvent.id)
+            .where(
+                AuditEvent.target_id == g.id,
+                AuditEvent.action == "case.before_photo_requested",
+            )
+            .limit(1)
+        )
+        is not None
+    )
+    return CitizenCaseBeforePhotoStatus(
+        evidence=_citizen_evidence_view(row) if row else None,
+        before_requested=requested,
+    )
+
+
+@router.post("/cases/{case_id}/before-photo", response_model=CitizenBeforePhotoView, status_code=201)
+def upload_case_before_photo(
+    case_id: UUID, payload: CitizenBeforePhotoInput, actor: Actor, db: Database
+):
+    from app.models.field_review import GrievanceEvidence
+
+    g = owned(db, actor.id, str(case_id))
+    existing = db.scalar(
+        select(GrievanceEvidence.id)
+        .where(GrievanceEvidence.grievance_id == g.id, GrievanceEvidence.side == "before")
+        .limit(1)
+    )
+    if existing is not None:
+        raise DomainError("before_photo_exists", "Original before photo is already preserved", 409)
+    media_type, raw = _decode_citizen_photo(payload)
+    audit = append_audit(
+        db,
+        AuditInput(
+            "HUMAN",
+            actor.id,
+            "citizen.before_photo_uploaded",
+            "grievance",
+            g.id,
+            "succeeded",
+            f"location_{payload.location_status}",
+        ),
+    )
+    row = _build_evidence_row(
+        grievance_id=g.id,
+        draft_id=g.source_draft_id,
+        actor_id=actor.id,
+        payload=payload,
+        media_type=media_type,
+        raw=raw,
+        audit_id=audit.id,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _citizen_evidence_view(row)

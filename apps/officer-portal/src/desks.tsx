@@ -1,3 +1,4 @@
+import { Button } from "./components/ui/button";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Clock3, ShieldAlert } from "lucide-react";
@@ -50,16 +51,25 @@ export function SlaBoard({ dep }: { dep: string }) {
   const rows = result.data?.items.filter(x => !filter || x.observed.state === filter) ?? [];
   return <>
     <div className="officer-heading"><div><h1>SLA monitor</h1><p>Review recorded deadlines and estimated risk for visible cases in your department.</p></div></div>
-    <div className="metric-cards">{[
-      ["On track", "on_track"], ["Approaching deadline", "approaching_deadline"], ["Breached", "breached"],
-      ["Missing SLA data", "insufficient_information"],
-    ].map(([title, key]) => <div className="metric-card" key={key}>{key === "breached" ? <ShieldAlert /> : <Clock3 />}
-      <strong>{result.data ? (result.data.counts[key] ?? 0) : "—"}</strong><span>{title} · this page</span></div>)}</div>
+    {result.isSuccess && result.data && (
+      <div className="metric-cards">{[
+        ["On track", "on_track"], ["Approaching deadline", "approaching_deadline"], ["Breached", "breached"],
+        ["Missing SLA data", "insufficient_information"],
+      ].map(([title, key]) => <div className="metric-card" key={key}>{key === "breached" ? <ShieldAlert /> : <Clock3 />}
+        <strong>{result.data?.counts[key] ?? 0}</strong><span>{title} · this page</span></div>)}</div>
+    )}
     <Panel title="Case deadlines">
       <label>Deadline state on this page<select value={filter} onChange={(e) => setFilter(e.target.value)}>
         <option value="">All states</option>{["on_track","approaching_deadline","breached","insufficient_information","resolved_within_sla","resolved_after_sla"].map(s => <option key={s} value={s}>{pretty(s)}</option>)}
       </select></label>
       <Notice error={result.error} />
+      {result.isError && (
+        <div role="alert">
+          <Button type="button" variant="outline" onClick={() => void result.refetch()}>
+            Retry SLA check
+          </Button>
+        </div>
+      )}
       {result.isPending && <p role="status">Loading SLA assessments…</p>}
       {result.isSuccess && !rows.length && <p className="empty">No visible assessments match this view.</p>}
       {!!rows.length && <div className="scroll"><table><thead><tr><th>Reference</th><th>Priority</th><th>Deadline</th><th>State</th><th>Estimated risk</th></tr></thead>

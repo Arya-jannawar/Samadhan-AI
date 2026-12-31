@@ -1,5 +1,7 @@
+import asyncio
 import uuid
 from collections.abc import Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
@@ -7,40 +9,103 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.v1 import attachments, casework, duplicates, rag, sla, voice, workflows
+from app.api.v1.agent_intake import router as agent_intake_router
 from app.api.v1.auth import router as auth_router
+from app.api.v1.field_reviews import router as field_reviews_router
 from app.api.v1.gmail import gmail_router
 from app.api.v1.grievance_drafts import router as draft_router
+from app.api.v1.grievance_drafts import structured_router
 from app.api.v1.grievances import router as grievance_router
 from app.api.v1.integrations import router as integrations_router
+from app.api.v1.live_policy import router as live_policy_router
 from app.api.v1.omnichannel import router as omnichannel_router
 from app.api.v1.privacy import router as privacy_router
+from app.api.v1.recurrence import router as recurrence_router
 from app.api.v1.whatsapp import cloud_router
 from app.core.config import settings
 from app.core.errors import DomainError, domain_error_handler
 from app.core.gmail import GmailSettings
 from app.core.logging import configure_logging, request_correlation_id
 from app.core.whatsapp import WhatsAppSettings
-from app.db.session import get_db
+from app.db.session import SessionLocal, get_db
 from app.services.auth import event
+from app.services.intake_provider import resolve_intake_provider
+from app.services.scheduler import scheduler_loop
+from app.workflow.runtime import WorkflowRuntime
+from app.workflow.tools import Tools
 
 
 def create_app(
     *, cloud: WhatsAppSettings | None = None, gmail: GmailSettings | None = None
 ) -> FastAPI:
     configure_logging(settings.log_level)
-    app = FastAPI(title=settings.app_name, version="0.1.0")
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        stop_event = asyncio.Event()
+        task: asyncio.Task | None = None
+        if settings.scheduler_enabled:
+            task = asyncio.create_task(
+                scheduler_loop(
+                    stop_event,
+                    cloud=cloud,
+                    gmail=gmail,
+                    interval_seconds=settings.scheduler_interval_seconds,
+                )
+            )
+        try:
+            yield
+        finally:
+            stop_event.set()
+            if task is not None:
+                await task
+
+    app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+    origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+    if origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=["Authorization", "Content-Type", "X-Correlation-ID"],
+        )
     app.add_exception_handler(DomainError, domain_error_handler)
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
     app.include_router(draft_router, prefix=settings.api_v1_prefix)
+    app.include_router(structured_router, prefix=settings.api_v1_prefix)
+    app.include_router(agent_intake_router, prefix=settings.api_v1_prefix)
     app.include_router(grievance_router, prefix=settings.api_v1_prefix)
     app.include_router(omnichannel_router, prefix=settings.api_v1_prefix)
     app.include_router(integrations_router, prefix=settings.api_v1_prefix)
     app.include_router(privacy_router, prefix=settings.api_v1_prefix)
+    app.include_router(casework.router, prefix=settings.api_v1_prefix)
+    app.include_router(live_policy_router, prefix=settings.api_v1_prefix)
+    app.include_router(workflows.router, prefix=settings.api_v1_prefix)
+    app.include_router(sla.router, prefix=settings.api_v1_prefix)
+    app.include_router(duplicates.router, prefix=settings.api_v1_prefix)
+    app.include_router(attachments.router, prefix=settings.api_v1_prefix)
+    app.include_router(field_reviews_router, prefix=settings.api_v1_prefix)
+    app.include_router(recurrence_router, prefix=settings.api_v1_prefix)
+    app.include_router(rag.router, prefix=settings.api_v1_prefix)
+    app.include_router(voice.router, prefix=settings.api_v1_prefix)
+    app.state.receipt_service = True
+    app.state.routing_service = True
+    app.state.intake_provider = resolve_intake_provider()
+    app.dependency_overrides[workflows.runtime] = lambda: WorkflowRuntime(
+        Tools(
+            SessionLocal,
+            provider=app.state.intake_provider,
+            rag=rag.recommendation_services(),
+        )
+    )
     if cloud and cloud.enabled:
         if not settings.auth_enabled:
             raise ValueError("WhatsApp requires SAMADHAN_AUTH_ENABLED=true")

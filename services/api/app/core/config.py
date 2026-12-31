@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     log_level: str = "INFO"
     database_url: str = "sqlite:///./samadhan.db"
+    cors_origins: str = ""
+    scheduler_enabled: bool = False
+    scheduler_interval_seconds: int = Field(default=60, ge=5, le=3600)
     auth_enabled: bool = False
     jwt_secret: SecretStr | None = None
     jwt_algorithm: str = "HS256"

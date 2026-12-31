@@ -12,6 +12,7 @@ from app.models import ClarificationAnswer, GrievanceDraft
 from app.schemas.grievance_draft import DraftCreate, DraftView
 from app.services.authorization import authorize
 from app.services.grievance_lifecycle import validate_transition
+from app.services.intent_gate import evaluate_intent_gate
 from app.services.protected_mutation import ProtectedNoop, execute_protected_mutation
 
 WHATSAPP_SANDBOX_NAMESPACE = UUID("cbda7b4d-048b-4c9a-b146-5cf94ef755b1")
@@ -39,6 +40,13 @@ def require_read(session: Session, actor_id: str, owner_id: str) -> None:
 def create_draft(
     session: Session, actor_id: str, payload: DraftCreate, *, sandbox_message_id: UUID | None = None
 ) -> DraftView:
+    gate = evaluate_intent_gate(
+        payload.complaint_text,
+        preferred_language=payload.language,
+        has_active_draft=False,
+    )
+    if gate.intent_class in ("GREETING", "UNRELATED", "MALFORMED_OR_EMPTY"):
+        raise DomainError("non_grievance_input", gate.reply, 422)
     fields = payload.model_dump()
     identifier = (
         uuid5(WHATSAPP_SANDBOX_NAMESPACE, f"{actor_id}:{sandbox_message_id}")

@@ -1,4 +1,4 @@
-import { WhatsAppSettings } from "./WhatsAppSettings";
+import { DashboardChannelsCard, useCapabilities } from "./MultichannelHub";
 import { PilotSpeech } from "./pilotSpeech";
 import { Resolutions } from "./resolutions";
 import { useState, useSyncExternalStore } from "react";
@@ -10,8 +10,9 @@ import { draft, grievance, event } from "./contracts";
 import { useLang } from "./i18n";
 import { Button } from "./components/ui/button";
 import { SupportingFile } from "./supportingFile";
+import { BeforePhotoControl, citizenBeforePhotoSchema, uploadBeforePhoto } from "./BeforePhotoControl";
+import { z } from "zod";
 import { Field, Frame, Notice, Panel, submit, useAction } from "./common";
-import { Preferences } from "./shell";
 import { Notifications } from "./notifications";
 
 const size = 10;
@@ -195,6 +196,7 @@ export function Dashboard() {
         <Listing drafts={false} />
         <Listing drafts />
       </div>
+      <DashboardChannelsCard />
       {import.meta.env.VITE_NATIVE_FIXTURE_PILOT === "true" && <PilotSpeech />}
     </section>
   );
@@ -213,8 +215,6 @@ export function SettingsPage() {
       <dl className="tracking-facts"><dt>{t("name")}</dt><dd>{me?.display_name}</dd><dt>{t("email")}</dt><dd>{me?.email}</dd></dl>
       <Button type="button" variant="secondary" onClick={() => session.logout()}><LogOut size={15} />{t("logout")}</Button>
     </Panel>
-    <WhatsAppSettings />
-    <Panel title={tr("Language and appearance", "भाषा और रूप", "भाषा आणि देखावा")}><Preferences /></Panel>
   </Frame>;
 }
 
@@ -303,6 +303,7 @@ export function Tracking() {
   const { id } = useParams(),
     { t, label, date, tr, locale } = useLang(),
     loc = useLocation(),
+    caps = useCapabilities(),
     [page, set] = useState(0),
     [copied, setCopied] = useState(false),
     autopilot =
@@ -330,6 +331,19 @@ export function Tracking() {
           signal,
         }),
       refetchInterval: autopilot ? 1600 : false,
+    }),
+    beforeStatus = useQuery({
+      queryKey: ["case-before-photo", id],
+      enabled: q.isSuccess && Boolean(id),
+      queryFn: ({ signal }) =>
+        api(
+          "/supporting-files/cases/" + encodeURIComponent(id ?? "") + "/before-photo",
+          z.object({
+            evidence: citizenBeforePhotoSchema.nullable(),
+            before_requested: z.boolean(),
+          }),
+          { signal },
+        ),
     });
   const progress = [
     ["registered", tr("Submitted", "जमा किया", "नोंदवली")],
@@ -398,6 +412,33 @@ export function Tracking() {
           {import.meta.env.VITE_PHASE10_LAB === "true" && id && (
             <SupportingFile path={"/supporting-files/cases/" + encodeURIComponent(id)} />
           )}
+          {id && beforeStatus.data?.evidence && (
+            <Panel title={tr("Before photo", "पहले की फ़ोटो", "आधीचा फोटो")}>
+              <p className="text-sm text-gov-navy">
+                {tr("Before photo attached", "पहले की फ़ोटो संलग्न है", "आधीचा फोटो जोडलेला आहे")} ·{" "}
+                {beforeStatus.data.evidence.location_status === "reused" ||
+                beforeStatus.data.evidence.location_status === "consented"
+                  ? tr("Approximate location attached", "अनुमानित स्थान संलग्न", "अंदाजे ठिकाण जोडले")
+                  : tr("Location not verified", "स्थान सत्यापित नहीं", "ठिकाण पडताळलेले नाही")}
+                {beforeStatus.data.evidence.coarse_locality
+                  ? ` · ${beforeStatus.data.evidence.coarse_locality}`
+                  : ""}
+              </p>
+            </Panel>
+          )}
+          {id && beforeStatus.data?.before_requested && !beforeStatus.data.evidence && (
+            <Panel title={tr("Before photo requested by reviewer", "समीक्षक द्वारा पहले की फ़ोटो मांगी गई", "तपासणीस यांनी आधीचा फोटो मागवला आहे")}>
+              <BeforePhotoControl
+                onUpload={async (photo) => {
+                  await uploadBeforePhoto(
+                    "/supporting-files/cases/" + encodeURIComponent(id) + "/before-photo",
+                    photo,
+                  );
+                  await beforeStatus.refetch();
+                }}
+              />
+            </Panel>
+          )}
           <Panel title={t("timeline")}>
             <Notice error={h.error} />
             {h.isPending && t("loading")}
@@ -414,7 +455,7 @@ export function Tracking() {
             <Pager page={page} set={set} more={h.data?.length === size} />
           </Panel>
           <Panel title={t("feedback")}>
-            {import.meta.env.VITE_CASEWORK_ENABLED === "true" && id ? (
+            {(import.meta.env.VITE_CASEWORK_ENABLED === "true" || caps.data?.casework.available) && id ? (
               <Resolutions id={id} />
             ) : (
               <p className="text-sm text-gov-muted">{t("unavailable")}</p>

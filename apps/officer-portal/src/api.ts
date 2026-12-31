@@ -5,9 +5,16 @@ import { profile, token as tokenSchema } from "./contracts";
 
 const base = import.meta.env.VITE_API_BASE_URL || "/api/v1";
 const url = new URL(base, location.origin);
-if (url.origin !== location.origin || url.search || url.hash)
-  throw new Error("API must use a same-origin path");
-const prefix = url.pathname.replace(/\/$/, "");
+if (
+  (url.origin !== location.origin && url.protocol !== "https:") ||
+  url.search ||
+  url.hash
+)
+  throw new Error("API must use a same-origin path or HTTPS URL");
+const prefix =
+  url.origin === location.origin
+    ? url.pathname.replace(/\/$/, "")
+    : `${url.origin}${url.pathname.replace(/\/$/, "")}`;
 export class ApiError extends Error {
   constructor(public readonly status: number) {
     super("Request unavailable");

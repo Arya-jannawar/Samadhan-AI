@@ -84,7 +84,11 @@ def chronology(db, row, now):
     if (
         initial.previous_status is not None
         or (initial.new_status, initial.reason_code)
-        not in {("registered", "registered"), ("awaiting_human_review", "review_required")}
+        not in {
+            ("registered", "registered"),
+            ("routed", "routed"),
+            ("awaiting_human_review", "review_required"),
+        }
         or initial.actor_id != row.owner_id
         or initial.actor_type != "HUMAN"
         or initial.created_at < draft.confirmed_at
@@ -170,6 +174,31 @@ def severity(kind):
     return "info" if kind == "policy_unavailable" else "warning"
 
 
+def _parse_saved_policy(saved: SlaClock, row: Grievance) -> Policy | None:
+    raw = saved.policy
+    if not isinstance(raw, dict):
+        return None
+    try:
+        return Policy.model_validate(raw)
+    except ValueError:
+        if not row.category_id or not row.department_id:
+            return None
+        days = raw.get("days") or raw.get("sla_days") or 5
+        prio = raw.get("priority") or "MEDIUM"
+        try:
+            return Policy(
+                category_id=UUID(row.category_id),
+                department_id=UUID(row.department_id),
+                version="category-master-v1",
+                days=max(1, min(3650, int(days))),
+                priority=prio if prio in ("LOW", "MEDIUM", "HIGH", "CRITICAL") else "MEDIUM",
+                effective_from=saved.registration,
+                provenance="provisional_category_master",
+            )
+        except (TypeError, ValueError):
+            return None
+
+
 class SlaService:
     def __init__(
         self,
@@ -231,7 +260,7 @@ class SlaService:
         row = db.get(Grievance, gid)
         start, resolution, last_event_id = chronology(db, row, now)
         saved = db.get(SlaClock, gid)
-        policy = Policy.model_validate(saved.policy) if saved else None
+        policy = _parse_saved_policy(saved, row) if saved else None
         if start is not None and saved is None and bind:
             policy = self._policy(db, row, start)
             if policy:
@@ -253,7 +282,7 @@ class SlaService:
             if saved
             else Deadline()
         )
-        if saved and start == saved.registration and row.status in policy.applicable_states:
+        if saved and policy and start == saved.registration and row.status in policy.applicable_states:
             observed = deadline(
                 start,
                 saved.original_deadline,
