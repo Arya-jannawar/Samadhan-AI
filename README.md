@@ -2,6 +2,10 @@
 
 Team BedRock built Samadhan AI for the HackFusion district grievance challenge. Citizens report civic issues across multiple channels, review the proposed classification and details, and confirm registration. Authorized officers, supervisors, and administrators review cases within their RBAC scope, assign department tasks, collect field photo evidence, and record resolutions — while citizens track progress and accept or dispute outcomes.
 
+## Demo Video
+
+- [HackFusion 4.0 Walkthrough Video (Google Drive)](https://drive.google.com/file/d/1GOV5uodEj6g61ZwmwAJItlc8FlgWMSVQ/view)
+
 ## Key Features
 
 - **Multichannel Citizen Intake**:

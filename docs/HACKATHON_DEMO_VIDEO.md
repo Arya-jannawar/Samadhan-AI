@@ -23,6 +23,7 @@ Record after `bash scripts/linux-lab.sh` with optional `SAMADHAN_STRUCTURED_INTA
 
 ## Submission checklist
 
+- [Demo video (Google Drive)](https://drive.google.com/file/d/1GOV5uodEj6g61ZwmwAJItlc8FlgWMSVQ/view)
 - GitHub repo with README quick start
 - Langfuse public project URL (if configured)
 - This video uploaded per HackFusion portal instructions
