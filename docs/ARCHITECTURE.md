@@ -95,3 +95,15 @@ The Vite officer workspace uses the existing FastAPI authentication and decision
 ## Phase 11 offline verification
 
 The isolated benchmark projects typed workflow events into an OTLP payload entirely in memory. Local SQL audit records retain authority. [Trace design and approval boundary](PHASE11_EVALUATION_AND_OBSERVABILITY.md#langfuse-integration-decision)
+
+## Omnichannel Communication Layer
+
+WhatsApp Cloud API, Gmail OAuth 2.0, and the Citizen/Officer Web Portals share the same authoritative `GrievanceDraft`, `Grievance`, `CaseDecision`, `DraftAttachment`, and `WhatsAppNotification` outbox tables, coordinated by `OmnichannelMemory` (`services/api/app/services/omnichannel.py`) and documented in [COMMUNICATION_INTEGRATIONS.md](COMMUNICATION_INTEGRATIONS.md).
+
+## Integration Health & Recovery
+
+Administrator-only integration diagnostics, deduplicated alerting, stalled-worker recovery, and failed-job management are implemented in `services/api/app/services/integrations.py` and `apps/officer-portal/src/integrations.tsx` (gated on `system.manage_configuration`).
+
+## Privacy & Identity Isolation
+
+Anonymous submissions, deterministic PII redaction (`redact_pii`), sensitive grievance detection, and audited identity disclosure (`IdentityDisclosureLog`) are implemented in `services/api/app/services/privacy_protection.py`.

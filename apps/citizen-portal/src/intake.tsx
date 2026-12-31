@@ -4,7 +4,15 @@ import { Voice } from "./voice";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Droplets, Waypoints, Lightbulb, AudioLines, Bot, MessageCircle, FileCheck2, Send, ShieldCheck, Files, ClipboardList } from "lucide-react";
+import { Droplets, Waypoints, Lightbulb, AudioLines, Bot, MessageCircle, FileCheck2, Send, ShieldCheck, Files, ClipboardList, Shield, Mic } from "lucide-react";
+import {
+  AnonymousIntakePanel,
+  ChatbotIntake,
+  LocationConsentControl,
+  VoiceAssistantPanel,
+  WhatsAppIntakePanel,
+  useCapabilities,
+} from "./MultichannelHub";
 import { api, ApiError, cache } from "./api";
 import {
   agentIntakeEligibility,
@@ -26,6 +34,12 @@ import { useLang } from "./i18n";
 import { Field, Frame, Notice, submit, useAction } from "./common";
 import { Button } from "./components/ui/button";
 import { SupportingFile, changeSupportingFile } from "./supportingFile";
+import {
+  BeforePhotoControl,
+  type BeforePhotoPayload,
+  type ConsentedLocationMeta,
+  uploadBeforePhoto,
+} from "./BeforePhotoControl";
 import { rememberRegistration } from "./pendingRegistration";
 
 function SpeakQuestion({text,language}:{text:string;language:Locale}) {
@@ -213,14 +227,64 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
     mr: "काल्पनिक माहितीसह WhatsApp संदेशाची चाचणी करा. नंतर नागरिक पोर्टलमध्ये मसुदा तपासा आणि पुष्टी करा. या डेमोमधून WhatsApp वर संदेश पाठवला जात नाही.",
   }[locale];
   const [uncertain, setUncertain] = useState(false),
+    [mode, setMode] = useState<"manual" | "chatbot" | "voice" | "whatsapp" | "anonymous">(
+      voiceMode ? "voice" : "manual",
+    ),
+    caps = useCapabilities(),
     [text, setText] = useState(""),
     [loc, setLoc] = useState(""),
     [area, setArea] = useState(""),
-    [lang, setLang] = useState<Locale>(locale);
+    [lang, setLang] = useState<Locale>(locale),
+    [gateNotice, setGateNotice] = useState(""),
+    [consentedMeta, setConsentedMeta] = useState<ConsentedLocationMeta | null>(null),
+    [beforePhoto, setBeforePhoto] = useState<BeforePhotoPayload | null>(null);
   return (
     <Frame wide title={whatsapp ? sandboxTitle : voiceMode ? tr("Voice assistant", "वॉइस सहायक", "आवाज सहाय्यक") : t("submit")}>
       <div className="intake-layout">
       <div className="gov-card intake-card">
+        {!whatsapp && (
+          <div className="mb-5 flex flex-wrap gap-2 border-b border-gov-border pb-4" role="tablist" aria-label={tr("Submission channels", "शिकायत के माध्यम", "तक्रार नोंदणीचे माध्यम")}>
+            {([
+              ["manual", FileCheck2, tr("Manual form", "सामान्य फॉर्म", "साधा फॉर्म")],
+              ["chatbot", Bot, tr("AI Chatbot", "AI चैटबॉट", "AI चॅटबॉट")],
+              ["voice", Mic, tr("Voice assistant", "वॉइस सहायक", "आवाज सहाय्यक")],
+              ["whatsapp", MessageCircle, "WhatsApp"],
+              ["anonymous", Shield, tr("Anonymous", "गुमनाम", "निनावी")],
+            ] as const).map(([key, Icon, labelText]) => (
+              <Button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={mode === key}
+                variant={mode === key ? "primary" : "secondary"}
+                onClick={() => setMode(key)}
+              >
+                <Icon size={15} />
+                {labelText}
+              </Button>
+            ))}
+          </div>
+        )}
+        {!whatsapp && mode === "chatbot" ? (
+          <ChatbotIntake onRegistered={(gid) => nav("/track/" + gid)} />
+        ) : !whatsapp && mode === "voice" ? (
+          <VoiceAssistantPanel
+            sttConfigured={Boolean(caps.data?.voice.stt_configured)}
+            twilioConfigured={Boolean(caps.data?.voice.twilio_configured)}
+            onUseTranscript={(spoken, l, vLoc, vTaluka) => {
+              setText(spoken);
+              setLang(l);
+              if (vLoc) setLoc(vLoc);
+              if (vTaluka) setArea(vTaluka);
+              setMode("manual");
+            }}
+          />
+        ) : !whatsapp && mode === "whatsapp" ? (
+          <WhatsAppIntakePanel />
+        ) : !whatsapp && mode === "anonymous" ? (
+          <AnonymousIntakePanel />
+        ) : (
+        <>
         <div className="chat-welcome">
           <span className="tile-icon">{voiceMode ? <AudioLines/> : <Bot/>}</span>
           <div>
@@ -252,7 +316,44 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
                       });
                       nav("/draft/" + receipt.draft_id, { replace: true });
                     } else {
+                      setGateNotice("");
+                      try {
+                        const gate = await api(
+                          "/omnichannel/intent-gate",
+                          z.object({
+                            intent_class: z.string(),
+                            allow_draft_creation: z.boolean(),
+                            reply: z.string(),
+                          }),
+                          {
+                            method: "POST",
+                            body: {
+                              text: fields.complaint_text,
+                              channel: "web",
+                              preferred_language: lang,
+                              has_active_draft: false,
+                            },
+                          },
+                        );
+                        if (!gate.allow_draft_creation) {
+                          setGateNotice(gate.reply);
+                          return;
+                        }
+                      } catch (gateErr) {
+                        if (
+                          !(gateErr instanceof ApiError && gateErr.status === 404) &&
+                          !(gateErr instanceof z.ZodError)
+                        ) {
+                          throw gateErr;
+                        }
+                      }
                       const d = await api("/grievance-drafts", draft, { method: "POST", body: fields });
+                      if (beforePhoto) {
+                        await uploadBeforePhoto(
+                          "/supporting-files/drafts/" + d.id + "/before-photo",
+                          beforePhoto,
+                        );
+                      }
                       nav("/draft/" + d.id, { replace: true });
                     }
                   } catch (e) {
@@ -269,6 +370,11 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
             }
           >
             <fieldset className="intake-fields" disabled={a.pending || retryMessage}>
+              {gateNotice && (
+                <p role="status" className="mb-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                  {gateNotice}
+                </p>
+              )}
               {import.meta.env.VITE_PHASE10_LAB === "true" && (
                 <details className="chat-voice" open={voiceMode || undefined}>
                 <summary><AudioLines size={14} />{tr("Add voice input", "आवाज जोड़ें", "आवाज जोडा")}</summary>
@@ -314,6 +420,25 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
                   />
                 </Field>
               </div>
+              {!whatsapp && (
+                <>
+                <LocationConsentControl
+                  onLocationMeta={setConsentedMeta}
+                  onSuggestions={(s) => {
+                    if (s.locality) setLoc((prev) => (prev.trim() ? prev : s.locality ?? ""));
+                    const tVal = s.taluka ?? s.district;
+                    if (tVal) setArea((prev) => (prev.trim() ? prev : tVal));
+                  }}
+                />
+                <BeforePhotoControl
+                  consentedLocation={consentedMeta}
+                  localityText={loc}
+                  value={beforePhoto}
+                  onChange={setBeforePhoto}
+                  disabled={a.pending || retryMessage}
+                />
+                </>
+              )}
               <Field label={t("language")}>
                 <select value={lang} onChange={(e) => setLang(e.target.value as Locale)}>
                   <option value="en">English</option>
@@ -331,6 +456,8 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
             <Notice error={a.error} />
             {uncertain && <Link to="/dashboard">{t("manual")}</Link>}
           </form>
+        </>
+        )}
       </div>
       <aside className="intake-sidebar">
         <DraftSnapshot text={text} locality={loc} taluka={area} language={lang} />
@@ -368,7 +495,7 @@ type AgentChatTurn = { role: "assistant" | "citizen"; content: string };
 
 function Conversation({ initial }: { initial: Draft }) {
   const agentOn = import.meta.env.VITE_AGENT_INTAKE === "true",
-    { t, label, locale } = useLang(),
+    { t, label, locale, tr } = useLang(),
     nav = useNavigate(),
     a = useAction(),
     [d, setD] = useState(initial),
@@ -379,7 +506,6 @@ function Conversation({ initial }: { initial: Draft }) {
     [f, setF] = useState<Flow | null>(null),
     [history, setHistory] = useState<{ q: string; a: string }[]>([]),
     [agentChat, setAgentChat] = useState<AgentChatTurn[]>([]),
-    agentBoot = useRef(false),
     [lost, setLost] = useState(false),
     [ambiguous, setAmbiguous] = useState(false),
     [structuredSummary, setStructuredSummary] = useState<string | null>(null);
@@ -395,7 +521,8 @@ function Conversation({ initial }: { initial: Draft }) {
         { signal },
       ),
   });
-  const agentActive = agentOn && Boolean(agentEligible.data?.eligible);
+  const agentAvailable = agentOn && Boolean(agentEligible.data?.eligible);
+  const agentActive = agentAvailable && agentChat.length > 0;
   const qs = useQuery({
     queryKey: ["questions", d.id, d.version],
     enabled: !locked && !agentActive,
@@ -486,11 +613,12 @@ function Conversation({ initial }: { initial: Draft }) {
   }, [current?.id]);
   async function applyAgentTurn(message: string | null, version: number, chat: AgentChatTurn[]) {
     const r = await api(url + "/agent/turn", agentTurn, {
+      headers: { "X-Agent-Intake-Consent": "explicit" },
       method: "POST",
       body: {
         expected_version: version,
         citizen_message: message,
-        history: chat.map(({ role, content }) => ({ role, content })),
+        history: [],
       },
     });
     setD(r.draft);
@@ -511,18 +639,6 @@ function Conversation({ initial }: { initial: Draft }) {
     }
     return r;
   }
-  useEffect(() => {
-    if (!agentActive || agentBoot.current || locked || ambiguous || editing || p) return;
-    agentBoot.current = true;
-    void a.act(async () => {
-      try {
-        await applyAgentTurn(null, d.version, []);
-      } catch (e) {
-        agentBoot.current = false;
-        throw e;
-      }
-    });
-  }, [agentActive, locked, ambiguous, editing, p, d.version]);
   function sendAgentReply() {
     const text = answer.trim();
     if (!text) return;
@@ -676,10 +792,19 @@ function Conversation({ initial }: { initial: Draft }) {
               ) : null}
             </ChatMessage>
           ))}
-        {showAgentChat && agentEligible.isPending && (
-          <ChatMessage role="assistant" label={t("chatAssistant")}>
-            {t("loading")}
-          </ChatMessage>
+        {agentAvailable && !agentActive && !editing && !p && !f && !locked && !lost && !ambiguous && (
+          <div>
+            <p>{tr(
+              "Optional AI sends the issue code, language and whether you supplied a location or reply to the provider.",
+              "वैकल्पिक एआई सेवा को समस्या का कोड, भाषा और स्थान या उत्तर दिया गया है या नहीं, यह जानकारी मिलेगी।",
+              "पर्यायी एआय सेवेला समस्या कोड, भाषा आणि ठिकाण किंवा उत्तर दिले आहे का ही माहिती मिळेल.",
+            )}</p>
+            <Button disabled={a.pending} onClick={() => void a.act(async () => {
+              await applyAgentTurn(null, d.version, []);
+            })}>
+              {tr("Allow and start AI assistance", "अनुमति दें और एआई सहायता शुरू करें", "परवानगी द्या आणि एआय मदत सुरू करा")}
+            </Button>
+          </div>
         )}
         {showClarify && current ? (
           <ChatMessage role="assistant" label={t("chatAssistant")}>
@@ -755,7 +880,7 @@ function Conversation({ initial }: { initial: Draft }) {
         ) : null}
         {!locked && !ambiguous && !lost && !editing && (
           <>
-            {import.meta.env.VITE_WORKFLOW_ENABLED === "true" && !agentOn && (
+            {import.meta.env.VITE_WORKFLOW_ENABLED === "true" && !agentActive && (
               <ChatMessage role="assistant" label={t("workflow")}>
                 <p>{t("workflowNote")}</p>
                 {!f ? (
@@ -844,7 +969,6 @@ function Conversation({ initial }: { initial: Draft }) {
                   disabled={a.pending}
                   onClick={() => {
                     edit(true);
-                    agentBoot.current = false;
                     setAgentChat([]);
                     clear();
                   }}
@@ -861,7 +985,6 @@ function Conversation({ initial }: { initial: Draft }) {
                   onClick={() => {
                     edit(!editing);
                     clear();
-                    agentBoot.current = false;
                     setAgentChat([]);
                   }}
                 >
@@ -940,7 +1063,7 @@ function Conversation({ initial }: { initial: Draft }) {
           />
         ) : showAgentChat && agentChat.length > 0 ? (
           <form onSubmit={(e) => submit(e, sendAgentReply)}>
-            <Field label={t("answer")}>
+            <Field label={tr("Locality, taluka", "इलाका, तालुका", "परिसर, तालुका")}>
               <input
                 value={answer}
                 onChange={(e) => setAnswer(e.target.value)}

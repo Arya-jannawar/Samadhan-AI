@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { z } from "zod";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 import { access, options } from "./contracts";
 import { Button } from "./components/ui/button";
 import { Notice, Pager, Panel, stamp, useAction, useRead } from "./ui";
@@ -18,6 +18,23 @@ const kinds = {
   site_inspection: "Site inspection",
 };
 
+export function defaultWorkKind(
+  statement?: string | null,
+  departmentName?: string | null,
+): keyof typeof kinds {
+  const text = `${statement ?? ""} ${departmentName ?? ""}`.toLocaleLowerCase();
+  if (/(pothole|road|footpath|bridge|pavement|public works)/.test(text)) {
+    return "road_repair";
+  }
+  if (/(streetlight|street light|lamp|electricity|power)/.test(text)) {
+    return "streetlight_inspection";
+  }
+  if (/(water|pipe|leak|sewage|drain)/.test(text)) {
+    return "pipe_repair";
+  }
+  return "site_inspection";
+}
+
 function label(row: Task) {
   return kinds[row.kind as keyof typeof kinds] ?? row.kind;
 }
@@ -31,12 +48,17 @@ function TaskRow({ row }: { row: Task }) {
   </p>;
 }
 
-function TaskScope({ department, setDepartment, owner, setOwner }: {
+function TaskScope({ department, setDepartment, owner, setOwner, priority }: {
   department: string; setDepartment: (id: string) => void;
   owner: string; setOwner: (id: string) => void;
+  priority?: string;
 }) {
   const scope = useRead("/casework/access", access);
   const directory = useRead("/casework/departments/" + department + "/options", options, !!department);
+  const isUrgent = ["HIGH", "CRITICAL"].includes((priority ?? "").toUpperCase());
+  const recommended = directory.data?.officers.find((o) =>
+    isUrgent ? o.priority_tier === "high" : o.priority_tier === "low",
+  );
   return <>
     <label>Department
       <select required value={department} onChange={(event) => {
@@ -52,26 +74,60 @@ function TaskScope({ department, setDepartment, owner, setOwner }: {
       <select required value={owner} onChange={event => setOwner(event.target.value)}>
         <option value="">Select an officer</option>
         {directory.data?.officers.map(officer =>
-          <option key={officer.id} value={officer.id}>{officer.name}</option>)}
+          <option key={officer.id} value={officer.id}>
+            {officer.role_label ? `${officer.name} (${officer.role_label})` : officer.name}
+          </option>)}
       </select>
     </label>
+    {recommended && (
+      <p className="muted" role="status">
+        Priority: <strong>{priority ?? "MEDIUM"}</strong> — Recommended:{" "}
+        <strong>{recommended.name}</strong>
+      </p>
+    )}
   </>;
 }
 
-export function CaseTasks({ dep, gid, manage }: { dep: string; gid: string; manage: boolean }) {
+export function CaseTasks({ dep, gid, manage, priority, statement }: {
+  dep: string; gid: string; manage: boolean; priority?: string; statement?: string | null;
+}) {
   const result = useRead("/casework/departments/" + dep + "/cases/" + gid + "/tasks", task.array());
+  const scope = useRead("/casework/access", access, manage);
   const action = useAction();
-  const [kind, setKind] = useState<keyof typeof kinds>("pipe_repair");
+  const [kind, setKind] = useState<keyof typeof kinds>(() => defaultWorkKind(statement));
   const [department, setDepartment] = useState(dep);
   const [owner, setOwner] = useState("");
   const [deadline, setDeadline] = useState("");
   const [dependencies, setDependencies] = useState<string[]>([]);
+  const [successMsg, setSuccessMsg] = useState("");
+  const assignableDeps = scope.data?.departments.filter((d) => d.assign) ?? [];
+  const taskError =
+    action.error instanceof ApiError
+      ? action.error.status === 403 || action.error.status === 404
+        ? "A department supervisor or administrator with access to both departments is required to assign this task."
+        : action.error.status === 409
+          ? "Task cannot be created in the current case state. Refresh and try again."
+          : action.error.status === 422
+            ? "Check the selected work type, owner, and due date."
+            : undefined
+      : undefined;
   return <Panel title="Department tasks">
     <Notice error={result.error} />
     {result.data?.length === 0 && <p>No department tasks have been assigned.</p>}
     {result.data?.map(row => <TaskRow key={row.id} row={row} />)}
-    {manage && result.data && <form onSubmit={(event) => {
+    {!manage && (
+      <p className="muted" role="status">
+        A department supervisor or administrator is required to assign department tasks.
+      </p>
+    )}
+    {manage && scope.isSuccess && assignableDeps.length === 0 && (
+      <p className="muted" role="status">
+        A department supervisor or administrator with assignment permission is required to assign tasks.
+      </p>
+    )}
+    {manage && result.data && (!scope.isSuccess || assignableDeps.length > 0) && <form onSubmit={(event) => {
       event.preventDefault();
+      setSuccessMsg("");
       void action.act(async () => {
         await api("/casework/cases/" + gid + "/tasks", task, {
           method: "POST", body: {
@@ -79,6 +135,7 @@ export function CaseTasks({ dep, gid, manage }: { dep: string; gid: string; mana
           },
         });
         setDependencies([]);
+        setSuccessMsg("Department task assigned.");
       });
     }}>
       <label>Work needed
@@ -86,7 +143,7 @@ export function CaseTasks({ dep, gid, manage }: { dep: string; gid: string; mana
           {Object.entries(kinds).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
         </select>
       </label>
-      <TaskScope {...{ department, setDepartment, owner, setOwner }} />
+      <TaskScope {...{ department, setDepartment, owner, setOwner, priority }} />
       <label>Due (local time)<input type="datetime-local" required value={deadline}
         onChange={event => setDeadline(event.target.value)} /></label>
       {result.data.length > 0 && <fieldset>
@@ -97,7 +154,8 @@ export function CaseTasks({ dep, gid, manage }: { dep: string; gid: string; mana
           } />{index + 1}. {label(row)}
         </label>)}
       </fieldset>}
-      <Notice error={action.error} />
+      {taskError ? <p role="alert" className="notice">{taskError}</p> : <Notice error={action.error} />}
+      {successMsg && <p role="status" className="notice">{successMsg}</p>}
       <Button disabled={action.busy || action.uncertain}>Assign task</Button>
     </form>}
   </Panel>;

@@ -246,6 +246,17 @@ describe("citizen portal, fictional transport only", () => {
   it("validates text and saves a draft only after submission", async () => {
     let body;
     backend((u, o) => {
+      if (u === "/omnichannel/intent-gate" && o.method === "POST") {
+        return {
+          intent_class: "VALID_GRIEVANCE",
+          confidence: 0.9,
+          language: "en",
+          reply_style: "en",
+          allow_draft_creation: true,
+          reply: "",
+          source: "deterministic",
+        };
+      }
       if (u === "/grievance-drafts" && o.method === "POST") {
         body = JSON.parse(String(o.body));
         return d;
@@ -525,28 +536,11 @@ describe("fictional Phase 9 citizen decisions", () => {
   );
 });
 
-it("pairs a WhatsApp number in Settings and lets the citizen revoke it", async () => {
-  let linked = false;
-  backend((path, init) => {
-    if (path !== "/whatsapp/link") return;
-    if (init.method === "POST") {
-      expect(JSON.parse(String(init.body))).toEqual({ phone: "+919000000001", language: "en" });
-      return { code: "fictional-code" };
-    }
-    if (init.method === "DELETE") linked = false;
-    return { linked, business_number: "919000000002" };
-  });
+it("renders Settings without personal-number WhatsApp pairing controls", async () => {
+  backend(() => undefined);
   await login();
   page("/citizen/settings");
-  await screen.findByText("Get linking code");
-  fill("WhatsApp number with country code", "+919000000001");
-  press("Get linking code");
-  await screen.findByText("LINK fictional-code");
-  expect(screen.getByText("+919000000002")).toHaveAttribute("href", "https://wa.me/919000000002");
-  linked = true;
-  press("Check connection");
-  await screen.findByText("Unlink WhatsApp");
-  press("Unlink WhatsApp");
-  await screen.findByText("Get linking code");
-  expect(linked).toBe(false);
+  await screen.findByText("Your profile");
+  expect(screen.queryByText("Get linking code")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText(/WhatsApp number/i)).not.toBeInTheDocument();
 });

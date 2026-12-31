@@ -1,0 +1,17 @@
+.git
+.venv
+node_modules
+apps/*/node_modules
+apps/*/dist
+*.db
+*.db-*
+*.sqlite
+data/official
+data/runtime
+.env
+.env.*
+!.env.example
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache

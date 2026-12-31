@@ -46,3 +46,9 @@ Compare nearby reports against a later report with the same category, locality a
 ## 7. Reopening and escalation
 
 Dispute a resolution in Citizen tracking. The same reference reopens under the supervisor. Advance the applicable supervisor window, then the senior window. Check staff notifications, decision history and the policy timeline for the new owners, deadlines and intervention flag. Time advances across the lab and cannot be reversed. Timers also run every 30 seconds. Notifications are simulated in the portals.
+
+
+## Feature 14 — Comprehensive Evaluation & Demo Readiness
+
+- **Verified:** Dataset ingestion (20 depts, 30 categories, 800 history rows), Alembic `upgrade head` / `downgrade -1` / `upgrade head`, RAG retrieval (`Recall@5=1.0`, `MRR=1.0`, `0` sensitive leaks on 73 held-out queries), multilingual NLU (`93.33%` on 15 probes), frontend builds/lint/Vitest (`30/30` citizen, `15/15` officer), and `ruff check`.
+- **Dashboard:** Officer Portal `/admin/evaluation` backed by `GET /api/v1/integrations/evaluation`.

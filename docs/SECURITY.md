@@ -149,3 +149,7 @@ A named initial-review permission binds an actor, one grievance and one destinat
 ## Phase 11 offline verification
 
 The [Phase 11 control assessment](SECURITY_ASSESSMENT.md) identifies tested authorization, audit and provider boundaries, along with remaining deployment and PostgreSQL checks.
+
+## Anonymous Submission & Identity Protection
+
+Anonymous web grievances use `AnonymousSubmission` with HMAC-SHA256 hashed tracking credentials isolated under `anonymous-vault` (`services/api/app/services/privacy_protection.py`), while WhatsApp and Gmail confidential requests disclose channel identifier exposure before proceeding.

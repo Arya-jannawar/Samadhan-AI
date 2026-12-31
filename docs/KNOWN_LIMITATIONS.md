@@ -1,0 +1,8 @@
+# Known Limitations & Honest Gaps (Feature 14)
+
+1. **Langfuse Live Observability Unconfigured:** `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_HOST` are empty in `.env`. Local correlation IDs, workflow stage records, and SQL audit logs function normally, but remote Langfuse trace export is `Not Evaluated`.
+2. **Gmail Live OAuth Unconfigured:** `GMAIL_ENABLED` and Google OAuth credentials (`GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`) are not set in `.env`. Gmail OAuth, thread sync, and replies are verified via mocked integration tests, not live Gmail API calls.
+3. **WhatsApp Live Outbound Messaging Constraints:** Outbound free-form WhatsApp replies require an active 24-hour customer service window; outside that window, Meta requires pre-approved templates (`WHATSAPP_TEMPLATES_APPROVED`), otherwise notifications remain in `blocked` state with citizen portal fallback.
+4. **Deterministic Classifier Coverage:** `classify_local(..., catalog=True)` achieved `100%` covered accuracy on a 100-record organizer sample, but only `11%` coverage (`89%` abstention) because it intentionally avoids guessing when exact category/alias phrases are absent, delegating ambiguous inputs to LLM intake or human review.
+5. **Channel Anonymity Boundary:** WhatsApp and Gmail inherently expose sender phone numbers or email addresses to the transport provider and webhook/mailbox; true unauthenticated anonymous submission is supported only via the web portal (`/api/v1/privacy/anonymous/submit`).
+6. **Legacy Test Inventory:** Some pre-existing phase tests in `services/api/tests/` may assert exact default route counts or older schema expectations prior to Features 11–14; see the regression test results in the Feature 14 report for exact counts.

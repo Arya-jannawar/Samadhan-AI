@@ -29,19 +29,63 @@ const response = z.object({
   history: revision.array(),
 });
 function Refer({id,version}:{id:string;version:number}) {
+  const { t } = useLang();
   const url="/casework/mine/"+id+"/referral", a=useAction(), [category,setCategory]=useState(""),
     [consent,setConsent]=useState(false), r=useQuery({queryKey:[url],queryFn:({signal})=>api(url,
       z.object({selected:z.string().nullable(),options:z.object({id:z.uuid(),label:z.string()}).array()}),{signal})});
-  if (!r.error && !r.data?.selected && !r.data?.options.length) return null;
-  return <Panel title="Clarify the service needed"><Notice error={a.error??r.error}/>
-    {r.data?.selected ? <p>Your service referral is recorded for the intake reviewer.</p> : <>
-    <Field label="Service"><select value={category} onChange={e=>{setCategory(e.target.value);setConsent(false);}}>
-      <option value="">Choose a service</option>{r.data?.options.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></Field>
-    <label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>Share the department with the intake coordinator and the selected service with the designated reviewer.</label>
-    <Button disabled={!category||!consent||a.pending} onClick={()=>a.act(async()=>{
-      await api(url,z.object({recorded:z.literal(true)}),{method:"POST",body:{version,category,consent}});
-      await cache.invalidateQueries();
-    })}>Send service referral</Button></>}</Panel>;
+  if (r.isPending) {
+    return <Panel title="Clarify the service needed"><p>{t("loading")}</p></Panel>;
+  }
+  if (r.error) {
+    return (
+      <Panel title="Clarify the service needed">
+        <Notice error={r.error} />
+        <p className="text-sm text-gov-muted">
+          Service referral is unavailable because this record cannot be accessed with the current account.
+        </p>
+      </Panel>
+    );
+  }
+  if (r.data?.selected) {
+    return (
+      <Panel title="Clarify the service needed">
+        <p>Your service referral is recorded for the intake reviewer.</p>
+      </Panel>
+    );
+  }
+  const options = r.data?.options ?? [];
+  if (!options.length) {
+    return (
+      <Panel title="Clarify the service needed">
+        <p className="text-sm text-gov-muted">
+          No eligible services are currently available for referral on this record.
+        </p>
+      </Panel>
+    );
+  }
+  const validCategory = options.some(o => o.id === category) ? category : "";
+  return (
+    <Panel title="Clarify the service needed">
+      <Notice error={a.error} />
+      <p className="mb-2 text-sm text-gov-muted">
+        Selecting a service shares your suggested category with the intake coordinator and designated reviewer. It does not bypass policy or human review.
+      </p>
+      <Field label="Service">
+        <select value={validCategory} onChange={e=>{setCategory(e.target.value);setConsent(false);}}>
+          <option value="">Choose a service</option>
+          {options.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
+        </select>
+      </Field>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>
+        <span>Share the department with the intake coordinator and the selected service with the designated reviewer.</span>
+      </label>
+      <Button disabled={!validCategory||!consent||a.pending} onClick={()=>a.act(async()=>{
+        await api(url,z.object({recorded:z.literal(true)}),{method:"POST",body:{version,category:validCategory,consent}});
+        await cache.invalidateQueries();
+      })}>Send service referral</Button>
+    </Panel>
+  );
 }
 export function Resolutions({ id }: { id: string }) {
   const nav = useNavigate(), receipt = useAction();

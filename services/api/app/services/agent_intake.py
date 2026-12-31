@@ -9,6 +9,7 @@ from app.core.errors import DomainError
 from app.models import GrievanceDraft
 from app.schemas.agent_intake import AgentEligibility, AgentTurnRequest, AgentTurnResponse
 from app.schemas.grievance_draft import DraftView
+from app.services import structured_intake
 from app.services.agent_intake_llm import (
     agent_intake_approved,
     agent_request_body,
@@ -19,18 +20,22 @@ from app.services.grievance_draft import EDITABLE, analyze_draft, inaccessible, 
 from app.services.grievance_registration import preview as build_preview
 from app.services.intake_provider import FallbackIntakeProvider, OpenAIIntakeProvider
 from app.services.protected_mutation import execute_protected_mutation
-from app.services.structured_intake_llm import ProviderUnavailable
-from app.services.voice_provider import GroqIntakeProvider, TEXT_MODEL
+from app.services.structured_intake_llm import ProviderUnavailable, reviewed_issue
+from app.services.voice_provider import TEXT_MODEL, GroqIntakeProvider
+from app.workflow.contracts import ProjectionWithheld
 
 
-def eligibility(session: Session, actor_id: str, draft_id: str, version: int, *, provider) -> AgentEligibility:
-    draft = session.get(GrievanceDraft, draft_id)
-    if draft is None:
-        raise inaccessible()
-    require_read(session, actor_id, draft.owner_id)
-    available = bool(agent_intake_approved() and provider and provider.available)
-    eligible = available and draft.version == version and draft.state in EDITABLE
-    return AgentEligibility(provider_available=available, eligible=eligible)
+def eligibility(
+    session: Session, actor_id: str, draft_id: str, version: int, *, provider
+) -> AgentEligibility:
+    gate = structured_intake.eligibility(
+        session,
+        actor_id,
+        draft_id,
+        version,
+        provider_available=bool(agent_intake_approved() and provider and provider.available),
+    )
+    return AgentEligibility(provider_available=gate.provider_available, eligible=gate.eligible)
 
 
 def _provider_source(provider) -> str:
@@ -109,14 +114,19 @@ def agent_turn(
     def mutate(db, resource):
         if resource.version != payload.expected_version or resource.state not in EDITABLE:
             raise DomainError("draft_conflict", "Draft state or version conflict", 409)
+        structured_intake.require_ordinary_policy(db, resource)
+        try:
+            issue = reviewed_issue(resource.language, resource.complaint_text)
+        except ProjectionWithheld as exc:
+            raise DomainError(
+                "intake_withheld", "Reviewed fictional fixture required", 403
+            ) from exc
         body = agent_request_body(
             model=_model_name(provider),
             language=resource.language,
-            complaint=resource.complaint_text,
-            locality=resource.locality,
-            taluka=resource.taluka,
-            history=[turn.model_dump() for turn in payload.history],
-            citizen_message=payload.citizen_message,
+            issue=issue,
+            location_supplied=bool(resource.locality or resource.taluka),
+            reply_supplied=bool(payload.citizen_message),
             completion_limit_key="max_tokens",
         )
         try:
@@ -125,10 +135,14 @@ def agent_turn(
             raise DomainError("agent_unavailable", "Agent intake unavailable", 503) from exc
         projection_holder["parsed"] = parsed
         updates = {"updated_at": datetime.now(UTC), "version": GrievanceDraft.version + 1}
-        if parsed.locality:
-            updates["locality"] = parsed.locality
-        if parsed.taluka:
-            updates["taluka"] = parsed.taluka
+        # Parse the optional "locality, taluka" reply locally, ignoring model guesses.
+        if payload.citizen_message:
+            parts = [part.strip() for part in payload.citizen_message.split(",")]
+            if len(parts) == 2 and all(0 < len(part) <= 255 for part in parts):
+                if not resource.locality:
+                    updates["locality"] = parts[0]
+                if not resource.taluka:
+                    updates["taluka"] = parts[1]
         changed = db.execute(
             update(GrievanceDraft)
             .where(

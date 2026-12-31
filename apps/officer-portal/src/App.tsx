@@ -46,11 +46,13 @@ import {
   Panel,
 } from "./ui";
 import { Queue, CasePage } from "./cases";
-import { Analytics, Intake } from "./operations";
+import { Analytics, Intake, IntakeReview } from "./operations";
 import { Workflow } from "./intelligence";
 import { isDarkTheme, setDarkTheme } from "../../../packages/ui/theme";
 import { CaseExplorer, SlaBoard } from "./desks";
 import { MyDepartmentTasks } from "./departmentTasks";
+import { IntegrationManagement } from "./integrations";
+import { EvaluationDashboard } from "./evaluation";
 
 function Login() {
   const {
@@ -278,6 +280,8 @@ function Desk({ controls }: { controls: React.ReactNode }) {
       ...(q.data?.admin && q.data.audit && import.meta.env.VITE_LIVE_POLICY==="true" ? [{to:"/policy",label:"Live policy",icon:Clock3}] : []),
       ...(q.data?.admin && q.data.audit ? [{ to: "/intake", label: "Initial review", icon: Inbox }] : []),
       ...(q.data?.admin ? [{ to: "/admin", label: label("Administration"), icon: Landmark }] : []),
+      ...(q.data?.admin ? [{ to: "/admin/integrations", label: "Integrations", icon: Activity }] : []),
+      ...(q.data?.admin ? [{ to: "/admin/evaluation", label: "Evaluation", icon: BarChart3 }] : []),
       ...(q.data?.audit ? [{ to: "/audit", label: label("Audit review"), icon: ShieldCheck }] : []),
     ] },
   ];
@@ -338,23 +342,42 @@ function Desk({ controls }: { controls: React.ReactNode }) {
             "Loading workspace…"
           ) : (
             <>
-              {dep && (
-                <label className="scope">
-                  {label("Department")}
-                  <select
-                    value={dep.id}
-                    onChange={(e) => {
-                      setDepartment(e.target.value);
-                      if (location.pathname.includes("/cases/") || location.pathname.includes("/grievances/")) nav("/officer/grievances");
-                    }}
-                  >
-                    {q.data?.departments.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              {dep ? (
+                location.pathname === "/officer/grievances" ? (
+                  <p className="muted" role="status">
+                    Showing all grievances across your authorized departments.
+                  </p>
+                ) : (
+                  <div className="scope-wrap">
+                    <label className="scope">
+                      {label("Department")}
+                      <select
+                        value={dep.id}
+                        onChange={(e) => {
+                          setDepartment(e.target.value);
+                          if (location.pathname.includes("/cases/") || location.pathname.includes("/grievances/")) nav("/officer/grievances");
+                        }}
+                      >
+                        {q.data?.departments.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {(q.data?.departments.length ?? 0) === 1 && !q.data?.admin && (
+                      <p className="muted" role="status">
+                        Your role is restricted to this assigned department.
+                      </p>
+                    )}
+                  </div>
+                )
+              ) : (
+                !q.error && (
+                  <p className="empty" role="status">
+                    No departments are assigned to your account. Contact an administrator for department access.
+                  </p>
+                )
               )}
               {dep && import.meta.env.VITE_LIVE_POLICY==="true" && <LiveInbox open={(department,id)=>{
                 setDepartment(department);
@@ -376,9 +399,25 @@ function Desk({ controls }: { controls: React.ReactNode }) {
                 {dep && (
                   <Route
                     path="/cases/:id"
-                    element={
-                      <CasePage key={dep.id} dep={dep.id} departmentName={dep.name} manage={dep.assign} audit={q.data?.audit} />
-                    }
+                    element={(() => {
+                      const caseDepId = new URLSearchParams(location.search).get("dep") ?? dep.id;
+                      const caseDep = q.data?.departments.find((d) => d.id === caseDepId) ?? dep;
+                      return (
+                        <CasePage
+                          key={caseDep.id}
+                          dep={caseDep.id}
+                          departmentName={caseDep.name}
+                          manage={caseDep.assign}
+                          audit={q.data?.audit}
+                          onSwitchDepartment={(targetDep) => {
+                            if (q.data?.departments.some((d) => d.id === targetDep)) {
+                              setDepartment(targetDep);
+                              nav(location.pathname + "?dep=" + targetDep, { replace: true });
+                            }
+                          }}
+                        />
+                      );
+                    })()}
                   />
                 )}{" "}
                 {dep && <Route path="/workflow" element={<Workflow key={dep.id} dep={dep.id} />} />}{" "}
@@ -394,17 +433,37 @@ function Desk({ controls }: { controls: React.ReactNode }) {
                     <Route path="/admin/departments" element={<Admin key="admin-departments" audit={false} initial="departments" />} />
                     <Route path="/admin/categories" element={<Admin key="admin-categories" audit={false} initial="categories" />} />
                     <Route path="/admin/users" element={<Admin key="admin-users" audit={false} initial="users" />} />
+                    <Route path="/admin/integrations" element={<IntegrationManagement />} />
+                    <Route path="/admin/evaluation" element={<EvaluationDashboard />} />
                   </>
                 )}
                 {dep && <>
-                  <Route path="/officer/dashboard" element={<Queue key={dep.id} dep={dep.id} overview />} />
-                  <Route path="/officer/grievances" element={<Queue key={dep.id + location.search} dep={dep.id} reference={new URLSearchParams(location.search).get("reference") ?? ""} />} />
+                  <Route path="/officer/dashboard" element={<Queue key="overview-all" dep={dep.id} overview allDepartments />} />
+                  <Route path="/officer/grievances" element={<Queue key={"all" + location.search} dep={dep.id} allDepartments reference={new URLSearchParams(location.search).get("reference") ?? ""} />} />
                   <Route path="/officer/assigned" element={<>
                     <Queue key={dep.id + "assigned"} dep={dep.id} view="assigned" />
                     {import.meta.env.VITE_PHASE10_LAB === "true" && <MyDepartmentTasks key={dep.id} dep={dep.id} />}
                   </>} />
                   <Route path="/officer/reviews" element={<Queue key={dep.id + "reviews"} dep={dep.id} view="reviews" />} />
-                  <Route path="/officer/grievances/:id" element={<CasePage key={dep.id} dep={dep.id} departmentName={dep.name} manage={dep.assign} audit={q.data?.audit} />} />
+                  <Route path="/officer/grievances/:id" element={(() => {
+                    const caseDepId = new URLSearchParams(location.search).get("dep") ?? dep.id;
+                    const caseDep = q.data?.departments.find((d) => d.id === caseDepId) ?? dep;
+                    return (
+                      <CasePage
+                        key={caseDep.id}
+                        dep={caseDep.id}
+                        departmentName={caseDep.name}
+                        manage={caseDep.assign}
+                        audit={q.data?.audit}
+                        onSwitchDepartment={(targetDep) => {
+                          if (q.data?.departments.some((d) => d.id === targetDep)) {
+                            setDepartment(targetDep);
+                            nav(location.pathname + "?dep=" + targetDep, { replace: true });
+                          }
+                        }}
+                      />
+                    );
+                  })()} />
                   <Route path="/officer/sla" element={<SlaBoard key={dep.id} dep={dep.id} />} />
                   <Route path="/officer/escalations" element={<Queue key={dep.id + "escalations"} dep={dep.id} view="escalations" />} />
                   <Route path="/officer/incidents" element={<CaseExplorer key={dep.id + "incidents"} dep={dep.id} view="incidents" />} />
@@ -420,6 +479,7 @@ function Desk({ controls }: { controls: React.ReactNode }) {
                 {dep && <Route path="/analytics" element={<Analytics dep={dep.id}/>}/>}
                 {q.data?.admin && q.data.audit && import.meta.env.VITE_LIVE_POLICY==="true" && <Route path="/policy" element={<LivePolicy/>}/>}
                 {q.data?.admin && q.data.audit && <Route path="/intake" element={<Intake/>}/>}
+                {q.data?.admin && q.data.audit && <Route path="/intake/:id" element={<IntakeReview/>}/>}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </>

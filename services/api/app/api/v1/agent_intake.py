@@ -3,16 +3,16 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import auth_settings, current_user
 from app.core.config import Settings
+from app.core.errors import DomainError
 from app.db.session import get_db
 from app.models import User
 from app.schemas.agent_intake import AgentEligibility, AgentTurnRequest, AgentTurnResponse
 from app.services.agent_intake import agent_turn, eligibility
-
 
 router = APIRouter(prefix="/grievance-drafts", tags=["agent intake"])
 
@@ -43,7 +43,10 @@ def run_agent_turn(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(get_db)],
     config: Annotated[Settings, Depends(auth_settings)],
+    consent: Annotated[str | None, Header(alias="X-Agent-Intake-Consent")] = None,
 ):
+    if consent != "explicit":
+        raise DomainError("consent_required", "Agent intake consent required", 403)
     provider = getattr(request.app.state, "intake_provider", None)
     with Session(bind=session.get_bind(), expire_on_commit=False) as owned:
         return agent_turn(

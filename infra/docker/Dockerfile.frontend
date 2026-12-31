@@ -1,0 +1,30 @@
+FROM node:24-alpine AS build
+
+ARG APP_DIR=apps/citizen-portal
+ARG VITE_API_BASE_URL=/api/v1
+ARG VITE_DEMO_LOGIN=false
+ARG VITE_PHASE10_LAB=false
+ARG VITE_LIVE_POLICY=false
+
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL} \
+    VITE_DEMO_LOGIN=${VITE_DEMO_LOGIN} \
+    VITE_PHASE10_LAB=${VITE_PHASE10_LAB} \
+    VITE_LIVE_POLICY=${VITE_LIVE_POLICY}
+
+WORKDIR /app
+COPY package*.json ./
+COPY packages ./packages
+COPY ${APP_DIR}/package*.json ./${APP_DIR}/
+RUN npm --prefix ${APP_DIR} ci
+
+COPY ${APP_DIR} ./${APP_DIR}
+RUN npm --prefix ${APP_DIR} run build
+
+FROM node:24-alpine AS runtime
+ARG APP_DIR=apps/citizen-portal
+WORKDIR /app
+COPY --from=build /app/${APP_DIR}/dist ./dist
+COPY scripts/serve-spa.mjs ./serve-spa.mjs
+ENV DIST_DIR=/app/dist
+EXPOSE 3000
+CMD ["node", "/app/serve-spa.mjs"]

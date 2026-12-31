@@ -1,0 +1,10 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "infra/docker/Dockerfile.backend"
+
+[deploy]
+startCommand = "/app/services/api/start.sh"
+healthcheckPath = "/api/v1/health/ready"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

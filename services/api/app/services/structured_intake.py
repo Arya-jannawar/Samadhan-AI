@@ -23,7 +23,7 @@ from app.services.structured_intake_llm import ProviderUnavailable, reviewed_iss
 from app.workflow.contracts import ProjectionWithheld
 
 
-def _policy_allows(session: Session, draft: GrievanceDraft) -> None:
+def require_ordinary_policy(session: Session, draft: GrievanceDraft) -> None:
     policy, department = load_category_policy(session, draft.proposed_category_id)
     if (draft.classification_state != "classified" or draft.human_review_required is not False
             or not department or not policy.external_processing_allowed or policy.human_review_required):
@@ -41,7 +41,7 @@ def eligibility(
     if provider_available and draft.version == version and draft.state in EDITABLE:
         try:
             reviewed_issue(draft.language, draft.complaint_text)
-            _policy_allows(session, draft)
+            require_ordinary_policy(session, draft)
             eligible = True
         except (ProjectionWithheld, DomainError):
             pass
@@ -90,7 +90,7 @@ def structured_intake_draft(
         classification = ClassificationResult.model_validate(
             classify_local(db, resource.complaint_text)
         )
-        _policy_allows(db, resource)
+        require_ordinary_policy(db, resource)
         try:
             parsed = provider.structured(resource.language, missing, approved_issue=issue)
         except ProviderUnavailable as exc:

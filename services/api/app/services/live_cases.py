@@ -147,14 +147,15 @@ def refresh(db, row, snapshot, code, now, reason):
         db.add(work)
     if work.level == 0:
         work.deadline = rule["due"]
-    if (
+    needs_roster = (
         not work.rule
         or work.rule["department"] != rule["department"]
         or reason in ("route", "transfer")
-    ):
+    )
+    work.rule = rule
+    if needs_roster:
         target = db.get(Roster, min(work.level, 2))
         work.assignee = target.actor if target else None
-    work.rule = rule
     if rule["missing"]:
         work.waiting = work.waiting or now.isoformat()
     else:
@@ -258,7 +259,7 @@ def activate(db, policy, actor):
             work.tick(db, now, row.status)
 
 
-def transition(db, row, command):
+def transition(db, row, command, *, automated=False):
     snapshot = active(db)
     if not snapshot:
         return
@@ -276,7 +277,7 @@ def transition(db, row, command):
         if work.level and str(command.officer) != work.assignee:
             raise DomainError("senior_required", "Escalated owner required", 409)
         work.assignee = str(command.officer)
-        work.record(now, "Human assignment confirmed")
+        work.record(now, "Automated duty assignment" if automated else "Human assignment confirmed")
     if command.action == "resolve":
         if work.rule["missing"]:
             raise DomainError("missing_answers", "Required details outstanding", 409)

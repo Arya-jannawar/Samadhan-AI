@@ -121,6 +121,26 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
         "case.refer": {("succeeded", "citizen_catalog_referral")},
         "case.delegate": {("succeeded", "protected_review_delegated")},
         "case.field_review": {("succeeded", "field_observations_recorded")},
+        "case.clarification_requested": {("succeeded", "clarification_requested")},
+        "case.rejected_invalid": {("succeeded", "invalid_report_rejected")},
+        "case.before_photo_requested": {("succeeded", "before_photo_requested")},
+        "citizen.before_photo_uploaded": {
+            ("succeeded", reason)
+            for reason in (
+                "location_consented",
+                "location_reused",
+                "location_declined",
+                "location_unavailable",
+            )
+        },
+        "officer.after_photo_captured": {
+            ("succeeded", reason)
+            for reason in (
+                "location_consented",
+                "location_declined",
+                "location_unavailable",
+            )
+        },
         "case.task": {("succeeded", reason) for reason in (
             "created", "started", "completed", "transferred", "loop_stopped", "resumed",
         )},
@@ -152,6 +172,7 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
             ("succeeded", "closed"),
         },
         "sla.refresh": {("succeeded", "assessment_recorded")},
+        "escalation.review_timeout": {("succeeded", "supervisor_review_timeout")},
         "sla.adjust": {("succeeded","policy_correction"), ("succeeded","authorized_extension")},
         "sla.review": {("succeeded","supervisor_review_needed"), ("succeeded","already_addressed"), ("succeeded","not_warranted")},
         "duplicates.detect": {("succeeded", "assessment_completed")},
@@ -170,6 +191,20 @@ def append_audit(session: Session, item: AuditInput) -> AuditEvent:
         },
         "protected.mutation": {("succeeded", "mutation_completed")},
         "protected.replay": {("succeeded", "request_replayed")},
+        "integration.probe": {("allowed", "probed")},
+        "integration.job_retry": {("allowed", "retried")},
+        "integration.job_cancel": {("allowed", "cancelled")},
+        "integration.recover": {("allowed", "recovered")},
+        "grievance.refer": {("succeeded", "referral_recorded")},
+        "chat.intent_gate": {
+            ("succeeded", "intent_classified"),
+            ("succeeded", "non_grievance_blocked"),
+        },
+        "privacy.anonymous_submit": {("succeeded", "anonymous_created")},
+        "privacy.identity_disclose": {
+            ("allowed", "disclosure_granted"),
+            ("denied", "disclosure_denied"),
+        },
     }
     if (item.outcome, item.reason_code) not in valid.get(item.action, ()):
         raise ValueError("Inconsistent audit outcome")
