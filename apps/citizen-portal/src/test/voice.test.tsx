@@ -98,7 +98,7 @@ describe("isolated voice intake", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByText("Start recording"));
     await screen.findByText("Listening…");
-    fireEvent.click(screen.getByRole("button", { name: "Pause recording" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Pause recording" }));
     expect(screen.getByText("Paused")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Resume recording" }));
     fireEvent.click(screen.getByRole("button", { name: "Pause recording" }));
