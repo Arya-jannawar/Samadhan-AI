@@ -486,8 +486,54 @@ def apply_locked(db, actor, gid, dep, cmd, correlation, *, routing_service=False
         if work and work.assignee:
             if work.assignee!=actor:
                 raise hidden()
-        elif assignment is None or assignment.assignee_id != actor or assignment.department_id != dep:
+        elif assignment is not None:
+            if assignment.assignee_id != actor or assignment.department_id != dep:
+                raise hidden()
+        elif cmd.action == "resolve":
             raise hidden()
+        else:
+            # Authorized officer starts an unassigned routed/reopened case: safely self-assign first.
+            snapshot_now = live.active(db)
+            assign_time = live.clock(snapshot_now) if snapshot_now else datetime.now(UTC)
+            assign_audit = append_audit(
+                db,
+                AuditInput(
+                    "SYSTEM" if automated else "HUMAN",
+                    None if automated else actor,
+                    "case.assign",
+                    "grievance",
+                    gid,
+                    "succeeded",
+                    REASONS["assign"],
+                    correlation,
+                ),
+            )
+            row.version += 1
+            live.transition(
+                db,
+                row,
+                Command(
+                    action="assign",
+                    version=cmd.version,
+                    confirmed=True,
+                    officer=UUID(actor),
+                    note="Self-assigned on investigation start",
+                ),
+                automated=automated,
+            )
+            db.add(
+                CaseDecision(
+                    grievance_id=gid,
+                    version=row.version,
+                    action="assign",
+                    created_at=assign_time,
+                    category_id=row.category_id,
+                    department_id=row.department_id,
+                    audit_id=assign_audit.id,
+                    note="Self-assigned on investigation start",
+                    assignee_id=actor,
+                )
+            )
     else:
         resolution = latest(db, gid, "resolve")
         if resolution is None or resolution.id != str(cmd.resolution):

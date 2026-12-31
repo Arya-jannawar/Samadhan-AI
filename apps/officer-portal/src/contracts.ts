@@ -111,6 +111,7 @@ export const adminSchemas = {
   audit: z
     .object({
       created_at: z.string(),
+      reference: z.string().nullable().optional(),
       correlation_id: z.uuid(),
       action: z.enum([
         "case.route",

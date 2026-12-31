@@ -23,7 +23,7 @@ function mock(custom?: (p: string, o: RequestInit) => unknown) {
     vi.fn(async (p: string, o: RequestInit) => {
       const data =
         custom?.(p, o) ??
-        (p.includes("/automation/departments/") ? {proposals:[],notifications:[],suggested:[],provider:"disabled"} : p.endsWith("/auth/login")
+        (p.includes("/supporting-files/") ? null : p.endsWith("/tasks") || p.endsWith("/field-reviews") || p.endsWith("/duplicates") || p.endsWith("/history") ? [] : p.endsWith("/evidence") ? { before: null, after: null, before_requested: false, reviews: [] } : p.endsWith("/recommendations") ? { status: "unavailable", suggestion: null, evidence_summary: "", supporting_ids: [], human_review_required: false, provenance: "none", limitations: [] } : p.endsWith("/sla") ? { observed: { state: "on_track", due_at: null, elapsed_seconds: 10, remaining_seconds: 100 }, risk: { band: "low", score: 0.1 } } : p.includes("/automation/departments/") ? {proposals:[],notifications:[],suggested:[],provider:"disabled"} : p.endsWith("/auth/login")
           ? { access_token: "fictional", expires_in: 600, token_type: "bearer" }
           : p.endsWith("/auth/me")
             ? {

@@ -313,10 +313,13 @@ export function Queue({ dep, overview = false, allDepartments = false, view, ref
           </table>
         </div>
         {q.isPending ? (
-          <p>Loading cases…</p>
+          <p role="status">Loading cases…</p>
         ) : q.error ? (
           <p className="empty" role="status">
-            {label("Access denied or department queue unavailable for your role.")}
+            {((q.error as { status?: number })?.status === 403 ||
+              (q.error as { status?: number })?.status === 404)
+              ? label("Access denied for this department or scope.")
+              : label("Department queue API is currently unavailable. Please retry.")}
           </p>
         ) : (
           q.data?.items.length === 0 && (
@@ -536,7 +539,7 @@ function Decisions({
     ...(manage && ["routed", "in_progress", "reopened"].includes(row.status)
       ? ["assign", "transfer"]
       : []),
-    ...(["routed", "reopened"].includes(row.status) && assignedToActor
+    ...(["routed", "reopened"].includes(row.status) && (assignedToActor || !row.assignee)
       ? ["start"]
       : []),
     ...(row.status === "in_progress" && assignedToActor ? ["resolve"] : []),

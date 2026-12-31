@@ -23,7 +23,7 @@ describe("Officer queue roles, priority, and empty/error states", () => {
       vi.fn(async () => new Response("Forbidden", { status: 403 })),
     );
     renderQ(<Queue dep={depId} />);
-    await screen.findByText(/Access denied or department queue unavailable/i);
+    await screen.findByText(/Access denied for this department or scope/i);
   });
 
   it("shows priority and escalation columns and clear empty state", async () => {
@@ -93,5 +93,21 @@ describe("Officer queue roles, priority, and empty/error states", () => {
     expect(screen.getByText("Visible grievances")).toBeInTheDocument();
     expect(screen.getByText("Initial Review (unrouted)")).toBeInTheDocument();
     expect(screen.getByText("Water Supply Department")).toBeInTheDocument();
+  });
+
+  it("distinguishes API unavailable from access denied and keeps counts as dashes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/options")) {
+          return new Response(JSON.stringify({ categories: [], transfers: [], officers: [] }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ detail: "Service unavailable" }), { status: 503 });
+      }),
+    );
+    renderQ(<Queue dep={depId} overview />);
+    await screen.findByText("Department queue API is currently unavailable. Please retry.");
+    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(4);
   });
 });

@@ -129,7 +129,15 @@ def access(actor: Actor, sessions: Sessions, limit: Limit = 50, offset: Offset =
                 .offset(offset)
             )
             depts = [
-                dict(id=d, name=_portal_dept_name(ext, n), assign=True) for d, ext, n in rows
+                dict(
+                    id=d,
+                    name=_portal_dept_name(ext, n),
+                    assign=authorize(
+                        db, actor.id, "department.manage_assignments", department_id=d
+                    ).allowed,
+                )
+                for d, ext, n in rows
+                if authorize(db, actor.id, "grievance.read_department", department_id=d).allowed
             ]
         else:
             rows = db.execute(
@@ -1435,10 +1443,15 @@ def admin(
             .order_by(Role.code, Permission.code),
             "audit": select(
                 AuditEvent.created_at,
+                Grievance.reference.label("reference"),
                 AuditEvent.correlation_id,
                 AuditEvent.action,
                 AuditEvent.outcome,
                 AuditEvent.reason_code,
+            )
+            .outerjoin(
+                Grievance,
+                (AuditEvent.target_type == "grievance") & (AuditEvent.target_id == Grievance.id),
             )
             .where(AuditEvent.action.in_(["case." + action for action in cases.REASONS]))
             .order_by(AuditEvent.created_at.desc(), AuditEvent.id),

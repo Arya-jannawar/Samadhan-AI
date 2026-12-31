@@ -370,6 +370,13 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
             }
           >
             <fieldset className="intake-fields" disabled={a.pending || retryMessage}>
+              <Field label={t("language")}>
+                <select value={lang} onChange={(e) => setLang(e.target.value as Locale)}>
+                  <option value="en">English</option>
+                  <option value="hi">हिन्दी</option>
+                  <option value="mr">मराठी</option>
+                </select>
+              </Field>
               {gateNotice && (
                 <p role="status" className="mb-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
                   {gateNotice}
@@ -439,13 +446,6 @@ export function NewDraft({ whatsapp = false, voiceMode = false }: { whatsapp?: b
                 />
                 </>
               )}
-              <Field label={t("language")}>
-                <select value={lang} onChange={(e) => setLang(e.target.value as Locale)}>
-                  <option value="en">English</option>
-                  <option value="hi">हिन्दी</option>
-                  <option value="mr">मराठी</option>
-                </select>
-              </Field>
             </fieldset>
             <div className="intake-actions">
             <Button disabled={a.pending || uncertain || !text.trim()}>

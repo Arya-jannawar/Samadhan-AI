@@ -72,6 +72,8 @@ def test_admin_supervisor_staff_visibility_priority_escalation_and_reassignment(
         db.add_all(
             [
                 UserRole(user_id=admin_id, role_id=r_admin, scope_type="global", department_id=None),
+                UserRole(user_id=admin_id, role_id=r_sup, scope_type="department", department_id=d1_id),
+                UserRole(user_id=admin_id, role_id=r_sup, scope_type="department", department_id=d2_id),
                 UserRole(user_id=sup_id, role_id=r_sup, scope_type="department", department_id=d1_id),
                 UserRole(user_id=sup_id, role_id=r_sup, scope_type="department", department_id=d2_id),
                 UserRole(user_id=staff_id, role_id=r_off, scope_type="department", department_id=d1_id),
@@ -393,3 +395,30 @@ def test_officer_12_departments_denial_and_analytics_endpoints(auth_context):
     # 13th unauthorized department is denied
     assert client.get(f"/api/v1/casework/departments/{extra_dep_id}/queue", headers=officer).status_code in (403, 404)
     assert client.get(f"/api/v1/casework/departments/{extra_dep_id}/analytics", headers=officer).status_code in (403, 404)
+
+
+def test_admin_access_excludes_ungranted_departments(auth_context):
+    client, engine = auth_context
+    client.app.include_router(casework.router, prefix="/api/v1")
+
+    admin_hdr = citizen(client, "scoped-admin")
+    admin_id = client.get("/api/v1/auth/me", headers=admin_hdr).json()["id"]
+
+    with Session(engine) as db, db.begin():
+        dep_ok = Department(name="Water Supply Department", external_id="D002")
+        dep_ungranted = Department(name="Health Inspection Cell", external_id="D026")
+        db.add_all([dep_ok, dep_ungranted])
+        db.flush()
+        dep_ok_id, dep_ungranted_id = dep_ok.id, dep_ungranted.id
+        r_sys = db.scalar(select(Role.id).where(Role.code == "system_admin"))
+        r_dept = db.scalar(select(Role.id).where(Role.code == "department_admin"))
+        db.add(UserRole(user_id=admin_id, role_id=r_sys, scope_type="global", department_id=None))
+        db.add(UserRole(user_id=admin_id, role_id=r_dept, scope_type="department", department_id=dep_ok_id))
+
+    acc = client.get("/api/v1/casework/access", headers=admin_hdr)
+    assert acc.status_code == 200
+    dep_ids = [d["id"] for d in acc.json()["departments"]]
+    assert dep_ok_id in dep_ids
+    assert dep_ungranted_id not in dep_ids
+    assert client.get(f"/api/v1/casework/departments/{dep_ok_id}/queue", headers=admin_hdr).status_code == 200
+    assert client.get(f"/api/v1/casework/departments/{dep_ungranted_id}/queue", headers=admin_hdr).status_code == 403

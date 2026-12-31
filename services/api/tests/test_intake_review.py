@@ -3,7 +3,7 @@
 from sqlalchemy.orm import Session
 from test_casework import lab as lab
 
-from app.models import Category, Grievance, Role, User, UserRole
+from app.models import Category, Grievance, Role, UserRole
 
 
 def test_intake_review_privacy_sealing_and_routing(lab):
