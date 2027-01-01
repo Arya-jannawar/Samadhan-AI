@@ -154,10 +154,10 @@ def _non_grievance_reply(intent_class: IntentGateClass, style: ReplyStyle) -> st
         return _loc(
             style,
             "Hi! Tell me about a problem with a public service, such as water, roads, sanitation, or electricity.",
-            "नमस्ते! मैं समाधान AI हूँ। कृपया अपनी किसी नागरिक या जन-सेवा समस्या (जैसे पानी, सड़क, स्ट्रीट लाइट या स्वच्छता) का विवरण लिखें।",
-            "नमस्कार! मी समाधान AI आहे. कृपया तुमची नागरी किंवा सार्वजनिक सेवेची तक्रार (उदा. पाणी, रस्ता, पथदिवा किंवा स्वच्छता) सांगा.",
-            "Namaste! Main Samadhan AI hoon. Kripya apni civic ya public-service samasya (jaise paani, road, streetlight ya safai) batayein.",
-            "Namaskar! Mi Samadhan AI ahe. Krupaya tumchi nagari samasya (ud. paani, rasta, light kinva swachhata) sanga.",
+            "नमस्ते! मैं जनसेतु हूँ। कृपया अपनी किसी नागरिक या जन-सेवा समस्या (जैसे पानी, सड़क, स्ट्रीट लाइट या स्वच्छता) का विवरण लिखें।",
+            "नमस्कार! मी जनसेतु आहे. कृपया तुमची नागरी किंवा सार्वजनिक सेवेची तक्रार (उदा. पाणी, रस्ता, पथदिवा किंवा स्वच्छता) सांगा.",
+            "Namaste! Main JanSetu hoon. Kripya apni civic ya public-service samasya (jaise paani, road, streetlight ya safai) batayein.",
+            "Namaskar! Mi JanSetu ahe. Krupaya tumchi nagari samasya (ud. paani, rasta, light kinva swachhata) sanga.",
         )
     if intent_class == "AMBIGUOUS":
         return _loc(

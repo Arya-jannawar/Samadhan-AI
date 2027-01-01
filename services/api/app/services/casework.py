@@ -426,12 +426,31 @@ def apply_locked(db, actor, gid, dep, cmd, correlation, *, routing_service=False
             raise hidden()
     if row.version != cmd.version or row.status not in ALLOWED[cmd.action]:
         raise conflict()
-    if cmd.action in ("resolve", "accept") and db.scalar(
-        select(DepartmentTask.id).where(
-            DepartmentTask.grievance_id == gid, DepartmentTask.status != "completed",
-        ).limit(1)
-    ):
-        raise DomainError("department_tasks_incomplete", "Required department tasks remain open", 409)
+    if cmd.action in ("resolve", "accept"):
+        open_kinds = list(
+            db.scalars(
+                select(DepartmentTask.kind)
+                .where(
+                    DepartmentTask.grievance_id == gid,
+                    DepartmentTask.status != "completed",
+                )
+                .order_by(DepartmentTask.deadline, DepartmentTask.id)
+            )
+        )
+        if open_kinds:
+            kind_labels = {
+                "pipe_repair": "Pipe repair",
+                "road_repair": "Road repair",
+                "streetlight_inspection": "Streetlight inspection",
+                "site_inspection": "Site inspection",
+            }
+            names = ", ".join(kind_labels.get(k, k.replace("_", " ").capitalize()) for k in dict.fromkeys(open_kinds))
+            step = "accepting" if cmd.action == "accept" else "submitting a resolution"
+            raise DomainError(
+                "department_tasks_incomplete",
+                f"Complete the {names} task under Department tasks before {step}.",
+                409,
+            )
     previous = row.status
     ordinary_before_transfer = row.human_review_required is False and row.status in ("routed", "in_progress")
     if cmd.action in ("route", "transfer"):

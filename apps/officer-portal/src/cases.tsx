@@ -6,7 +6,7 @@ import { CaseTrace } from "./trace";
 import { CaseTasks } from "./departmentTasks";
 import { FieldVerification } from "./fieldVerification";
 import { z } from "zod";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { detail, options, policyGate, queue, record } from "./contracts";
 import { Intelligence, slaView } from "./intelligence";
-import { api, session } from "./api";
+import { api, ApiError, session } from "./api";
 import {
   Language,
   Notice,
@@ -452,8 +452,8 @@ export function CasePage({ dep, departmentName, manage, audit, onSwitchDepartmen
               statement={q.data.statement ?? "Protected complaint · verify privately"} locality={q.data.locality} />
           )}
           <Panel title={label("Case history")}>
-            {q.data.events.map((e, i) => <p key={i}><time>{stamp(e.at, lang)}</time> · {pretty(e.status)}</p>)}
-            {q.data.history.map((d) => <p key={d.id}>{d.actor_type === "SYSTEM" ? "Automated decision" : "Human decision"} · {pretty(d.action)} · {d.note ?? stamp(d.at, lang)}</p>)}
+            {q.data.events.map((e, i) => <p key={`${e.status}-${e.at}-${i}`}><time>{stamp(e.at, lang)}</time> · {pretty(e.status)}</p>)}
+            {q.data.history.map((d) => <p key={`${d.id}-${d.action}`}>{d.actor_type === "SYSTEM" ? "Automated decision" : "Human decision"} · {pretty(d.action)} · {d.note ?? stamp(d.at, lang)}</p>)}
             <Pager page={page} set={setPage} more={q.data.history.length === 25 || q.data.events.length === 25} />
           </Panel>
           </div>
@@ -471,9 +471,13 @@ export function CasePage({ dep, departmentName, manage, audit, onSwitchDepartmen
           )}
           </div>
           <div className="case-column">
-          {import.meta.env.VITE_PHASE10_LAB === "true" && <CaseTasks key={id} dep={dep} gid={id!} manage={manage} priority={q.data.priority} statement={q.data.statement} />}
+          {import.meta.env.VITE_PHASE10_LAB === "true" && (
+            <div id="department-tasks">
+              <CaseTasks key={"tasks:" + id} dep={dep} gid={id!} manage={manage} priority={q.data.priority} statement={q.data.statement} />
+            </div>
+          )}
           <Decisions
-            key={id + ":" + q.data.version}
+            key={"decisions:" + id}
             url={url}
             row={q.data}
             choices={directories.data}
@@ -487,7 +491,8 @@ export function CasePage({ dep, departmentName, manage, audit, onSwitchDepartmen
               <dt>Reassignments</dt><dd>{q.data.reassignment_history?.length ?? 0}</dd>
             </dl>
           </Panel>
-          {import.meta.env.VITE_PHASE10_LAB === "true" && (
+          {(import.meta.env.VITE_AUTOMATION_LAB === "true" ||
+            (import.meta.env.MODE === "test" && import.meta.env.VITE_PHASE10_LAB === "true")) && (
             <div id="case-work-orders">
             <Automation
               dep={dep}
@@ -522,8 +527,27 @@ function Decisions({
     [note, setNote] = useState(""),
     [confirmed, setConfirmed] = useState(false),
     [decisionSaved, setDecisionSaved] = useState(""),
+    [versionRefreshed, setVersionRefreshed] = useState(false),
+    prevVersion = useRef(row.version),
+    justSavedRef = useRef(false),
     a = useAction(),
     label = useLabel();
+  useEffect(() => {
+    if (prevVersion.current !== row.version) {
+      prevVersion.current = row.version;
+      if (justSavedRef.current) {
+        justSavedRef.current = false;
+        setAction("");
+        setTarget("");
+        setNote("");
+        setConfirmed(false);
+        setVersionRefreshed(false);
+      } else {
+        setConfirmed(false);
+        setVersionRefreshed(true);
+      }
+    }
+  }, [row.version]);
   const transferOptions = choices?.transfers ?? [];
   const noTransfersAvailable = action === "transfer" && Boolean(choices) && transferOptions.length === 0;
   const assignedToActor = row.assignee === session.get()?.id;
@@ -545,7 +569,13 @@ function Decisions({
     ...(row.status === "in_progress" && assignedToActor ? ["resolve"] : []),
   ];
   if (!allowed.length) {
-    if (row.status === "resolved" || row.status === "closed") return null;
+    if (row.status === "resolved" || row.status === "closed") {
+      return decisionSaved ? (
+        <Panel title={label("Record a human decision")}>
+          <p className="notice" role="status">{decisionSaved}</p>
+        </Panel>
+      ) : null;
+    }
     const reason =
       !row.department && row.status === "awaiting_human_review"
         ? "This case is awaiting administrator Initial Review before department routing."
@@ -569,22 +599,34 @@ function Decisions({
         onSubmit={(e) => {
           e.preventDefault();
           setDecisionSaved("");
+          setVersionRefreshed(false);
+          const submittedAction = action;
           void a.act(async () => {
-            await api(url + "/decisions", record, {
-              method: "POST",
-              body: {
-                action,
-                confirmed,
-                version: row.version,
-                ...(["route", "transfer"].includes(action)
-                  ? { category: target }
-                  : action === "assign"
-                    ? { officer: target }
-                    : {}),
-                ...(note.trim() ? { note: note.trim() } : {}),
-              },
-            });
-            setDecisionSaved("Decision recorded.");
+            justSavedRef.current = true;
+            try {
+              await api(url + "/decisions", record, {
+                method: "POST",
+                body: {
+                  action: submittedAction,
+                  confirmed,
+                  version: row.version,
+                  ...(["route", "transfer"].includes(submittedAction)
+                    ? { category: target }
+                    : submittedAction === "assign"
+                      ? { officer: target }
+                      : {}),
+                  ...(note.trim() ? { note: note.trim() } : {}),
+                },
+              });
+              setDecisionSaved(
+                submittedAction === "resolve"
+                  ? "Resolution recorded. Case status is now Resolved; citizen acceptance is pending before the case closes."
+                  : "Decision recorded.",
+              );
+            } catch (err) {
+              justSavedRef.current = false;
+              throw err;
+            }
           });
         }}
       >
@@ -706,6 +748,16 @@ function Decisions({
           {label("I confirm this decision for version")} {row.version}.
         </label>
         <Notice error={a.error} />
+        {a.error instanceof ApiError && a.error.code === "department_tasks_incomplete" && (
+          <p className="muted">
+            <a href="#department-tasks">Go to Department tasks</a> to start and complete the open task.
+          </p>
+        )}
+        {versionRefreshed && (
+          <p className="muted" role="status">
+            Updated to version {row.version}. Your note is preserved — review the latest record and re-confirm before recording.
+          </p>
+        )}
         {decisionSaved && <p className="notice" role="status">{decisionSaved}</p>}
         <Button
           variant="primary"

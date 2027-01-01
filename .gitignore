@@ -23,6 +23,9 @@ coverage/
 
 # Databases, vector stores, and runtime data
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
 *.sqlite*
 data/official/*.csv
 data/runtime/

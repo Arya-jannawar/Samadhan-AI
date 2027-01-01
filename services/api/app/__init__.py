@@ -1,1 +1,1 @@
-"""Samadhan AI API package."""
+"""JanSetu API package."""

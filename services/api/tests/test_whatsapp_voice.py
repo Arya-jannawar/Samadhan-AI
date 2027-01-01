@@ -110,7 +110,7 @@ def test_voice_greetings_multilingual_continuity_and_confirmation(cloud, monkeyp
     # 1. Voice greeting does not create a grievance
     current_transcript["text"] = transcripts["media-greet"]
     assert audio_inbound(client, "v-gr-1", "media-greet").status_code == 200
-    assert "Welcome to Samadhan AI" in out[-1]["text"]["body"]
+    assert "Welcome to JanSetu" in out[-1]["text"]["body"]
     assert client.get(BASE, headers=owner).json() == []
 
     # 2. Mixed-language voice complaint creates draft, then voice clarification continues same draft

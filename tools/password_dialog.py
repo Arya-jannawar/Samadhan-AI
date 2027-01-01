@@ -6,7 +6,7 @@ from tkinter import ttk
 
 def request_passwords(roles):
     root = tk.Tk()
-    root.title("Samadhan AI - Account setup")
+    root.title("JanSetu - Account setup")
     root.resizable(False, False)
     panel = ttk.Frame(root, padding=18)
     panel.grid()

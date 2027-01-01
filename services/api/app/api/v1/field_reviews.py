@@ -8,7 +8,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
@@ -46,14 +46,33 @@ class PhotoInput(BaseModel):
         return raw
 
 
+class OfficerNotesInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    changed: str | None = Field(default=None, max_length=500)
+    matches: str | None = Field(default=None, max_length=500)
+    suspicious: str | None = Field(default=None, max_length=500)
+    uncertain: str | None = Field(default=None, max_length=500)
+
+
 class ReviewInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     request_id: UUID
     case_version: int = Field(strict=True, ge=1)
-    before: PhotoInput
-    after: PhotoInput
+    before: PhotoInput | None = None
+    after: PhotoInput | None = None
+    before_evidence_id: UUID | None = None
+    after_evidence_id: UUID | None = None
     reported_match: Literal["exact", "near", "crop", "uncertain"]
     changed_regions: int = Field(strict=True, ge=0, le=64)
+    officer_notes: OfficerNotesInput | None = None
+
+    @model_validator(mode="after")
+    def _validate_sources(self):
+        if (self.before is None) == (self.before_evidence_id is None):
+            raise ValueError("Provide either before photo or before_evidence_id")
+        if (self.after is None) == (self.after_evidence_id is None):
+            raise ValueError("Provide either after photo or after_evidence_id")
+        return self
 
 
 def _scope(db, actor, dep, gid, *, write=False):
@@ -83,20 +102,57 @@ def _view(row,db=None):
     }
 
 
-def _record(sessions, actor, dep, gid, body, correlation):
-    before, after = body.before.content(), body.after.content()
-    first_hash, second_hash = sha256(before).hexdigest(), sha256(after).hexdigest()
-    if body.reported_match == "exact" and first_hash != second_hash:
-        raise DomainError("comparison_mismatch", "Exact comparison conflicts with supplied evidence", 422)
-    observations = {
-        "exact_reuse": first_hash == second_hash,
-        "reported_match": body.reported_match,
-        "changed_regions": body.changed_regions,
-        "before": body.before.model_dump(mode="json", exclude={"data"}) | {"sha256": first_hash},
-        "after": body.after.model_dump(mode="json", exclude={"data"}) | {"sha256": second_hash},
+def _resolve_side(db, grievance, raw_photo: PhotoInput | None, evidence_id: UUID | None, expected_side: str):
+    if raw_photo is not None:
+        raw = raw_photo.content()
+        digest = sha256(raw).hexdigest()
+        meta = raw_photo.model_dump(mode="json", exclude={"data"}) | {"sha256": digest}
+        return raw, digest, meta
+    ev = db.get(GrievanceEvidence, str(evidence_id))
+    belongs = ev is not None and (
+        ev.grievance_id == grievance.id
+        or (grievance.source_draft_id is not None and ev.draft_id == grievance.source_draft_id)
+    )
+    if not belongs or ev.side != expected_side or not ev.content:
+        raise casework.hidden()
+    if ev.media_type not in ("image/png", "image/jpeg"):
+        raise DomainError("photo_format", "Unsupported photo format", 415)
+    meta = {
+        "locality": ev.coarse_locality,
+        "captured_at": ev.captured_at.isoformat() if ev.captured_at else None,
+        "media": ev.media_type,
+        "sha256": ev.sha256,
+        "evidence_id": ev.id,
     }
+    return ev.content, ev.sha256, meta
+
+
+def _record(sessions, actor, dep, gid, body, correlation):
     with casework.transaction(sessions, write=True) as db:
         grievance = _scope(db, actor, dep, gid, write=True)
+        before, first_hash, before_meta = _resolve_side(
+            db, grievance, body.before, body.before_evidence_id, "before",
+        )
+        after, second_hash, after_meta = _resolve_side(
+            db, grievance, body.after, body.after_evidence_id, "after",
+        )
+        if body.reported_match == "exact" and first_hash != second_hash:
+            raise DomainError("comparison_mismatch", "Exact comparison conflicts with supplied evidence", 422)
+        observations: dict = {
+            "exact_reuse": first_hash == second_hash,
+            "reported_match": body.reported_match,
+            "changed_regions": body.changed_regions,
+            "before": before_meta,
+            "after": after_meta,
+        }
+        if body.officer_notes is not None:
+            cleaned = {
+                k: v.strip()
+                for k, v in body.officer_notes.model_dump().items()
+                if isinstance(v, str) and v.strip()
+            }
+            if cleaned:
+                observations["officer_notes"] = cleaned
         prior = db.scalar(select(FieldReview).where(
             FieldReview.grievance_id == gid, FieldReview.request_id == str(body.request_id),
         ))

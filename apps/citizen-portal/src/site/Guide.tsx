@@ -48,7 +48,7 @@ export function Challenge() {
           <Clock3 />
           {tr("Wait", "प्रतीक्षा", "प्रतीक्षा")}
         </div>
-        <b>Samadhan AI</b>
+        <b>JanSetu</b>
         <div className="row">
           <MessageCircle />
           <span className="wire" />
@@ -191,7 +191,7 @@ export function Questions() {
   const { tr } = useLang();
   const faq = [
     [
-      tr("What is Samadhan AI?", "Samadhan AI क्या है?", "Samadhan AI म्हणजे काय?"),
+      tr("What is JanSetu?", "JanSetu क्या है?", "JanSetu म्हणजे काय?"),
       tr(
         "A multilingual platform for reporting public issues, routing them to departments and following their progress.",
         "सार्वजनिक समस्याएँ दर्ज करने, विभाग तक भेजने और स्थिति जानने का बहुभाषी मंच।",
@@ -284,7 +284,7 @@ export function Questions() {
     ],
     [
       tr(
-        "Is Samadhan AI an official government platform?",
+        "Is JanSetu an official government platform?",
         "क्या यह आधिकारिक सरकारी मंच है?",
         "हे अधिकृत सरकारी व्यासपीठ आहे का?",
       ),

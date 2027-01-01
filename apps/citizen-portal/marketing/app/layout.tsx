@@ -1,9 +1,9 @@
 import "../../src/style.css";
 export const metadata = {
   icons: { icon: "/samadhan.svg" },
-  title: "Samadhan AI | Report and track public grievances",
+  title: "JanSetu | Report and track public grievances",
   description:
-    "Explore multilingual grievance reporting, AI-assisted routing and human review in the Samadhan AI demonstration.",
+    "Explore multilingual grievance reporting, AI-assisted routing and human review in the JanSetu demonstration.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

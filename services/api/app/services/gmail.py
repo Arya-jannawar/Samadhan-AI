@@ -289,7 +289,7 @@ def _send_gmail_reply(
 ) -> tuple[bool, str | None, bool, str | None]:
     msg = EmailMessage()
     msg["To"] = _safe_header(to_email)
-    subj = subject if subject.lower().startswith("re:") else f"Re: {subject or 'Samadhan AI'}"
+    subj = subject if subject.lower().startswith("re:") else f"Re: {subject or 'JanSetu'}"
     msg["Subject"] = _safe_header(subj)
     if in_reply_to:
         msg["In-Reply-To"] = _safe_header(in_reply_to)
@@ -445,7 +445,7 @@ def process_gmail_message(
             reply_text = _format_grievance_status(db, case, now, cfg)
     elif not verified or user is None:
         reply_text = (
-            "Please register or sign in with this email address in Samadhan AI before submitting or tracking grievances: "
+            "Please register or sign in with this email address in JanSetu before submitting or tracking grievances: "
             f"{portal_base}"
         )
     elif detect_confidential_request(body_text or combined) and not supplied_map.get("confidential_ack"):
@@ -462,7 +462,7 @@ def process_gmail_message(
             reply_text = "Request blocked. Only authorized citizen grievance submissions are supported."
         elif nlu.intent == "greeting":
             reply_text = (
-                "Welcome to Samadhan AI. Reply with your grievance details (including locality, taluka, and date YYYY-MM-DD) to save a draft."
+                "Welcome to JanSetu. Reply with your grievance details (including locality, taluka, and date YYYY-MM-DD) to save a draft."
             )
         else:
             reply_text = (
@@ -863,7 +863,7 @@ def process_email_outbox(
         ok, gmail_mid, retryable, err = _send_gmail_reply(
             token,
             to_email,
-            row.subject or "Samadhan AI Update",
+            row.subject or "JanSetu Update",
             row.thread_id,
             row.message_text,
             html_body=row.html_body,

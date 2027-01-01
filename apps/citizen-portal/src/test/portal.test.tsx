@@ -131,7 +131,7 @@ describe("citizen portal, fictional transport only", () => {
     press("Add location");
     press("Assign department");
     expect(screen.getByText("Grievance successfully registered")).toBeVisible();
-    const question = "Is Samadhan AI an official government platform?";
+    const question = "Is JanSetu an official government platform?";
     press(question);
     expect(screen.getByRole("button", { name: question })).toHaveAttribute("aria-expanded", "true");
     expect(fetch).not.toHaveBeenCalled();

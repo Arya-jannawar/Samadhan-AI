@@ -23,9 +23,9 @@ def test_multilingual_greetings_and_language_switching(cloud):
 
     for idx, greeting in enumerate(("Hi", "नमस्ते", "नमस्कार"), start=1):
         assert inbound(client, f"f4-gr-{idx}", greeting).status_code == 200
-    assert "Welcome to Samadhan AI" in out[-3]["text"]["body"]
-    assert "समाधान AI" in out[-2]["text"]["body"]
-    assert "समाधान AI" in out[-1]["text"]["body"]
+    assert "Welcome to JanSetu" in out[-3]["text"]["body"]
+    assert "जनसेतु" in out[-2]["text"]["body"]
+    assert "जनसेतु" in out[-1]["text"]["body"]
     assert client.get(BASE, headers=owner).json() == []
 
     # Language switch mid-conversation

@@ -89,7 +89,7 @@ function Login() {
           }
         })}
       >
-        <div className="brand"><Landmark size={20}/> Samadhan AI</div>
+        <div className="brand"><Landmark size={20}/> JanSetu</div>
         <h2>{t("Staff sign in", "कर्मचारी लॉगिन", "कर्मचारी लॉगिन")}</h2>
         {import.meta.env.VITE_DEMO_LOGIN === "true" && <>
           <p className="demo-caption">{t("Choose a demo role","डेमो भूमिका चुनें","डेमो भूमिका निवडा")}</p>
@@ -293,7 +293,7 @@ function Desk({ controls }: { controls: React.ReactNode }) {
       <aside className={menuOpen ? "officer-sidebar is-open" : "officer-sidebar"} id="officer-sidebar">
         <Link className="brand" to="/">
           <span className="product-mark"><Landmark /></span>
-          Samadhan AI
+          JanSetu
         </Link>
         <nav aria-label="Officer navigation">
           {sections.filter(group => group.items.length).map(group => <div key={group.title} className="officer-nav-group">

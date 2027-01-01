@@ -16,8 +16,12 @@ const prefix =
     ? url.pathname.replace(/\/$/, "")
     : `${url.origin}${url.pathname.replace(/\/$/, "")}`;
 export class ApiError extends Error {
-  constructor(public readonly status: number) {
-    super("Request unavailable");
+  constructor(
+    public readonly status: number,
+    public readonly code?: string,
+    public readonly detail?: string,
+  ) {
+    super(detail || "Request unavailable");
   }
 }
 export const cache = new QueryClient({
@@ -73,7 +77,12 @@ export async function api<T>(
     if (start !== session.credentials().epoch) throw new ApiError(401);
     if (!res.ok) {
       if (res.status === 401 && auth) session.logout();
-      throw new ApiError(res.status);
+      const payload = (
+        typeof res.json === "function" ? await res.json().catch(() => null) : null
+      ) as { type?: unknown; detail?: unknown } | null;
+      const code = typeof payload?.type === "string" ? payload.type.split("/").pop() : undefined;
+      const detail = typeof payload?.detail === "string" ? payload.detail : undefined;
+      throw new ApiError(res.status, code, detail);
     }
     const parsed = schema.safeParse(await (opts.download ? res.blob() : res.json()));
     if (!parsed.success) throw new ApiError(502);

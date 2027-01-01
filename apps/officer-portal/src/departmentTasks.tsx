@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { z } from "zod";
-import { api, ApiError } from "./api";
+import { api, ApiError, session } from "./api";
 import { access, options } from "./contracts";
 import { Button } from "./components/ui/button";
 import { Notice, Pager, Panel, stamp, useAction, useRead } from "./ui";
@@ -39,13 +40,33 @@ function label(row: Task) {
   return kinds[row.kind as keyof typeof kinds] ?? row.kind;
 }
 
-function TaskRow({ row }: { row: Task }) {
-  return <p><strong>{label(row)}</strong>{" · "}
-    {row.status === "intervention" ? "Senior intervention required"
-      : row.status === "pending" ? (row.ready ? "Ready to start" : "Waiting for prerequisites")
-      : row.status}{" · "}
-    Due {stamp(row.deadline, "en")}
-  </p>;
+function TaskRow({ row, departmentName, ownerName }: { row: Task; departmentName?: string; ownerName?: string }) {
+  const statusText =
+    row.status === "intervention"
+      ? "Senior intervention required"
+      : row.status === "pending"
+        ? row.ready
+          ? "Ready to start"
+          : "Waiting for prerequisites"
+        : row.status === "active"
+          ? "In progress"
+          : "Completed";
+  return (
+    <div>
+      <p>
+        <strong>{label(row)}</strong>{" · "}
+        {statusText}{" · "}
+        Due {stamp(row.deadline, "en")}
+      </p>
+      {(departmentName || ownerName) && (
+        <p className="muted">
+          {departmentName ? `Department: ${departmentName}` : ""}
+          {departmentName && ownerName ? " · " : ""}
+          {ownerName ? `Owner: ${ownerName}` : ""}
+        </p>
+      )}
+    </div>
+  );
 }
 
 function TaskScope({ department, setDepartment, owner, setOwner, priority }: {
@@ -92,8 +113,11 @@ export function CaseTasks({ dep, gid, manage, priority, statement }: {
   dep: string; gid: string; manage: boolean; priority?: string; statement?: string | null;
 }) {
   const result = useRead("/casework/departments/" + dep + "/cases/" + gid + "/tasks", task.array());
-  const scope = useRead("/casework/access", access, manage);
+  const scope = useRead("/casework/access", access);
+  const directory = useRead("/casework/departments/" + dep + "/options", options, !!dep);
   const action = useAction();
+  const taskAction = useAction();
+  const currentUserId = session.get()?.id;
   const [kind, setKind] = useState<keyof typeof kinds>(() => defaultWorkKind(statement));
   const [department, setDepartment] = useState(dep);
   const [owner, setOwner] = useState("");
@@ -113,8 +137,43 @@ export function CaseTasks({ dep, gid, manage, priority, statement }: {
       : undefined;
   return <Panel title="Department tasks">
     <Notice error={result.error} />
+    <Notice error={taskAction.error} />
     {result.data?.length === 0 && <p>No department tasks have been assigned.</p>}
-    {result.data?.map(row => <TaskRow key={row.id} row={row} />)}
+    {result.data?.map(row => {
+      const depName = scope.data?.departments.find(d => d.id === row.department)?.name ?? row.department;
+      const ownerName = directory.data?.officers.find(o => o.id === row.owner)?.name ?? "Assigned officer";
+      const isOwner = Boolean(currentUserId && row.owner === currentUserId);
+      const decision = row.status === "active" ? "complete" : row.status === "intervention" ? "resume" : "start";
+      return (
+        <article key={row.id} id={"task-" + row.id}>
+          <TaskRow row={row} departmentName={depName} ownerName={ownerName} />
+          {row.status !== "completed" && isOwner && (
+            <div>
+              <Button
+                type="button"
+                disabled={taskAction.busy || taskAction.uncertain || (decision === "start" && !row.ready)}
+                onClick={() => void taskAction.act(() => api("/casework/tasks/" + row.id + "/decision", task, {
+                  method: "POST",
+                  body: { action: decision, version: row.version },
+                }).then(() => undefined))}
+              >
+                {decision === "complete" ? "Mark complete" : decision === "resume" ? "Release for work" : "Start task"}
+              </Button>
+              {decision === "start" && !row.ready && (
+                <span className="muted"> Waiting for prerequisite tasks to complete.</span>
+              )}
+              {" "}
+              <Link to="/officer/work-orders">Open in Work orders</Link>
+            </div>
+          )}
+          {row.status !== "completed" && !isOwner && (
+            <p className="muted" role="status">
+              Assigned to {ownerName}. Only the assigned task owner can start and complete this task (or a supervisor can hand it off in <Link to="/officer/work-orders">Work orders</Link>).
+            </p>
+          )}
+        </article>
+      );
+    })}
     {!manage && (
       <p className="muted" role="status">
         A department supervisor or administrator is required to assign department tasks.
@@ -205,7 +264,7 @@ function AssignedTask({ row }: { row: Task }) {
     <Button onClick={() => showHistory(!history)}>{history ? "Hide task history" : "Show task history"}</Button>
     {history && <>
       <Notice error={events.error} />
-      <ol>{events.data?.map(event => <li key={event.version}>
+      <ol>{events.data?.map((event, idx) => <li key={`${row.id}-${event.version}-${event.action}-${idx}`}>
         {event.action.replaceAll("_", " ")} · {event.department}
         {event.requested_department && event.requested_department !== event.department
           && " · Requested " + event.requested_department}

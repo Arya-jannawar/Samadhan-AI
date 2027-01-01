@@ -15,59 +15,59 @@ class RenderedEmail:
 
 _SUBJECTS = {
     "registration_ack": {
-        "en": "Samadhan AI: Grievance Registered",
-        "hi": "समाधान AI: शिकायत दर्ज हो गई",
-        "mr": "समाधान AI: तक्रार नोंदवली गेली",
+        "en": "JanSetu: Grievance Registered",
+        "hi": "जनसेतु: शिकायत दर्ज हो गई",
+        "mr": "जनसेतु: तक्रार नोंदवली गेली",
     },
     "clarification_request": {
-        "en": "Samadhan AI: Clarification Needed for Your Draft",
-        "hi": "समाधान AI: आपके मसौदे के लिए स्पष्टीकरण आवश्यक",
-        "mr": "समाधान AI: तुमच्या मसुद्यासाठी स्पष्टीकरण आवश्यक",
+        "en": "JanSetu: Clarification Needed for Your Draft",
+        "hi": "जनसेतु: आपके मसौदे के लिए स्पष्टीकरण आवश्यक",
+        "mr": "जनसेतु: तुमच्या मसुद्यासाठी स्पष्टीकरण आवश्यक",
     },
     "confirmation_request": {
-        "en": "Samadhan AI: Confirm Your Grievance Draft",
-        "hi": "समाधान AI: अपने शिकायत मसौदे की पुष्टि करें",
-        "mr": "समाधान AI: तुमच्या तक्रार मसुद्याची पुष्टी करा",
+        "en": "JanSetu: Confirm Your Grievance Draft",
+        "hi": "जनसेतु: अपने शिकायत मसौदे की पुष्टि करें",
+        "mr": "जनसेतु: तुमच्या तक्रार मसुद्याची पुष्टी करा",
     },
     "department_assigned": {
-        "en": "Samadhan AI: Department Assigned",
-        "hi": "समाधान AI: विभाग आवंटित",
-        "mr": "समाधान AI: विभाग नेमला",
+        "en": "JanSetu: Department Assigned",
+        "hi": "जनसेतु: विभाग आवंटित",
+        "mr": "जनसेतु: विभाग नेमला",
     },
     "progress_update": {
-        "en": "Samadhan AI: Grievance Progress Update",
-        "hi": "समाधान AI: शिकायत प्रगति अपडेट",
-        "mr": "समाधान AI: तक्रार प्रगती अद्यतन",
+        "en": "JanSetu: Grievance Progress Update",
+        "hi": "जनसेतु: शिकायत प्रगति अपडेट",
+        "mr": "जनसेतु: तक्रार प्रगती अद्यतन",
     },
     "sla_reminder": {
-        "en": "Samadhan AI: SLA Deadline Reminder",
-        "hi": "समाधान AI: SLA समय सीमा अनुस्मारक",
-        "mr": "समाधान AI: SLA मुदत स्मरणपत्र",
+        "en": "JanSetu: SLA Deadline Reminder",
+        "hi": "जनसेतु: SLA समय सीमा अनुस्मारक",
+        "mr": "जनसेतु: SLA मुदत स्मरणपत्र",
     },
     "escalation_update": {
-        "en": "Samadhan AI: Escalation Status Update",
-        "hi": "समाधान AI: एस्केलेशन स्थिति अपडेट",
-        "mr": "समाधान AI: एस्केलेशन स्थिती अद्यतन",
+        "en": "JanSetu: Escalation Status Update",
+        "hi": "जनसेतु: एस्केलेशन स्थिति अपडेट",
+        "mr": "जनसेतु: एस्केलेशन स्थिती अद्यतन",
     },
     "resolution": {
-        "en": "Samadhan AI: Grievance Resolution Summary",
-        "hi": "समाधान AI: शिकायत समाधान सारांश",
-        "mr": "समाधान AI: तक्रार निराकरण सारांश",
+        "en": "JanSetu: Grievance Resolution Summary",
+        "hi": "जनसेतु: शिकायत समाधान सारांश",
+        "mr": "जनसेतु: तक्रार निराकरण सारांश",
     },
     "dispute_ack": {
-        "en": "Samadhan AI: Resolution Dispute Acknowledged",
-        "hi": "समाधान AI: समाधान आपत्ति दर्ज",
-        "mr": "समाधान AI: निराकरण हरकत नोंदवली",
+        "en": "JanSetu: Resolution Dispute Acknowledged",
+        "hi": "जनसेतु: समाधान आपत्ति दर्ज",
+        "mr": "जनसेतु: निराकरण हरकत नोंदवली",
     },
     "reopened": {
-        "en": "Samadhan AI: Grievance Reopened",
-        "hi": "समाधान AI: शिकायत पुनः खोली गई",
-        "mr": "समाधान AI: तक्रार पुन्हा उघडली",
+        "en": "JanSetu: Grievance Reopened",
+        "hi": "जनसेतु: शिकायत पुनः खोली गई",
+        "mr": "जनसेतु: तक्रार पुन्हा उघडली",
     },
     "closed": {
-        "en": "Samadhan AI: Grievance Closed",
-        "hi": "समाधान AI: शिकायत बंद",
-        "mr": "समाधान AI: तक्रार बंद",
+        "en": "JanSetu: Grievance Closed",
+        "hi": "जनसेतु: शिकायत बंद",
+        "mr": "जनसेतु: तक्रार बंद",
     },
 }
 
@@ -101,7 +101,7 @@ def render_email_template(
     escaped_body = html.escape(text_body).replace("\n", "<br>")
     escaped_portal = html.escape(f"{portal_url}/track" if portal_url else "")
     link_html = (
-        f'<p><a href="{escaped_portal}">Open Samadhan AI Portal</a></p>' if escaped_portal else ""
+        f'<p><a href="{escaped_portal}">Open JanSetu Portal</a></p>' if escaped_portal else ""
     )
     html_body = (
         "<!doctype html><html><body>"

@@ -33,7 +33,7 @@ class Settings(BaseSettings):
             raise ValidationError.from_exception_data("Settings", errors, hide_input=True) from None
 
     environment: str = "development"
-    app_name: str = "Samadhan AI API"
+    app_name: str = "JanSetu API"
     api_v1_prefix: str = "/api/v1"
     log_level: str = "INFO"
     database_url: str = "sqlite:///./samadhan.db"

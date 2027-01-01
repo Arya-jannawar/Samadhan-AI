@@ -1,22 +1,22 @@
-# Samadhan AI
+# JanSetu
 
-Team BedRock built Samadhan AI for the HackFusion district grievance challenge. Citizens report civic issues across multiple channels, review the proposed classification and details, and confirm registration. Authorized officers, supervisors, and administrators review cases within their RBAC scope, assign department tasks, collect field photo evidence, and record resolutions — while citizens track progress and accept or dispute outcomes.
+JanSetu helps citizens report civic problems and follow them through resolution. Team BedRock built it for the HackFusion district grievance challenge. It is a demonstration project, not an official government service.
 
-## Key Features
+## How a complaint moves through JanSetu
 
-- **Multichannel Citizen Intake**:
-  - **Manual Form**, **AI Chatbot**, **Voice Assistant** (with editable transcripts), **Public WhatsApp Cloud API** (text, voice notes, images, and GPS without portal pairing), **Gmail Integration** (OAuth 2.0 intake and thread-aware replies), and **Anonymous / Confidential Reporting** (token-based tracking and vault isolation).
-  - **Multilingual Support**: English, Hindi, Marathi, Hinglish, and Roman Marathi with intent gating so greetings, spam, and unrelated messages never create grievances.
-  - **Consent-based GPS & Reverse Geocoding**: Optional ~1 km coarsening with OpenStreetMap Nominatim locality/taluka/district suggestions, always editable with manual fallback.
-- **Before & After Field Photo Evidence**:
-  - Citizens can attach an optional **before photo** at intake (reusing consented location or falling back gracefully when GPS/camera is unavailable); precise coordinates are restricted to authorized reviewers.
-  - Officers can capture/upload an **after photo** on Case Details with local advisory comparison and mandatory human review.
-- **Officer & Admin Workflows**:
-  - **Initial Review (`/intake`, `/intake/:id`)**: Privacy-sealed review of unrouted and protected submissions, supporting reviewer designation, department routing, clarification requests, and invalid-report rejection.
-  - **Priority-Tiered Assignment & Department Tasks**: Supports **Department Supervisor** (high/urgent), **Duty Officer**, and **System Administrator** tiers, grievance-matched task defaults, and RBAC-scoped department transfers.
-  - **Live Policy (V1–V4), RAG, Duplicates & SLA**: Dynamic policy/schema updates preserving case IDs and original submission deadlines, cosine-similarity historical precedent retrieval, duplicate detection, and SLA escalation alerts.
+1. **Report and confirm.** Citizens can use a form, chat or editable voice transcript. Intake supports English, Hindi and Marathi. Optional WhatsApp and Gmail integrations require separate configuration. Citizens can review a draft before registration.
+2. **Review and route.** Authorized reviewers handle unclassified or protected submissions in Initial Review. Department access, assignment and transfers depend on the officer's permissions. Anonymous tracking and confidential reporting have separate identity protections.
+3. **Investigate.** Officers can see task owners, departments, deadlines and prerequisites. Assigned staff can start and complete eligible work. Open department tasks block resolution and acceptance. The error identifies the unfinished work.
+4. **Verify field evidence.** Officers can select existing before and after photos for the same case or provide new images, record observations and review the comparison. The API checks the case and photo side. Image matching alone cannot establish that a repair succeeded.
+5. **Follow up.** Citizens can track progress and accept or dispute the recorded resolution.
 
-## Architecture & Repository Layout
+Historical evidence, possible duplicates and SLA alerts support reviewer decisions. Model availability depends on local configuration. Keep private data out of demonstrations and provider tests.
+
+## Architecture
+
+The two portals call a shared FastAPI backend. SQLAlchemy stores case state and Alembic manages migrations. The API enforces permissions and workflow transitions. The browser displays the actions available to each user.
+
+The product was previously called Samadhan AI. The repository URL, package names, launcher, `SAMADHAN_*` settings, database locations and browser storage keys retain their original names for compatibility.
 
 | Path | Responsibility |
 |---|---|
@@ -26,11 +26,11 @@ Team BedRock built Samadhan AI for the HackFusion district grievance challenge. 
 | [`infra/docker`](infra/docker) & [`DEPLOYMENT.md`](DEPLOYMENT.md) | Dockerfiles, Railway service configs, backup/init scripts, and deployment guides |
 | [`docs/`](docs/) | Architecture, API contracts, security, Railway deployment, and environment configuration |
 
-## Local Quick Start
+## Local quick start
 
 ### Windows (PowerShell)
 
-From the repository root with Python 3.11 and Node 24.x:
+From the repository root with Python 3.11 and Node 24.11.1 or later in the 24.x series:
 
 ```powershell
 py -3.11 -m venv .venv
@@ -42,19 +42,21 @@ foreach ($portal in 'citizen-portal','officer-portal') {
 }
 ```
 
-Start the three services:
+For an existing Windows judging workspace, run the launcher from the repository root.
 
 ```powershell
-# 1. Backend API (port 8000)
-$env:SAMADHAN_DATABASE_URL="sqlite:///./samadhan-local.db"
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir services/api --host 127.0.0.1 --port 8000
-
-# 2. Citizen Portal (port 5173)
-Push-Location apps/citizen-portal; npm run dev
-
-# 3. Officer Portal (port 5174)
-Push-Location apps/officer-portal; npm run dev
+.\Start-Samadhan.cmd
 ```
+
+The launcher migrates its local SQLite database and starts the [citizen portal](http://127.0.0.1:5193), [officer portal](http://127.0.0.1:5194) and [API readiness check](http://127.0.0.1:8190/api/v1/health/ready). These ports differ from the standalone development defaults above. The default workspace is `%LOCALAPPDATA%\SamadhanAI\judging`.
+
+For a **new fictional rehearsal** with permission to use the organizer data, run the following once. Replace the example directory with the folder containing the three [expected CSV filenames](apps/officer-portal/dev/import_demo.py).
+
+```powershell
+.\Start-Samadhan.cmd --new-rehearsal --organizer-dir "D:\path\to\organizer-files"
+```
+
+Set passwords in the masked dialog. Save the printed workspace path and pass it to `.\Start-Samadhan.cmd --data-dir "path-to-workspace"` to reopen that rehearsal. Keep credentials, CSVs, SQLite databases and their journal files outside version control.
 
 ### Linux Unified Lab
 
@@ -74,10 +76,23 @@ Production deployment guides and configs for Railway (`services/api/railway.toml
 - [Backup and Recovery](docs/BACKUP_AND_RECOVERY.md)
 - [Communication Integrations (WhatsApp & Gmail)](docs/COMMUNICATION_INTEGRATIONS.md)
 
-## Evidence and limits
+## Local checks
 
-The frozen local implementation passed 593 backend tests, with three skips for Windows symlink privileges and optional product NumPy checks. Citizen and officer suites passed 24 and 13 tests respectively. Both frontend builds passed. The recorded browser rehearsal exercised transfer, sensitive review, grouping, escalation, citizen feedback and signed-in model controls.
+Run these from the repository root with the development environment installed.
 
-On four fictional versions of one pipe-leak report, the final pilot proposed C003 in English and Marathi and abstained for Hindi and code-mixed text. Marathi synthetic transcription still had six word edits on five reference words. On five positive retrieval queries, recall@3 was 0.90; three unsupported queries returned no candidates. A different-fault pair scored higher than a paraphrase, so officers must review duplicate suggestions. Independent accuracy, natural-speech quality, calibrated risk and population impact remain unmeasured. The organizer's synthetic history supports local development. The organizer evaluates on other inputs.
+```powershell
+.\.venv\Scripts\python.exe -m pytest services/api/tests
+foreach ($portal in 'citizen-portal','officer-portal') {
+    Push-Location "apps/$portal"
+    try { npm test; npm run lint; npm run build }
+    finally { Pop-Location }
+}
+```
 
-[Current 33-clause review and measurements](docs/MODEL_RELIABILITY_AND_JUDGING.md) · [Phase 11 assurance](docs/PHASE11_ASSURANCE.md) · [Original judging requirements](https://hackfusion.in/problem-statement)
+## Earlier pilot evidence and limits
+
+The earlier frozen pilot passed 593 backend tests, with three skips for Windows symlink privileges and optional product NumPy checks. Citizen and officer suites passed 24 and 13 tests respectively. Both frontend builds passed. The recorded browser rehearsal exercised transfer, sensitive review, grouping, escalation, citizen feedback and signed-in model controls.
+
+On four fictional versions of one pipe-leak report, the final pilot proposed C003 in English and Marathi and abstained for Hindi and code-mixed text. Marathi synthetic transcription still had six word edits on five reference words. On five positive retrieval queries, recall@3 was 0.90. Three unsupported queries returned no candidates. A different-fault pair scored higher than a paraphrase, so officers must review duplicate suggestions. Independent accuracy, natural-speech quality, calibrated risk and population impact remain unmeasured. The organizer's synthetic history supports local development. The organizer evaluates on other inputs.
+
+[Pilot 33-clause review and measurements](docs/MODEL_RELIABILITY_AND_JUDGING.md) · [Phase 11 assurance](docs/PHASE11_ASSURANCE.md) · [Original judging requirements](https://hackfusion.in/problem-statement)

@@ -57,10 +57,13 @@ export function useAction() {
 export function Notice({ error }: { error: unknown }) {
   if (!error) return null;
   const s = error instanceof ApiError ? error.status : 0;
+  const apiErr = error instanceof ApiError ? error : null;
   return (
     <p role="alert" className="notice">
       {s === 409
-        ? "The case changed. Review the current record before deciding."
+        ? apiErr?.code === "department_tasks_incomplete" && apiErr.detail
+          ? apiErr.detail
+          : "The case changed. Review the current record before deciding."
         : s === 403 || s === 404
           ? "Unavailable for this account or scope."
           : s === 401

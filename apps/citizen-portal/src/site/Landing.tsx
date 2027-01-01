@@ -39,7 +39,7 @@ function Brand() {
   return (
     <a className="wordmark" href="#top">
       <Mark />
-      Samadhan AI
+      JanSetu
     </a>
   );
 }
@@ -178,7 +178,7 @@ export function Landing({
       ),
     ],
   ];
-  const repo = "https://github.com/swamiabhishek45/Samadhan-AI";
+  const repo = "https://github.com/Arya-jannawar/Samadhan-AI";
   const groups = [
     [
       tr("Product", "उत्पाद", "उत्पादन"),
@@ -312,9 +312,9 @@ export function Landing({
                   </h1>
                   <p>
                     {tr(
-                      "Report public issues in your own language. Samadhan AI understands your concerns, connects you with the right department and helps you track progress until resolution.",
-                      "अपनी भाषा में समस्या बताएँ। Samadhan AI आपकी शिकायत समझता है, सही विभाग तक पहुँचाता है और समाधान तक प्रगति दिखाता है।",
-                      "स्वतःच्या भाषेत समस्या सांगा. Samadhan AI तक्रार समजून घेते, योग्य विभागाकडे पाठवते आणि निराकरण होईपर्यंत प्रगती दाखवते.",
+                      "Report public issues in your own language. JanSetu understands your concerns, connects you with the right department and helps you track progress until resolution.",
+                      "अपनी भाषा में समस्या बताएँ। JanSetu आपकी शिकायत समझता है, सही विभाग तक पहुँचाता है और समाधान तक प्रगति दिखाता है।",
+                      "स्वतःच्या भाषेत समस्या सांगा. JanSetu तक्रार समजून घेते, योग्य विभागाकडे पाठवते आणि निराकरण होईपर्यंत प्रगती दाखवते.",
                     )}
                   </p>
                   <div className="ctas">

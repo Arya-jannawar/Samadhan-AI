@@ -727,7 +727,7 @@ export function EmailIntakePanel({ enabled, mailbox }: { enabled: boolean; mailb
           {copied ? tr("Copied", "कॉपी किया", "कॉपी झाले") : tr("Copy email", "ईमेल कॉपी करें", "ईमेल कॉपी करा")}
         </Button>
         <Button asChild variant="secondary">
-          <a href={`mailto:${mailbox}?subject=Samadhan%20AI%20Grievance`}>
+          <a href={`mailto:${mailbox}?subject=JanSetu%20Grievance`}>
             <ExternalLink size={15} />
             {tr("Compose email", "ईमेल लिखें", "ईमेल लिहा")}
           </a>

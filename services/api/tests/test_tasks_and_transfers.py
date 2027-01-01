@@ -96,3 +96,100 @@ def test_task_assignment_and_transfer_rbac(lab):
     )
     assert transferred.status_code == 200, transferred.text
     assert transferred.json()["department"] == s.other_dep
+
+
+def test_open_task_blocks_resolve_with_guidance_then_completes_to_citizen_view(lab):
+    s = lab
+    staff_id = s.c.get("/api/v1/auth/me", headers=s.staff).json()["id"]
+    with Session(s.db) as db, db.begin():
+        cat = db.get(Category, s.cat)
+        cat.is_sensitive = False
+        cat.is_identity_hiding = False
+        case = db.get(Grievance, s.gid)
+        case.department_id = s.dep
+        case.category_id = s.cat
+        case.status = "routed"
+        case.sensitive_snapshot = False
+        case.identity_hiding_snapshot = False
+
+    # 1. Start investigation (self-assigns + moves to in_progress, version 3)
+    started = s.c.post(
+        f"{s.case}/decisions",
+        headers=s.staff,
+        json={"action": "start", "confirmed": True, "version": 1, "note": "Starting work"},
+    )
+    assert started.status_code == 200, started.text
+    assert started.json()["status"] == "in_progress"
+    ver = started.json()["version"]
+
+    # 2. Assign an open Pipe repair task
+    task_res = s.c.post(
+        f"/api/v1/casework/cases/{s.gid}/tasks",
+        headers=s.staff,
+        json={
+            "kind": "pipe_repair",
+            "department": s.dep,
+            "owner": staff_id,
+            "deadline": "2026-12-31T18:00:00Z",
+            "dependencies": [],
+        },
+    )
+    assert task_res.status_code == 201, task_res.text
+    tid = task_res.json()["id"]
+
+    # 3. Attempting to resolve while Pipe repair is pending returns 409 department_tasks_incomplete
+    blocked = s.c.post(
+        f"{s.case}/decisions",
+        headers=s.staff,
+        json={"action": "resolve", "confirmed": True, "version": ver, "note": "Pipe fixed"},
+    )
+    assert blocked.status_code == 409, blocked.text
+    assert blocked.json()["type"].endswith("/department_tasks_incomplete")
+    assert "Complete the Pipe repair task under Department tasks before submitting a resolution." in blocked.json()["detail"]
+
+    # Unauthorized user (citizen owner or non-owner) cannot start or complete the task
+    assert s.c.post(
+        f"/api/v1/casework/tasks/{tid}/decision",
+        headers=s.owner,
+        json={"action": "start", "version": 1},
+    ).status_code in {403, 404}
+
+    # 4. Start and complete the Pipe repair task
+    t_start = s.c.post(
+        f"/api/v1/casework/tasks/{tid}/decision",
+        headers=s.staff,
+        json={"action": "start", "version": 1},
+    )
+    assert t_start.status_code == 200, t_start.text
+    t_done = s.c.post(
+        f"/api/v1/casework/tasks/{tid}/decision",
+        headers=s.staff,
+        json={"action": "complete", "version": 2},
+    )
+    assert t_done.status_code == 200, t_done.text
+
+    # 5. Now Submit resolution succeeds, and citizen tracking sees resolved status and note
+    resolved = s.c.post(
+        f"{s.case}/decisions",
+        headers=s.staff,
+        json={"action": "resolve", "confirmed": True, "version": ver, "note": "Replaced broken valve and restored water"},
+    )
+    assert resolved.status_code == 200, resolved.text
+    assert resolved.json()["status"] == "resolved"
+
+    # 6. Repeated submission with stale version returns 409 case_conflict without duplicating resolution
+    replay = s.c.post(
+        f"{s.case}/decisions",
+        headers=s.staff,
+        json={"action": "resolve", "confirmed": True, "version": ver, "note": "Replaced broken valve and restored water"},
+    )
+    assert replay.status_code == 409
+    assert replay.json()["type"].endswith("/case_conflict")
+
+    citizen_view = s.c.get(f"/api/v1/casework/mine/{s.gid}/resolutions", headers=s.owner)
+    assert citizen_view.status_code == 200, citizen_view.text
+    c_json = citizen_view.json()
+    assert c_json["status"] == "resolved"
+    assert [h["note"] for h in c_json["history"] if h["action"] == "resolve"] == [
+        "Replaced broken valve and restored water"
+    ]

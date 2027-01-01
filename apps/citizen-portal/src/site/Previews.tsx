@@ -135,7 +135,7 @@ export function Preview() {
     <div className="product-shot">
       <div className="shot-bar">
         <b>
-          <Mark /> Samadhan AI
+          <Mark /> JanSetu
         </b>
         <Demo />
       </div>
@@ -509,7 +509,7 @@ export function Channels({ lab }: { lab: boolean }) {
       <div className="phone">
         <b>
           <MessageCircle />
-          Samadhan AI
+          JanSetu
         </b>
         <p>
           {tr("Water outage in Tamsa", "तामसा में पानी बंद", "तामसात पाणी बंद")}

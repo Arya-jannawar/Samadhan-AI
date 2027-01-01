@@ -12,7 +12,7 @@ export function ProductPreview() {
           </span>
           <div>
             <b>{tr("Grievance assistant", "शिकायत सहायक", "तक्रार सहाय्यक")}</b>
-            <small>Samadhan AI</small>
+            <small>JanSetu</small>
           </div>
           <span className="preview-demo">{tr("Demo", "डेमो", "प्रात्यक्षिक")}</span>
         </div>

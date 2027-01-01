@@ -7,10 +7,17 @@ import { comparePhotos, describePhoto } from "./photoComparison";
 import { Notice, Panel, useAction, useRead } from "./ui";
 
 const photo = z.object({ locality:z.string().nullish(), captured_at:z.string().nullish(), media: z.enum(["image/png", "image/jpeg"]), sha256: z.string() });
+const officerNotesSchema = z.object({
+  changed: z.string().nullish(),
+  matches: z.string().nullish(),
+  suspicious: z.string().nullish(),
+  uncertain: z.string().nullish(),
+});
 const review = z.object({
   id: z.uuid(), case_version: z.number(), created_at: z.string(),
   approved:z.boolean().nullish(), changed_regions:z.number(), exact_reuse: z.boolean(), reported_match: z.string(), requires_human_review: z.literal(true),
   before: photo, after: photo,
+  officer_notes: officerNotesSchema.nullish(),
 });
 
 async function encodePhoto(file: File, locality: string, captured: string) {
@@ -113,6 +120,13 @@ export function FieldVerification({ senior, statement, locality, dep, gid, versi
   const afterUpload = useRef<HTMLInputElement>(null);
   const [comparison, setComparison] = useState<ReturnType<typeof comparePhotos>>();
   const [evidenceComparison, setEvidenceComparison] = useState<ReturnType<typeof comparePhotos>>();
+  const evidenceRequestId = useRef("");
+  const [evidenceSaved, setEvidenceSaved] = useState(false);
+  const [evidenceSaving, setEvidenceSaving] = useState(false);
+  const [noteChanged, setNoteChanged] = useState("");
+  const [noteMatches, setNoteMatches] = useState("");
+  const [noteSuspicious, setNoteSuspicious] = useState("");
+  const [noteUncertain, setNoteUncertain] = useState("");
   const [busy, setBusy] = useState(false);
   const [afterBusy, setAfterBusy] = useState(false);
   const [error, setError] = useState("");
@@ -187,11 +201,46 @@ export function FieldVerification({ senior, statement, locality, dep, gid, versi
       ]);
       const bFile = new File([bBlob], "before", { type: b.media_type });
       const aFile = new File([aBlob], "after", { type: a.media_type });
+      evidenceRequestId.current = crypto.randomUUID();
+      setEvidenceSaved(false);
       setEvidenceComparison(comparePhotos(await describePhoto(bFile), await describePhoto(aFile)));
     } catch {
       setAfterError("Could not compare stored before and after photos.");
     } finally {
       setAfterBusy(false);
+    }
+  }
+
+  async function saveStoredEvidenceReview() {
+    const b = evidence.data?.before;
+    const a = evidence.data?.after;
+    if (!b || !a || !evidenceComparison || evidenceSaving || evidenceSaved) return;
+    setAfterError("");
+    setEvidenceSaving(true);
+    try {
+      await api(url, review, {
+        method: "POST",
+        body: {
+          request_id: evidenceRequestId.current || crypto.randomUUID(),
+          case_version: version,
+          before_evidence_id: b.id,
+          after_evidence_id: a.id,
+          reported_match: evidenceComparison.similarity,
+          changed_regions: evidenceComparison.changedTiles,
+          officer_notes: {
+            changed: noteChanged.trim() || null,
+            matches: noteMatches.trim() || null,
+            suspicious: noteSuspicious.trim() || null,
+            uncertain: noteUncertain.trim() || null,
+          },
+        },
+      });
+      setEvidenceSaved(true);
+      await entries.refetch();
+    } catch {
+      setAfterError("Could not save the review. Check your access and case version, or retry the same submission.");
+    } finally {
+      setEvidenceSaving(false);
     }
   }
   async function save() {
@@ -309,6 +358,8 @@ export function FieldVerification({ senior, statement, locality, dep, gid, versi
           </Button>
           {evidenceComparison && (
             <div role="status">
+              <p><strong>Original complaint:</strong> {statement}</p>
+              <h5>Automated visual &amp; metadata checks (advisory only)</h5>
               <ul>
                 <li>{{
                   exact: "Warning: The before and after files are byte-for-byte identical. Flagged for human review.",
@@ -342,9 +393,48 @@ export function FieldVerification({ senior, statement, locality, dep, gid, versi
                     : "Capture timestamps unavailable for one or both photos."}
                 </li>
               </ul>
+              {(!evidenceComparison.comparable ||
+                !evidence.data.before.captured_at ||
+                !evidence.data.after.captured_at ||
+                evidence.data.before.location_status !== "captured" ||
+                evidence.data.after.location_status !== "captured") && (
+                <div>
+                  <p><strong>Evidence requests needed:</strong></p>
+                  <ul>
+                    {!evidenceComparison.comparable && (
+                      <li>Request clearer photo evidence (poor image quality / low contrast).</li>
+                    )}
+                    {(!evidence.data.before.captured_at || !evidence.data.after.captured_at) && (
+                      <li>Request original capture time for missing timestamp metadata.</li>
+                    )}
+                    {(evidence.data.before.location_status !== "captured" ||
+                      evidence.data.after.location_status !== "captured") && (
+                      <li>Request landmark or site location evidence for uncertain GPS.</li>
+                    )}
+                  </ul>
+                </div>
+              )}
               <p className="muted">
-                Advisory only: Timestamps and GPS are supporting metadata, not proof (EXIF can be missing or altered). Human review is required before resolving.
+                Advisory only: Timestamps and GPS are supporting metadata, not proof (EXIF can be missing or altered). Independent human review is required before resolving.
               </p>
+              <fieldset>
+                <legend>Officer observations (editable checklist)</legend>
+                <label>What appears to have changed
+                  <input value={noteChanged} onChange={e => setNoteChanged(e.target.value)} maxLength={500} />
+                </label>
+                <label>What matches
+                  <input value={noteMatches} onChange={e => setNoteMatches(e.target.value)} maxLength={500} />
+                </label>
+                <label>What looks suspicious
+                  <input value={noteSuspicious} onChange={e => setNoteSuspicious(e.target.value)} maxLength={500} />
+                </label>
+                <label>What remains uncertain
+                  <input value={noteUncertain} onChange={e => setNoteUncertain(e.target.value)} maxLength={500} />
+                </label>
+              </fieldset>
+              <Button type="button" disabled={evidenceSaving || evidenceSaved || afterBusy} onClick={() => void saveStoredEvidenceReview()}>
+                {evidenceSaving ? "Saving…" : evidenceSaved ? "Saved for independent review" : "Save for independent review"}
+              </Button>
             </div>
           )}
         </div>
@@ -353,18 +443,33 @@ export function FieldVerification({ senior, statement, locality, dep, gid, versi
     </section>
     {entries.data?.map(row => <article key={row.id}>
       <p>{row.created_at.slice(0, 10)} · Case version {row.case_version} · {row.approved==null?"Human review required":row.approved?"Human review complete":"Further evidence requested"}</p>
-      <p>{row.changed_regions} of 64 regions changed. Check the reported issue against both originals.</p>
-      <p>{!row.before.locality || !row.after.locality ? "Location missing · request a landmark" :
-        place(row.before.locality)!==place(row.after.locality) || (locality && place(locality)!==place(row.after.locality)) ?
-        "Location mismatch · verify the site" : "Entered locations match"}</p>
-      <p>{!row.before.captured_at || !row.after.captured_at ? "Time missing · request original timestamps" :
-        row.before.captured_at>=row.after.captured_at?"Check capture order":"Entered times are in order"}</p>
+      <p><strong>Original complaint:</strong> {statement}</p>
+      <div>
+        <p><strong>Automated visual &amp; metadata checks (advisory only)</strong></p>
+        <p>{row.changed_regions} of 64 regions changed. Check the reported issue against both originals.</p>
+        <p>{!row.before.locality || !row.after.locality ? "Location missing · request a landmark" :
+          place(row.before.locality)!==place(row.after.locality) || (locality && place(locality)!==place(row.after.locality)) ?
+          "Location mismatch · verify the site" : "Entered locations match"}</p>
+        <p>{!row.before.captured_at || !row.after.captured_at ? "Time missing · request original timestamps" :
+          row.before.captured_at>=row.after.captured_at?"Check capture order":"Entered times are in order"}</p>
+        <p>{row.exact_reuse ? "Identical file contents" : "Reported visual result: " + row.reported_match}</p>
+      </div>
+      {row.officer_notes && (row.officer_notes.changed || row.officer_notes.matches || row.officer_notes.suspicious || row.officer_notes.uncertain) && (
+        <div>
+          <p><strong>Officer observations</strong></p>
+          <ul>
+            {row.officer_notes.changed && <li>What appears to have changed: {row.officer_notes.changed}</li>}
+            {row.officer_notes.matches && <li>What matches: {row.officer_notes.matches}</li>}
+            {row.officer_notes.suspicious && <li>What looks suspicious: {row.officer_notes.suspicious}</li>}
+            {row.officer_notes.uncertain && <li>What remains uncertain: {row.officer_notes.uncertain}</li>}
+          </ul>
+        </div>
+      )}
       {senior && row.approved==null && row.case_version===version && import.meta.env.VITE_LIVE_POLICY==="true" &&
         [false,true].map(approved=><Button key={String(approved)} disabled={download.busy || (approved && row.exact_reuse)}
           onClick={()=>void download.act(async()=>{
             await api("/live/verify/"+row.id,z.object({saved:z.literal(true)}),{method:"POST",body:{approved}});
           })}>{approved?"I verified the repair evidence":"Request more evidence"}</Button>)}
-      <p>{row.exact_reuse ? "Identical file contents" : "Reported visual result: " + row.reported_match}</p>
       {(["before", "after"] as const).map(side => (
         <Button key={side} type="button" disabled={download.busy} onClick={() => void download.act(async () => {
           const bytes = await api(url + "/" + row.id + "/" + side, z.instanceof(Blob), { download: true });

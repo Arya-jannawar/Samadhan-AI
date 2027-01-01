@@ -378,11 +378,11 @@ def reply_for(
     if nlu.intent == "greeting":
         return _localized(
             style,
-            "Welcome to Samadhan AI. " + HELP,
-            "समाधान AI में आपका स्वागत है। " + HELP,
-            "समाधान AI मध्ये आपले स्वागत आहे. " + HELP,
-            "Samadhan AI mein aapka swagat hai. " + HELP,
-            "Samadhan AI madhe tumche swagat ahe. " + HELP,
+            "Welcome to JanSetu. " + HELP,
+            "जनसेतु में आपका स्वागत है। " + HELP,
+            "जनसेतु मध्ये आपले स्वागत आहे. " + HELP,
+            "JanSetu mein aapka swagat hai. " + HELP,
+            "JanSetu madhe tumche swagat ahe. " + HELP,
         )
 
     if nlu.intent == "help_request":
@@ -400,10 +400,10 @@ def reply_for(
     if nlu.intent == "general_info":
         return _localized(
             style,
-            "Samadhan AI helps you save grievance drafts, clarify details, and track cases after portal confirmation. "
+            "JanSetu helps you save grievance drafts, clarify details, and track cases after portal confirmation. "
             + HELP,
-            "समाधान AI आपकी शिकायत का मसौदा सहेजने और स्थिति जानने में मदद करता है। " + HELP,
-            "समाधान AI तुमची तक्रार जतन करण्यात आणि स्थिती तपासण्यात मदत करते. " + HELP,
+            "जनसेतु आपकी शिकायत का मसौदा सहेजने और स्थिति जानने में मदद करता है। " + HELP,
+            "जनसेतु तुमची तक्रार जतन करण्यात आणि स्थिती तपासण्यात मदत करते. " + HELP,
         )
 
     if nlu.intent == "resolution_dispute":

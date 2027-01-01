@@ -120,8 +120,8 @@ describe("Task defaults, permissions, and transfer options", () => {
       }
       if (path.endsWith("/sla")) {
         return {
-          observed: { state: "on_track", due_at: null, elapsed_seconds: 10, remaining_seconds: 100 },
-          risk: { band: "low", score: 0.1 },
+          observed: { state: "on_track", deadline: null, elapsed_seconds: 10, remaining_seconds: 100 },
+          risk: { band: "low", score: 0.1, factors: {} }, history: null,
         };
       }
       if (path.endsWith("/history") || path.endsWith("/duplicates")) return [];

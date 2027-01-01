@@ -30,7 +30,7 @@ const words = {
   hero1: ["Report a problem.", "आपकी आवाज़ मायने रखती है।", "तुमच्या समस्यांना आवाज द्या."],
   hero2: ["Improve your city.", "हर चरण पर नज़र रखें।", "प्रत्येक टप्पा पाहा."],
   intro: [
-    "Submit a grievance in your language and track its progress with Samadhan AI.",
+    "Submit a grievance in your language and track its progress with JanSetu.",
     "स्थानीय समस्या दर्ज करें, अपनी भाषा में उसकी जाँच करें और उसकी स्थिति देखें।",
     "स्थानिक समस्या नोंदवा, आपल्या भाषेत तपासा आणि तिची स्थिती पाहा.",
   ],
@@ -61,9 +61,9 @@ const words = {
   ],
   describe: ["Describe your issue", "समस्या बताएँ", "समस्या सांगा"],
   chatAssistant: [
-    "Samadhan assistant",
-    "समाधान सहायक",
-    "समाधान सहाय्यक",
+    "JanSetu assistant",
+    "जनसेतु सहायक",
+    "जनसेतु सहाय्यक",
   ],
   chatYou: ["You", "आप", "तुम्ही"],
   chatPlaceholder: [
@@ -262,7 +262,7 @@ const words = {
     "अपना संदर्भ देखने के लिए साइन इन करें।",
     "आपला संदर्भ पाहण्यासाठी साइन इन करा.",
   ],
-  newAccount: ["New to Samadhan AI?", "पहली बार आए हैं?", "प्रथमच आला आहात?"],
+  newAccount: ["New to JanSetu?", "पहली बार आए हैं?", "प्रथमच आला आहात?"],
   existing: [
     "Already registered?",
     "पहले से पंजीकृत हैं?",

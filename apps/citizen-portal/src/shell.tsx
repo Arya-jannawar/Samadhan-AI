@@ -13,7 +13,7 @@ export function Brand() {
   return (
     <Link className="product-brand" to="/">
       <span className="product-mark"><Landmark aria-hidden="true" /></span>
-      <strong>Samadhan<span> AI</span></strong>
+      <strong>Jan<span>Setu</span></strong>
     </Link>
   );
 }

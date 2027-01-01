@@ -184,7 +184,7 @@ def test_greetings_unsupported_types_and_status_lifecycle(cloud, monkeypatch, au
     assert inbound(client, "pair-lc", pair(client, owner)).status_code == 200
     assert inbound(client, "greet-1", "Hi").status_code == 200
     assert inbound(client, "greet-2", "Namaste").status_code == 200
-    assert "Welcome to Samadhan AI" in out[-1]["text"]["body"]
+    assert "Welcome to JanSetu" in out[-1]["text"]["body"]
     assert client.get(BASE, headers=owner).json() == []
 
     # Unsupported media message is handled gracefully and deduplicated
