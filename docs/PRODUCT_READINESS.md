@@ -1,4 +1,4 @@
-# Samadhan AI · Windows judging guide
+# JanSetu · Windows judging guide
 
 Local branch `product/judging-readiness` starts at the published revision `b3b0076a7055e1d92d6deba56fced5eb477326cd`. The application uses the existing React/Vite, FastAPI, SQLite, LangGraph, Python 3.11 and Node installations. [Organizer requirement matrix](HACKFUSION_MATRIX.md).
 

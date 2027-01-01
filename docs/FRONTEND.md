@@ -1,4 +1,4 @@
-# Samadhan AI frontend
+# JanSetu frontend
 
 The citizen and officer portals share a navy, blue and green design system with locally hosted Geist, Geist Mono and Noto Sans Devanagari. The default is light, and the theme switch persists the user's selection in each portal origin. English, Hindi and Marathi selections also persist.
 
