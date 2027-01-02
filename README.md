@@ -12,6 +12,16 @@ JanSetu helps citizens report civic problems and follow them through resolution.
 
 Historical evidence, possible duplicates and SLA alerts support reviewer decisions. Model availability depends on local configuration. Keep private data out of demonstrations and provider tests.
 
+## HackFusion Extensions
+
+- **Live policy & schema updates**: Activate validated policy and form-schema snapshots while running without losing open case IDs or history.
+- **Adversarial & prompt-injection protection**: Treat citizen text, attachments, WhatsApp messages, and retrieved records as untrusted input; preserve valid complaints while rejecting unauthorized instructions.
+- **Multi-department tasks & hand-off loop detection**: Track parallel and prerequisite department work orders, block resolution until required tasks complete, and escalate repeated no-progress hand-offs.
+- **Field photo verification & anti-spoofing**: Capture citizen before-photos and officer after-photos, compare visual changes with metadata checks, record officer observations separately from advisory checks, and require independent human review.
+- **Historical evidence (RAG) & duplicate advisory**: Retrieve eligible historical cases using E5 embeddings and cosine similarity, and flag potential duplicates for human review.
+- **SLA monitoring & escalation**: Compute deadlines from active policy and original submission timestamps, and escalate overdue reviews.
+- **Omnichannel intake & privacy controls**: Support Web form, AI Chatbot, Voice Assistant, WhatsApp, and anonymous/confidential reporting with sealed identity protections.
+
 ## Architecture
 
 The two portals call a shared FastAPI backend. SQLAlchemy stores case state and Alembic manages migrations. The API enforces permissions and workflow transitions. The browser displays the actions available to each user.
@@ -71,6 +81,8 @@ This starts one unified FastAPI on `http://127.0.0.1:8000`, Citizen Portal on `h
 Production deployment guides and configs for Railway (`services/api/railway.toml`, `apps/citizen-portal/railway.toml`, `apps/officer-portal/railway.toml`) are documented in:
 
 - [Deployment Overview](DEPLOYMENT.md)
+- [Frontend & Portal Guide](docs/FRONTEND.md)
+- [Windows Judging Guide](docs/PRODUCT_READINESS.md)
 - [Railway Deployment Guide](docs/RAILWAY_DEPLOYMENT.md)
 - [Environment Configuration](docs/ENVIRONMENT_CONFIGURATION.md)
 - [Backup and Recovery](docs/BACKUP_AND_RECOVERY.md)
